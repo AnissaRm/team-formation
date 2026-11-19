@@ -1,9 +1,3004 @@
-# The API contract. Owner: Anissa. Draft due Fri 20 Nov, v1 frozen at gate G1 (Sun 22 Nov).
-# Built from the roadmap's Shared contracts tab, section 5.
+# The API contract. Owner: Anissa.
+# Draft generated on 20 Nov 2026 from the roadmap's Shared contracts tab (section 5) and docs/decisions.md.
+# Reviewers: each back-end owner checks their endpoints, each front-end owner the endpoints they call.
+# Frozen as v1 at gate G1 (Sun 22 Nov 2026).
 openapi: 3.1.0
 info:
-  title: Intelligent University Team Formation System
-  version: 0.1.0
+  title: Intelligent University Team Formation System API
+  version: 1.0.0-draft
+  description: 'Team 1 API contract, generated from the roadmap''s Shared contracts tab (section 5) and docs/decisions.md.
+    Owner: Anissa. Draft 20 Nov 2026; frozen as v1 at gate G1 (Sun 22 Nov). Changes after G1 follow the ''Changing
+    a contract'' procedure. JSON field names are camelCase; dates are UTC (D18).'
 servers:
-  - url: /api/v1
-paths: {}
+- url: /api/v1
+security:
+- sessionCookie: []
+tags:
+- name: Accounts
+- name: Shared lists
+- name: Profile
+- name: Projects
+- name: Find Teammates
+- name: Generation
+- name: Alternatives
+- name: Teams
+- name: Notifications
+- name: Publication
+paths:
+  /auth/register:
+    post:
+      tags:
+      - Accounts
+      summary: Register with a university email
+      description: 'Role from the exact domain: @std.medipol.edu.tr -> student, @medipol.edu.tr -> instructor; others
+        -> EMAIL_DOMAIN_NOT_ALLOWED. Requirements: REQ-1, REQ-2, REQ-4.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Pending account created; verification link sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: []
+  /auth/verify:
+    post:
+      tags:
+      - Accounts
+      summary: Activate the account with the one-time token
+      description: 'Invalid or expired token -> TOKEN_INVALID_OR_EXPIRED. Links class-list entries with this email
+        (REQ-32). Requirements: REQ-3.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: Account active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      security: []
+  /auth/resend-verification:
+    post:
+      tags:
+      - Accounts
+      summary: Send a new verification link
+      description: 'Requirements: REQ-3.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Accepted; same response whether or not the address has a pending account
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: []
+  /auth/login:
+    post:
+      tags:
+      - Accounts
+      summary: Log in
+      description: 'Wrong email or password -> INVALID_CREDENTIALS (same for both). Unverified -> ACCOUNT_NOT_VERIFIED.
+        Requirements: REQ-1, REQ-6.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in; sets the session cookie (httpOnly, Secure, SameSite=Lax, 8 h, D6)
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: []
+  /auth/logout:
+    post:
+      tags:
+      - Accounts
+      summary: Log out
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '204':
+          description: Logged out
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/forgot-password:
+    post:
+      tags:
+      - Accounts
+      summary: Send a password-reset link
+      description: 'Requirements: REQ-5.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Always the same response, whether or not the address belongs to an account
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: []
+  /auth/reset-password:
+    post:
+      tags:
+      - Accounts
+      summary: Set a new password with the reset token
+      description: 'Requirements: REQ-5.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          description: Password changed
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: []
+  /auth/me:
+    get:
+      tags:
+      - Accounts
+      summary: Current user
+      description: 'Requirements: REQ-6.'
+      responses:
+        '200':
+          description: The logged-in user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+      - Accounts
+      summary: Change interface language
+      description: 'Requirements: USE-1.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /skills:
+    get:
+      tags:
+      - Shared lists
+      summary: List the shared skills
+      description: 'Requirements: REQ-9.'
+      responses:
+        '200':
+          description: All entries, sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - Shared lists
+      summary: Add a skill (instructor)
+      description: 'Requirements: REQ-34.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '200':
+          description: An entry with the same name (ignoring case) already exists; it is returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /team-roles:
+    get:
+      tags:
+      - Shared lists
+      summary: List the shared team roles
+      description: 'Requirements: REQ-9.'
+      responses:
+        '200':
+          description: All entries, sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamRole'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - Shared lists
+      summary: Add a team role (instructor)
+      description: 'Requirements: REQ-34.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamRole'
+        '200':
+          description: An entry with the same name (ignoring case) already exists; it is returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamRole'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile:
+    get:
+      tags:
+      - Profile
+      summary: My live profile (student)
+      description: 'Requirements: REQ-8.'
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+      - Profile
+      summary: Save my profile (student)
+      description: 'Invalid or incomplete -> 422 with error.fields naming each problem; nothing saved. Requirements:
+        REQ-8 - REQ-12, REL-2.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        '200':
+          description: Saved; a new version is created unless nothing changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile/project-snapshots:
+    get:
+      tags:
+      - Profile
+      summary: Which profile version each of my projects uses
+      description: 'Requirements: REQ-12, REQ-13.'
+      responses:
+        '200':
+          description: One row per project
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectSnapshotInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /projects:
+    get:
+      tags:
+      - Projects
+      summary: My projects
+      description: 'Requirements: REQ-6, REQ-32.'
+      responses:
+        '200':
+          description: 'Student: projects whose class list has my email. Instructor: projects I own.'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectListItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - Projects
+      summary: Create a project (instructor)
+      description: 'Requirements: REQ-30 - REQ-37, REQ-39, A7.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInstructorView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}:
+    get:
+      tags:
+      - Projects
+      summary: One project
+      description: 'Requirements: REQ-6, REQ-14.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Instructor view for the owner, student view for students on the class list
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ProjectInstructorView'
+                - $ref: '#/components/schemas/ProjectStudentView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Projects
+      summary: Edit project settings (instructor)
+      description: 'PROJECT_PUBLISHED after publication; LOCK_DATE_PASSED when changing a passed lock date. Requirements:
+        REQ-36, REQ-38 - REQ-40.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInstructorView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/class-list:
+    get:
+      tags:
+      - Projects
+      summary: Class list (instructor)
+      description: 'Requirements: SEC-4.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClassListEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - Projects
+      summary: Add students by email (instructor)
+      description: 'Requirements: REQ-31, REQ-39.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddStudentsRequest'
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddStudentsResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/class-list/csv:
+    post:
+      tags:
+      - Projects
+      summary: Add students from a CSV file (instructor)
+      description: 'First column, or a column named email. Unreadable file -> CSV_UNREADABLE. Requirements: REQ-31.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddStudentsResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/class-list/{entryId}:
+    delete:
+      tags:
+      - Projects
+      summary: Remove a student (instructor)
+      description: 'Requirements: REQ-38, REQ-40.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/EntryId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '204':
+          description: Removed; the student's teammate requests are withdrawn
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/class-list/{entryId}/profile:
+    get:
+      tags:
+      - Projects
+      summary: Full profile of one student (instructor)
+      description: 'Requirements: SEC-3.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/EntryId'
+      responses:
+        '200':
+          description: Snapshot after the lock date, live profile before
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentFullProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/teammates/recommendations:
+    get:
+      tags:
+      - Find Teammates
+      summary: Recommended classmates (student)
+      description: 'REQUESTS_OFF, REQUESTS_CLOSED (after the lock date) or PROFILE_INCOMPLETE when not available.
+        Requirements: REQ-14 - REQ-17.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Ranked recommendations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendations'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/teammate-requests:
+    get:
+      tags:
+      - Find Teammates
+      summary: My sent and received requests (student)
+      description: 'Requirements: REQ-14, REQ-17.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Requests; read-only after the lock date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRequests'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - Find Teammates
+      summary: Send a teammate request (student)
+      description: 'Checked in this order: REQUESTS_OFF / REQUESTS_CLOSED, PROFILE_INCOMPLETE, RECEIVER_PROFILE_INCOMPLETE,
+        existing request (200), REQUEST_RESEND_NOT_ALLOWED, LINK_LIMIT_SELF, RECEIVER_FULL (no details). Requirements:
+        REQ-18 - REQ-23.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+      responses:
+        '201':
+          description: Created (pending)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '200':
+          description: A pending or accepted request between the two already exists; it is returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /teammate-requests/{requestId}:
+    get:
+      tags:
+      - Find Teammates
+      summary: One request (sender or receiver)
+      description: 'Requirements: REQ-24.'
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Request with the other student's card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /teammate-requests/{requestId}/accept:
+    post:
+      tags:
+      - Find Teammates
+      summary: Accept a pending request (receiver)
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-24.'
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '200':
+          description: New status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /teammate-requests/{requestId}/decline:
+    post:
+      tags:
+      - Find Teammates
+      summary: Decline a pending request (receiver)
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-24.'
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '200':
+          description: New status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /teammate-requests/{requestId}/cancel:
+    post:
+      tags:
+      - Find Teammates
+      summary: Cancel a pending request (sender)
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-25.'
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '200':
+          description: New status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeammateRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/generation-runs:
+    post:
+      tags:
+      - Generation
+      summary: Start generating teams (instructor)
+      description: 'GENERATION_NOT_ALLOWED (before the lock date or after publication), TEAM_SIZE_NOT_POSSIBLE (details.suggestions
+        lists ranges that work, D4), GENERATION_RUNNING, DRAFT_EXISTS (repeat with confirmReplace: true). Requirements:
+        REQ-41 - REQ-43, REQ-48, REQ-49, PERF-2, D4.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationRunRequest'
+      responses:
+        '202':
+          description: Run started; poll GET /generation-runs/{runId}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunStarted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /generation-runs/{runId}:
+    get:
+      tags:
+      - Generation
+      summary: Status of a generation or alternatives run (instructor)
+      description: 'Requirements: REQ-48.'
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationRun'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/teams:
+    get:
+      tags:
+      - Generation
+      summary: 'Current teams: draft or published (instructor)'
+      description: 'No teams yet -> NO_DRAFT. Requirements: REQ-45, REQ-47, REQ-50.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Configuration with evaluations, summary, unplaced students and revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/alternative-runs:
+    post:
+      tags:
+      - Alternatives
+      summary: Start generating two alternatives (instructor)
+      description: 'NO_DRAFT, PROJECT_PUBLISHED, TEAM_SIZE_NOT_POSSIBLE, GENERATION_RUNNING. A failed run with NO_ALTERNATIVE_FOUND
+        keeps the draft. Requirements: REQ-51, REQ-54.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '202':
+          description: Run started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunStarted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/alternatives:
+    get:
+      tags:
+      - Alternatives
+      summary: Draft and alternatives side by side (instructor)
+      description: 'Requirements: REQ-52.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Criterion summaries, no combined score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alternatives'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/alternatives/{configId}:
+    get:
+      tags:
+      - Alternatives
+      summary: Teams of one alternative (instructor)
+      description: 'Requirements: REQ-52.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ConfigId'
+      responses:
+        '200':
+          description: Configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/alternatives/{configId}/select:
+    post:
+      tags:
+      - Alternatives
+      summary: Use an alternative as the draft (instructor)
+      description: 'Requirements: REQ-53.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ConfigId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectAlternativeRequest'
+      responses:
+        '200':
+          description: The new draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/teams/{teamId}/explanation:
+    get:
+      tags:
+      - Teams
+      summary: Explanation and gap analysis of one team (instructor)
+      description: 'Requirements: REQ-55 - REQ-57, PERF-3.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/TeamId'
+      responses:
+        '200':
+          description: Explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamExplanation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{projectId}/teams/changes/preview:
+    post:
+      tags:
+      - Teams
+      summary: Preview a move, swap or place (instructor)
+      description: 'INVALID_CHANGE, STALE_REVISION. Requirements: REQ-58 - REQ-60.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewRequest'
+      responses:
+        '200':
+          description: Preview; nothing saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/teams/changes:
+    post:
+      tags:
+      - Teams
+      summary: Save a move, swap or place (instructor)
+      description: 'INVALID_CHANGE, STALE_REVISION, WARNINGS_NOT_ACKNOWLEDGED. After publication, affected students
+        are notified. Requirements: REQ-58 - REQ-62.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveChangeRequest'
+      responses:
+        '200':
+          description: Saved configuration with revision + 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}/my-team:
+    get:
+      tags:
+      - Teams
+      summary: My team (student)
+      description: 'Requirements: REQ-27 - REQ-29.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: published=false before publication, otherwise my current team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyTeam'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications:
+    get:
+      tags:
+      - Notifications
+      summary: My notifications
+      description: 'Requirements: REQ-7.'
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/{notificationId}/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark one as read
+      description: 'Requirements: REQ-7.'
+      parameters:
+      - $ref: '#/components/parameters/NotificationId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications/read-all:
+    post:
+      tags:
+      - Notifications
+      summary: Mark all as read
+      description: 'Requirements: REQ-7.'
+      parameters:
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}/publication-check:
+    get:
+      tags:
+      - Publication
+      summary: Check before publishing (instructor)
+      description: 'NO_DRAFT when there are no teams. Requirements: REQ-63, REQ-64.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Blocking problems, warnings and final teams
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{projectId}/publish:
+    post:
+      tags:
+      - Publication
+      summary: Publish all teams (instructor)
+      description: 'STALE_REVISION, PUBLICATION_BLOCKED, WARNINGS_NOT_ACKNOWLEDGED. Requirements: REQ-64 - REQ-66.'
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/XRequestedWith'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '200':
+          description: Published (also returned unchanged if already published)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Signed session token set by POST /auth/login (8 hours, D6)
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Project id
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Class-list entry id
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Teammate request id
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Generation run id
+    ConfigId:
+      name: configId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Team configuration id
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Team id
+    NotificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Notification id
+    XRequestedWith:
+      name: X-Requested-With
+      in: header
+      required: true
+      schema:
+        type: string
+        const: fetch
+      description: Required on every state-changing request
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Created when the form or preview opens; repeating it returns the first response (REL-2)
+  responses:
+    Unauthorized:
+      description: Not logged in (NOT_AUTHENTICATED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Wrong role (FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found, or not yours to see (NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: A business rule or state forbids this; see error.code
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationError:
+      description: Invalid input; see error.fields (VALIDATION_ERROR)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+      - VALIDATION_ERROR
+      - EMAIL_DOMAIN_NOT_ALLOWED
+      - EMAIL_ALREADY_REGISTERED
+      - TOKEN_INVALID_OR_EXPIRED
+      - INVALID_CREDENTIALS
+      - ACCOUNT_NOT_VERIFIED
+      - NOT_AUTHENTICATED
+      - FORBIDDEN
+      - NOT_FOUND
+      - PROFILE_INCOMPLETE
+      - REQUESTS_OFF
+      - REQUESTS_CLOSED
+      - LINK_LIMIT_SELF
+      - RECEIVER_FULL
+      - RECEIVER_PROFILE_INCOMPLETE
+      - REQUEST_ALREADY_EXISTS
+      - REQUEST_RESEND_NOT_ALLOWED
+      - REQUEST_NOT_PENDING
+      - PROJECT_PUBLISHED
+      - LOCK_DATE_PASSED
+      - GENERATION_NOT_ALLOWED
+      - GENERATION_RUNNING
+      - TEAM_SIZE_NOT_POSSIBLE
+      - DRAFT_EXISTS
+      - NO_DRAFT
+      - NO_ALTERNATIVE_FOUND
+      - SOLVER_ERROR
+      - INVALID_CHANGE
+      - STALE_REVISION
+      - WARNINGS_NOT_ACKNOWLEDGED
+      - PUBLICATION_BLOCKED
+      - CSV_UNREADABLE
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            details:
+              type: object
+              properties: {}
+              additionalProperties: true
+              description: 'Extra data for the message. LINK_LIMIT_SELF: {pendingReceived, max}. RECEIVER_FULL:
+                none (REQ-20). TEAM_SIZE_NOT_POSSIBLE: {students, min, max, suggestions: [{min, max}]} (D4). REQUEST_NOT_PENDING:
+                {status}.'
+            fields:
+              type: object
+              properties: {}
+              additionalProperties:
+                type: string
+              description: Field name -> problem code, for 422 responses
+          required:
+          - code
+      required:
+      - error
+    Role:
+      type: string
+      enum:
+      - student
+      - instructor
+    Language:
+      type: string
+      enum:
+      - en
+      - tr
+    Level:
+      type: string
+      enum:
+      - beginner
+      - intermediate
+      - advanced
+    Importance:
+      type: string
+      enum:
+      - low
+      - normal
+      - high
+    SkillStatus:
+      type: string
+      enum:
+      - covered
+      - weak
+      - missing
+    CriterionStatus:
+      type: string
+      enum:
+      - met
+      - not_met
+      - not_applicable
+    RequestStatus:
+      type: string
+      enum:
+      - pending
+      - accepted
+      - declined
+      - cancelled
+      - expired
+      - withdrawn
+    ProjectState:
+      type: string
+      enum:
+      - open
+      - locked
+      - generating
+      - drafted
+      - published
+    FindTeammatesState:
+      type: string
+      enum:
+      - 'off'
+      - open
+      - read_only
+    Slot:
+      type: integer
+      minimum: 8
+      maximum: 165
+      description: 'One-hour slot of the weekly grid: day * 24 + hour, day 0 = Monday. Grid Monday-Sunday 08:00-22:00
+        (D3), so hour is 8..21. Monday 14:00 -> 14; Sunday 15:00 -> 159.'
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        language:
+          $ref: '#/components/schemas/Language'
+      required:
+      - id
+      - email
+      - fullName
+      - role
+      - language
+    RegisterRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          description: At least 8 characters, nothing else (D7)
+      required:
+      - fullName
+      - email
+      - password
+    RegisterResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        status:
+          type: string
+          enum:
+          - pending
+      required:
+      - email
+      - status
+    TokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    EmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+      required:
+      - token
+      - password
+    UpdateMeRequest:
+      type: object
+      properties:
+        language:
+          $ref: '#/components/schemas/Language'
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    TeamRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    NameRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+      - name
+    SkillLevelInput:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        level:
+          $ref: '#/components/schemas/Level'
+      required:
+      - skillId
+      - level
+    SkillLevel:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        level:
+          $ref: '#/components/schemas/Level'
+      required:
+      - skillId
+      - name
+      - level
+    ProfileInput:
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevelInput'
+          minItems: 1
+        roleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+        hasExperience:
+          type: boolean
+        workingPreferences:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          minItems: 1
+          uniqueItems: true
+      required:
+      - skills
+      - roleIds
+      - hasExperience
+      - slots
+      description: REQ-8 - 11. Working preferences are optional.
+    Profile:
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRole'
+        hasExperience:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+        workingPreferences:
+          anyOf:
+          - type: string
+          - type: 'null'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+        isComplete:
+          type: boolean
+        versionNo:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        savedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - skills
+      - roles
+      - hasExperience
+      - slots
+      - isComplete
+      - versionNo
+      - savedAt
+      description: The live profile. Empty lists and nulls when the student has not saved one yet.
+    ProjectSnapshotInfo:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        locked:
+          type: boolean
+        snapshotSavedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - projectId
+      - projectTitle
+      - lockAt
+      - locked
+      - snapshotSavedAt
+      description: 'REQ-13. locked=false: the project will use the latest save. locked=true: snapshotSavedAt is
+        the version it uses (null if none).'
+    SkillRequirementInput:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        minLevel:
+          $ref: '#/components/schemas/Level'
+        membersNeeded:
+          type: integer
+          minimum: 1
+      required:
+      - skillId
+      - minLevel
+      - membersNeeded
+    SkillRequirement:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        minLevel:
+          $ref: '#/components/schemas/Level'
+        membersNeeded:
+          type: integer
+          minimum: 1
+      required:
+      - skillId
+      - name
+      - minLevel
+      - membersNeeded
+    RoleRequirementInput:
+      type: object
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        membersNeeded:
+          type: integer
+          minimum: 1
+      required:
+      - roleId
+      - membersNeeded
+    RoleRequirement:
+      type: object
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        membersNeeded:
+          type: integer
+          minimum: 1
+      required:
+      - roleId
+      - name
+      - membersNeeded
+    ProjectCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        courseName:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          default: ''
+        minTeamSize:
+          type: integer
+          minimum: 1
+        maxTeamSize:
+          type: integer
+          minimum: 1
+        skillRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRequirementInput'
+          default: []
+        roleRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRequirementInput'
+          default: []
+        experienceRequired:
+          type: boolean
+          default: false
+        minSharedHours:
+          type: integer
+          minimum: 0
+          default: 0
+        requestsEnabled:
+          type: boolean
+          default: false
+        maxLinks:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        emails:
+          type: array
+          items:
+            type: string
+          default: []
+          description: Class list; only @std.medipol.edu.tr addresses are added (REQ-31)
+      required:
+      - title
+      - courseName
+      - minTeamSize
+      - maxTeamSize
+      - lockAt
+      description: 'REQ-30 - 37. Only title, course, team-size range and lock date are required (A7). Copy settings:
+        the front end pre-fills from GET /projects/{id}.'
+    ProjectUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        courseName:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        minTeamSize:
+          type: integer
+          minimum: 1
+        maxTeamSize:
+          type: integer
+          minimum: 1
+        skillRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRequirementInput'
+        roleRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRequirementInput'
+        experienceRequired:
+          type: boolean
+        minSharedHours:
+          type: integer
+          minimum: 0
+        requestsEnabled:
+          type: boolean
+        maxLinks:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+      description: REQ-38, 40. Only the fields to change. Rules by state are in the Back-End tab (Sara).
+    ProjectCounts:
+      type: object
+      properties:
+        students:
+          type: integer
+        registered:
+          type: integer
+        completeProfiles:
+          type: integer
+      required:
+      - students
+      - registered
+      - completeProfiles
+    ProjectInstructorView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        courseName:
+          type: string
+        description:
+          type: string
+        minTeamSize:
+          type: integer
+        maxTeamSize:
+          type: integer
+        skillRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRequirement'
+        roleRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRequirement'
+        experienceRequired:
+          type: boolean
+        minSharedHours:
+          type: integer
+        requestsEnabled:
+          type: boolean
+        maxLinks:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        lockedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+        state:
+          $ref: '#/components/schemas/ProjectState'
+        importance:
+          $ref: '#/components/schemas/CriterionImportance'
+        counts:
+          $ref: '#/components/schemas/ProjectCounts'
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+      required:
+      - id
+      - title
+      - courseName
+      - description
+      - minTeamSize
+      - maxTeamSize
+      - skillRequirements
+      - roleRequirements
+      - experienceRequired
+      - minSharedHours
+      - requestsEnabled
+      - maxLinks
+      - lockAt
+      - lockedAt
+      - publishedAt
+      - state
+      - importance
+      - counts
+      - createdAt
+    ProjectStudentView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        courseName:
+          type: string
+        description:
+          type: string
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        state:
+          $ref: '#/components/schemas/ProjectState'
+        findTeammates:
+          $ref: '#/components/schemas/FindTeammatesState'
+        teamsPublished:
+          type: boolean
+      required:
+      - id
+      - title
+      - courseName
+      - description
+      - lockAt
+      - state
+      - findTeammates
+      - teamsPublished
+      description: What a student on the class list may see (SEC-3, SEC-4).
+    ProjectListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        courseName:
+          type: string
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        state:
+          $ref: '#/components/schemas/ProjectState'
+        studentCount:
+          type: integer
+          description: Instructor only
+        findTeammates:
+          $ref: '#/components/schemas/FindTeammatesState'
+        teamsPublished:
+          type: boolean
+        profileComplete:
+          type: boolean
+          description: Student only
+      required:
+      - id
+      - title
+      - courseName
+      - lockAt
+      - state
+    ClassListEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        registered:
+          type: boolean
+        profileStatus:
+          type: string
+          enum:
+          - complete
+          - incomplete
+          - none
+        addedAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+      required:
+      - id
+      - email
+      - fullName
+      - registered
+      - profileStatus
+      - addedAt
+    AddStudentsRequest:
+      type: object
+      properties:
+        emails:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      required:
+      - emails
+    AddStudentsResult:
+      type: object
+      properties:
+        added:
+          type: integer
+        duplicates:
+          type: integer
+        invalid:
+          type: array
+          items:
+            type: string
+      required:
+      - added
+      - duplicates
+      - invalid
+      description: REQ-31
+    StudentFullProfile:
+      type: object
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        email:
+          type: string
+        source:
+          type: string
+          enum:
+          - snapshot
+          - live
+          - none
+        savedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRole'
+        hasExperience:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+        workingPreferences:
+          anyOf:
+          - type: string
+          - type: 'null'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+        isComplete:
+          type: boolean
+      required:
+      - entryId
+      - fullName
+      - email
+      - source
+      - savedAt
+      - skills
+      - roles
+      - hasExperience
+      - workingPreferences
+      - slots
+      - isComplete
+      description: Instructor only (SEC-3). Snapshot after the lock date, live profile before.
+    StudentCard:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRole'
+        sharedHours:
+          type: integer
+        sharedSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+      required:
+      - studentId
+      - fullName
+      - skills
+      - roles
+      - sharedHours
+      - sharedSlots
+      description: 'The only data one student may see about another (SEC-3): never experience, email or link count.'
+    Recommendation:
+      allOf:
+      - $ref: '#/components/schemas/StudentCard'
+      - type: object
+        properties:
+          requestStatus:
+            anyOf:
+            - $ref: '#/components/schemas/RequestStatus'
+            - type: 'null'
+          canSendRequest:
+            type: boolean
+        required:
+        - requestStatus
+        - canSendRequest
+    Recommendations:
+      type: object
+      properties:
+        linksUsed:
+          type: integer
+        maxLinks:
+          type: integer
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
+      required:
+      - linksUsed
+      - maxLinks
+      - recommendations
+      description: Ranked best first (REQ-16); the score is never returned.
+    TeammateRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        direction:
+          type: string
+          enum:
+          - sent
+          - received
+        other:
+          $ref: '#/components/schemas/StudentCard'
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        answeredAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - id
+      - projectId
+      - status
+      - direction
+      - other
+      - createdAt
+      - answeredAt
+    MyRequests:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/FindTeammatesState'
+        linksUsed:
+          type: integer
+        maxLinks:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        sent:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeammateRequest'
+        received:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeammateRequest'
+      required:
+      - state
+      - linksUsed
+      - maxLinks
+      - sent
+      - received
+    SendRequest:
+      type: object
+      properties:
+        receiverId:
+          type: string
+          format: uuid
+      required:
+      - receiverId
+    CriterionImportance:
+      type: object
+      properties:
+        requiredSkills:
+          $ref: '#/components/schemas/Importance'
+        experience:
+          $ref: '#/components/schemas/Importance'
+        preferredRoles:
+          $ref: '#/components/schemas/Importance'
+        sharedHours:
+          $ref: '#/components/schemas/Importance'
+      required:
+      - requiredSkills
+      - experience
+      - preferredRoles
+      - sharedHours
+      description: 'REQ-42. Default: all normal.'
+    GenerationRunRequest:
+      type: object
+      properties:
+        importance:
+          $ref: '#/components/schemas/CriterionImportance'
+        confirmReplace:
+          type: boolean
+          default: false
+      required:
+      - importance
+    RunStarted:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+      required:
+      - runId
+    GenerationRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - generate
+          - alternatives
+        status:
+          type: string
+          enum:
+          - running
+          - succeeded
+          - failed
+        errorCode:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorCode'
+          - type: 'null'
+        startedAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        finishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - id
+      - projectId
+      - kind
+      - status
+      - errorCode
+      - startedAt
+      - finishedAt
+    SkillResult:
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        minLevel:
+          $ref: '#/components/schemas/Level'
+        membersNeeded:
+          type: integer
+        membersQualified:
+          type: integer
+        membersWithSkill:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SkillStatus'
+      required:
+      - skillId
+      - name
+      - minLevel
+      - membersNeeded
+      - membersQualified
+      - membersWithSkill
+      - status
+    RoleItemResult:
+      type: object
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        membersNeeded:
+          type: integer
+        membersWithRole:
+          type: integer
+        met:
+          type: boolean
+      required:
+      - roleId
+      - name
+      - membersNeeded
+      - membersWithRole
+      - met
+    TeamEvaluation:
+      type: object
+      properties:
+        size:
+          type: integer
+        sizeStatus:
+          type: string
+          enum:
+          - ok
+          - below_min
+          - above_max
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillResult'
+        experience:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/CriterionStatus'
+            experiencedCount:
+              type: integer
+          required:
+          - status
+          - experiencedCount
+        roles:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/CriterionStatus'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleItemResult'
+          required:
+          - status
+          - items
+        sharedHours:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/CriterionStatus'
+            hours:
+              type: integer
+            minimum:
+              type: integer
+            slots:
+              type: array
+              items:
+                $ref: '#/components/schemas/Slot'
+          required:
+          - status
+          - hours
+          - minimum
+          - slots
+        incompleteEntryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - size
+      - sizeStatus
+      - skills
+      - experience
+      - roles
+      - sharedHours
+      - incompleteEntryIds
+      description: REQ-46 rules. Instructor only. Never stored; computed on every request. No combined score (REQ-52,
+        56).
+    TeamMember:
+      type: object
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        studentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        email:
+          type: string
+        profileIncomplete:
+          type: boolean
+      required:
+      - entryId
+      - studentId
+      - fullName
+      - email
+      - profileIncomplete
+    Team:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          minimum: 1
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        evaluation:
+          $ref: '#/components/schemas/TeamEvaluation'
+      required:
+      - id
+      - number
+      - members
+      - evaluation
+    MetCount:
+      type: object
+      properties:
+        met:
+          type: integer
+        total:
+          type: integer
+      required:
+      - met
+      - total
+    ConfigurationSummary:
+      type: object
+      properties:
+        requiredSkills:
+          type: object
+          properties:
+            covered:
+              type: integer
+            weak:
+              type: integer
+            missing:
+              type: integer
+          required:
+          - covered
+          - weak
+          - missing
+        experience:
+          anyOf:
+          - $ref: '#/components/schemas/MetCount'
+          - type: 'null'
+        preferredRoles:
+          anyOf:
+          - $ref: '#/components/schemas/MetCount'
+          - type: 'null'
+        sharedHours:
+          $ref: '#/components/schemas/MetCount'
+        profileIncompleteCount:
+          type: integer
+      required:
+      - requiredSkills
+      - experience
+      - preferredRoles
+      - sharedHours
+      - profileIncompleteCount
+      description: REQ-52. experience/preferredRoles are null when the project does not use them.
+    Configuration:
+      type: object
+      properties:
+        configurationId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - draft
+          - alternative
+          - published
+        revision:
+          type: integer
+          minimum: 1
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+        summary:
+          $ref: '#/components/schemas/ConfigurationSummary'
+        unplacedEntries:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+      required:
+      - configurationId
+      - kind
+      - revision
+      - teams
+      - summary
+      - unplacedEntries
+      - createdAt
+    Warning:
+      type: object
+      properties:
+        teamId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        teamNumber:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - size
+          - required_skill
+          - experience
+          - preferred_roles
+          - shared_hours
+        params:
+          type: object
+          properties: {}
+          additionalProperties: true
+      required:
+      - teamId
+      - teamNumber
+      - kind
+      - params
+    AlternativeSummary:
+      type: object
+      properties:
+        configurationId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - draft
+          - alternative
+        summary:
+          $ref: '#/components/schemas/ConfigurationSummary'
+      required:
+      - configurationId
+      - kind
+      - summary
+    Alternatives:
+      type: object
+      properties:
+        draft:
+          $ref: '#/components/schemas/AlternativeSummary'
+        alternatives:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlternativeSummary'
+          maxItems: 2
+      required:
+      - draft
+      - alternatives
+    SelectAlternativeRequest:
+      type: object
+      properties:
+        confirmReplace:
+          type: boolean
+          const: true
+      required:
+      - confirmReplace
+    ExplainedMember:
+      type: object
+      properties:
+        entryId:
+          type: string
+          format: uuid
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRole'
+        hasExperience:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+        profileIncomplete:
+          type: boolean
+      required:
+      - entryId
+      - fullName
+      - skills
+      - roles
+      - hasExperience
+      - profileIncomplete
+    ExplanationItem:
+      type: object
+      properties:
+        key:
+          type: string
+        params:
+          type: object
+          properties: {}
+          additionalProperties: true
+      required:
+      - key
+      - params
+      description: The front end turns key + params into a sentence in EN or TR.
+    TeamExplanation:
+      type: object
+      properties:
+        teamId:
+          type: string
+          format: uuid
+        teamNumber:
+          type: integer
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExplainedMember'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExplanationItem'
+        evaluation:
+          $ref: '#/components/schemas/TeamEvaluation'
+      required:
+      - teamId
+      - teamNumber
+      - members
+      - items
+      - evaluation
+      description: REQ-55 - 57. Instructor only.
+    MoveOperation:
+      type: object
+      properties:
+        type:
+          type: string
+          const: move
+        entryId:
+          type: string
+          format: uuid
+        toTeamId:
+          type: string
+          format: uuid
+      required:
+      - type
+      - entryId
+      - toTeamId
+    SwapOperation:
+      type: object
+      properties:
+        type:
+          type: string
+          const: swap
+        entryIdA:
+          type: string
+          format: uuid
+        entryIdB:
+          type: string
+          format: uuid
+      required:
+      - type
+      - entryIdA
+      - entryIdB
+    PlaceOperation:
+      type: object
+      properties:
+        type:
+          type: string
+          const: place
+        entryId:
+          type: string
+          format: uuid
+        toTeamId:
+          type: string
+          format: uuid
+      required:
+      - type
+      - entryId
+      - toTeamId
+    ChangeOperation:
+      oneOf:
+      - $ref: '#/components/schemas/MoveOperation'
+      - $ref: '#/components/schemas/SwapOperation'
+      - $ref: '#/components/schemas/PlaceOperation'
+      discriminator:
+        propertyName: type
+        mapping:
+          move: '#/components/schemas/MoveOperation'
+          swap: '#/components/schemas/SwapOperation'
+          place: '#/components/schemas/PlaceOperation'
+    PreviewRequest:
+      type: object
+      properties:
+        operation:
+          $ref: '#/components/schemas/ChangeOperation'
+        baseRevision:
+          type: integer
+          minimum: 1
+      required:
+      - operation
+      - baseRevision
+    ChangePreview:
+      type: object
+      properties:
+        baseRevision:
+          type: integer
+        changedTeams:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+        unplacedEntries:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+      required:
+      - baseRevision
+      - changedTeams
+      - warnings
+      - unplacedEntries
+      description: Nothing is saved (REQ-60).
+    SaveChangeRequest:
+      type: object
+      properties:
+        operation:
+          $ref: '#/components/schemas/ChangeOperation'
+        baseRevision:
+          type: integer
+          minimum: 1
+        acknowledgeWarnings:
+          type: boolean
+          default: false
+      required:
+      - operation
+      - baseRevision
+    Teammate:
+      type: object
+      properties:
+        studentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        email:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRole'
+        isMe:
+          type: boolean
+      required:
+      - studentId
+      - fullName
+      - email
+      - skills
+      - roles
+      - isMe
+      description: From the project's snapshots (REQ-28). Never experience, explanations or statuses.
+    MyTeam:
+      type: object
+      properties:
+        published:
+          type: boolean
+        teamNumber:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Teammate'
+        sharedHours:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        sharedSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - published
+      - teamNumber
+      - members
+      - sharedHours
+      - sharedSlots
+      - publishedAt
+      description: 'published=false: everything else is empty or null, no draft data (REQ-27).'
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - added_to_project
+          - lock_date_changed
+          - request_received
+          - request_accepted
+          - request_declined
+          - request_cancelled
+          - request_expired
+          - request_withdrawn
+          - teams_published
+          - team_changed
+        projectId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        payload:
+          type: object
+          properties: {}
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        readAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+          - type: 'null'
+      required:
+      - id
+      - type
+      - projectId
+      - payload
+      - createdAt
+      - readAt
+    NotificationList:
+      type: object
+      properties:
+        unreadCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+      required:
+      - unreadCount
+      - items
+    BlockingProblem:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - unplaced
+          - in_two_teams
+          - not_on_class_list
+        entryId:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - kind
+      - entryId
+      - email
+      - fullName
+    PublicationCheck:
+      type: object
+      properties:
+        revision:
+          type: integer
+        canPublish:
+          type: boolean
+        blocking:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockingProblem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+        summary:
+          $ref: '#/components/schemas/ConfigurationSummary'
+      required:
+      - revision
+      - canPublish
+      - blocking
+      - warnings
+      - teams
+      - summary
+      description: REQ-63, 64
+    PublishRequest:
+      type: object
+      properties:
+        baseRevision:
+          type: integer
+          minimum: 1
+        acknowledgeWarnings:
+          type: boolean
+          default: false
+      required:
+      - baseRevision
+    PublishResult:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/ProjectState'
+        publishedAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+      required:
+      - projectId
+      - state
+      - publishedAt
