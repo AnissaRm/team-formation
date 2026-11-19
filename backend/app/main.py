@@ -1,0 +1,51 @@
+"""Application factory. Owner: Anissa.
+
+Every module router is registered here once, on day one, so that nobody else needs to
+edit this file. Add endpoints in your own module's router.py.
+"""
+
+from fastapi import FastAPI
+
+from app.modules.alternatives.router import router as alternatives_router
+from app.modules.auth.router import router as auth_router
+from app.modules.catalog.router import router as catalog_router
+from app.modules.evaluation.router import router as evaluation_router
+from app.modules.generation.router import router as generation_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.profiles.router import router as profiles_router
+from app.modules.projects.router import router as projects_router
+from app.modules.publish.router import router as publish_router
+from app.modules.requests.router import router as requests_router
+from app.modules.teams.router import router as teams_router
+
+API_PREFIX = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Intelligent University Team Formation System",
+        version="0.1.0",
+        docs_url="/docs",
+        openapi_url=f"{API_PREFIX}/openapi.json",
+    )
+
+    @app.get(f"{API_PREFIX}/health", tags=["health"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(auth_router, prefix=API_PREFIX)
+    app.include_router(profiles_router, prefix=API_PREFIX)
+    app.include_router(catalog_router, prefix=API_PREFIX)
+    app.include_router(projects_router, prefix=API_PREFIX)
+    app.include_router(requests_router, prefix=API_PREFIX)
+    app.include_router(publish_router, prefix=API_PREFIX)
+    app.include_router(generation_router, prefix=API_PREFIX)
+    app.include_router(evaluation_router, prefix=API_PREFIX)
+    app.include_router(alternatives_router, prefix=API_PREFIX)
+    app.include_router(teams_router, prefix=API_PREFIX)
+    app.include_router(notifications_router, prefix=API_PREFIX)
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,9 @@
+# The API contract. Owner: Anissa. Draft due Fri 20 Nov, v1 frozen at gate G1 (Sun 22 Nov).
+# Built from the roadmap's Shared contracts tab, section 5.
+openapi: 3.1.0
+info:
+  title: Intelligent University Team Formation System
+  version: 0.1.0
+servers:
+  - url: /api/v1
+paths: {}
