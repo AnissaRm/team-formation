@@ -81,7 +81,7 @@ describe('SamplePage (the pattern for every screen)', () => {
     server.use(
       http.post(url('/skills'), () =>
         HttpResponse.json(
-          { error: { code: 'VALIDATION_ERROR', fields: { name: 'invalid' } } },
+          { error: { code: 'VALIDATION_ERROR', fields: { name: 'TOO_LONG' } } },
           { status: 422 },
         ),
       ),
@@ -90,7 +90,7 @@ describe('SamplePage (the pattern for every screen)', () => {
     await screen.findByText('Python');
     await userEvent.type(screen.getByLabelText('Skill name'), 'X');
     await userEvent.click(screen.getByRole('button', { name: 'Add skill' }));
-    expect(await screen.findByText('This value is not valid.')).toBeInTheDocument();
+    expect(await screen.findByText('This value is too long.')).toBeInTheDocument();
   });
 
   it('disables the button while the request is running (REL-2)', async () => {
