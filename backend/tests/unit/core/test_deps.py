@@ -1,10 +1,13 @@
-"""Auth dependencies and get_db against a real database (needs TEST_DATABASE_URL, schema at head)."""
+"""Auth dependencies and get_db against a real database.
+
+Needs TEST_DATABASE_URL (schema at head).
+"""
 
 from __future__ import annotations
 
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -52,9 +55,13 @@ def data(engine):
         c.execute(text("TRUNCATE users, projects, skills, team_roles CASCADE"))
 
         def user(email, role, status="active"):
-            return c.execute(text("INSERT INTO users (email, password_hash, full_name, role, status) "
-                                  "VALUES (:e, 'h', 'N', :r, :s) RETURNING id"),
-                             {"e": email, "r": role, "s": status}).scalar_one()
+            return c.execute(
+                text(
+                    "INSERT INTO users (email, password_hash, full_name, role, status) "
+                    "VALUES (:e, 'h', 'N', :r, :s) RETURNING id"
+                ),
+                {"e": email, "r": role, "s": status},
+            ).scalar_one()
 
         ids = {
             "hoca": user("hoca@medipol.edu.tr", "instructor"),
@@ -63,12 +70,22 @@ def data(engine):
             "veli": user("veli@std.medipol.edu.tr", "student"),
             "pending": user("new@std.medipol.edu.tr", "student", "pending"),
         }
-        ids["project"] = c.execute(text(
-            "INSERT INTO projects (instructor_id, title, course_name, min_team_size, max_team_size, lock_at) "
-            "VALUES (:i, 'P', 'SE', 3, 5, now() + interval '7 days') RETURNING id"), {"i": ids["hoca"]}).scalar_one()
+        ids["project"] = c.execute(
+            text(
+                "INSERT INTO projects (instructor_id, title, course_name, min_team_size, "
+                "max_team_size, lock_at) "
+                "VALUES (:i, 'P', 'SE', 3, 5, now() + interval '7 days') RETURNING id"
+            ),
+            {"i": ids["hoca"]},
+        ).scalar_one()
         # Class list written in a different case than the account (citext).
-        c.execute(text("INSERT INTO class_list_entries (project_id, email) VALUES (:p, 'ali@STD.medipol.edu.tr')"),
-                  {"p": ids["project"]})
+        c.execute(
+            text(
+                "INSERT INTO class_list_entries (project_id, email) VALUES (:p, "
+                "'ali@STD.medipol.edu.tr')"
+            ),
+            {"p": ids["project"]},
+        )
     yield ids
     clock.reset()
 
@@ -103,7 +120,9 @@ def client(engine):
         return {"id": str(project.id)}
 
     @app.post("/skills/{name}")
-    def add_skill(name: str, db: Annotated[Session, Depends(db_session.get_db)], fail: bool = False):
+    def add_skill(
+        name: str, db: Annotated[Session, Depends(db_session.get_db)], fail: bool = False
+    ):
         db.execute(text("INSERT INTO skills (name) VALUES (:n)"), {"n": name})
         if fail:
             raise AppError("VALIDATION_ERROR", 422)
@@ -125,7 +144,7 @@ def test_no_cookie_bad_cookie_expired_cookie_are_401(client, data):
     assert code(client.get("/me")) == (401, "NOT_AUTHENTICATED")
     client.cookies.set("session", "forged.token")
     assert code(client.get("/me")) == (401, "NOT_AUTHENTICATED")
-    clock.set_now(datetime.now(timezone.utc))
+    clock.set_now(datetime.now(UTC))
     as_user(client, data["ali"])
     clock.advance(hours=8, seconds=1)
     assert code(client.get("/me")) == (401, "NOT_AUTHENTICATED")
@@ -150,7 +169,10 @@ def test_project_for_instructor_only_for_the_owner(client, data):
     p = data["project"]
     assert as_user(client, data["hoca"]).get(f"/i/projects/{p}").status_code == 200
     assert code(as_user(client, data["other_hoca"]).get(f"/i/projects/{p}")) == (404, "NOT_FOUND")
-    assert code(as_user(client, data["hoca"]).get(f"/i/projects/{uuid.uuid4()}")) == (404, "NOT_FOUND")
+    assert code(as_user(client, data["hoca"]).get(f"/i/projects/{uuid.uuid4()}")) == (
+        404,
+        "NOT_FOUND",
+    )
     assert code(as_user(client, data["ali"]).get(f"/i/projects/{p}")) == (403, "FORBIDDEN")
 
 

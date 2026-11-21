@@ -17,9 +17,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # --- from the skeleton (unchanged names and defaults) ---------------------
-    database_url: str = "postgresql+psycopg://teamformation:teamformation@localhost:5432/teamformation"
+    database_url: str = (
+        "postgresql+psycopg://teamformation:teamformation@localhost:5432/teamformation"
+    )
     secret_key: str = "change-me"
-    app_base_url: str = "http://localhost:5173"  # front end; verification / reset links (REQ-3, REQ-5)
+    app_base_url: str = (
+        "http://localhost:5173"  # front end; verification / reset links (REQ-3, REQ-5)
+    )
     email_backend: str = "console"
     email_from: str = "no-reply@example.com"
 
@@ -45,7 +49,9 @@ class Settings(BaseSettings):
         if self.cookie_secure is None:
             self.cookie_secure = self.app_env == "production"
         if self.is_production and (self.secret_key == "change-me" or len(self.secret_key) < 32):
-            raise ValueError("SECRET_KEY must be set to at least 32 random characters in production")
+            raise ValueError(
+                "SECRET_KEY must be set to at least 32 random characters in production"
+            )
         return self
 
     @property

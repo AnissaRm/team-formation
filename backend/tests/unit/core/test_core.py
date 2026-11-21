@@ -1,9 +1,12 @@
-"""core/ without a database: clock, passwords, tokens, session cookie, error shape, request guard."""
+"""core/ without a database.
+
+Clock, passwords, tokens, session cookie, error shape, request guard.
+"""
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import FastAPI
@@ -24,10 +27,10 @@ def _reset_clock():
 # -------------------------------------------------------------------- clock
 def test_clock_is_utc_and_can_be_moved():
     assert clock.now().tzinfo is not None
-    clock.set_now(datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc))
-    assert clock.now() == datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    clock.set_now(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
+    assert clock.now() == datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
     clock.advance(hours=25)
-    assert clock.now() == datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)
+    assert clock.now() == datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
     clock.reset()
     assert clock.now().year >= 2026
 
@@ -61,7 +64,7 @@ def test_one_time_token_stores_only_sha256():
 # ---------------------------------------------------------------- sessions
 def test_session_token_round_trip_and_expiry_after_8_hours():
     uid = uuid.uuid4()
-    clock.set_now(datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc))
+    clock.set_now(datetime(2026, 11, 21, 12, 0, tzinfo=UTC))
     token = security.create_session_token(uid)
     assert security.read_session_token(token) == uid
     clock.advance(hours=7, minutes=59)
@@ -87,6 +90,7 @@ def test_session_cookie_flags():
     @app.get("/login")
     def login():
         from fastapi import Response
+
         r = Response()
         security.set_session_cookie(r, uuid.uuid4())
         return r
@@ -123,14 +127,20 @@ FETCH = {"X-Requested-With": "fetch"}
 def test_app_error_shape():
     r = _app().post("/api/v1/thing", json={"title": "abc", "maxLinks": 2}, headers=FETCH)
     assert r.status_code == 409
-    assert r.json() == {"error": {"code": "LINK_LIMIT_SELF", "details": {"pendingReceived": 2, "max": 3}}}
+    assert r.json() == {
+        "error": {"code": "LINK_LIMIT_SELF", "details": {"pendingReceived": 2, "max": 3}}
+    }
 
 
 def test_validation_error_lists_fields_with_contract_codes():
     r = _app().post("/api/v1/thing", json={"title": "ab"}, headers=FETCH)
     assert r.status_code == 422
-    assert r.json() == {"error": {"code": "VALIDATION_ERROR",
-                                  "fields": {"title": "TOO_SHORT", "maxLinks": "REQUIRED"}}}
+    assert r.json() == {
+        "error": {
+            "code": "VALIDATION_ERROR",
+            "fields": {"title": "TOO_SHORT", "maxLinks": "REQUIRED"},
+        }
+    }
 
 
 def test_unknown_route_and_unexpected_error_use_the_shape():
@@ -155,7 +165,12 @@ def test_production_needs_a_real_secret(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "x" * 40)
     get_settings.cache_clear()
     s = get_settings()
-    assert s.cookie_secure and s.session_hours == 8 and s.verify_token_hours == 24 and s.reset_token_hours == 1
+    assert (
+        s.cookie_secure
+        and s.session_hours == 8
+        and s.verify_token_hours == 24
+        and s.reset_token_hours == 1
+    )
     get_settings.cache_clear()
 
 

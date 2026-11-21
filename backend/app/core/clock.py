@@ -14,14 +14,14 @@ the clock across a lock date.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 _frozen: datetime | None = None
 
 
 def now() -> datetime:
     """Current time as a timezone-aware UTC datetime (decision D18: store UTC)."""
-    return _frozen if _frozen is not None else datetime.now(timezone.utc)
+    return _frozen if _frozen is not None else datetime.now(UTC)
 
 
 def set_now(value: datetime) -> None:
@@ -29,7 +29,7 @@ def set_now(value: datetime) -> None:
     global _frozen
     if value.tzinfo is None:
         raise ValueError("clock.set_now needs a timezone-aware datetime")
-    _frozen = value.astimezone(timezone.utc)
+    _frozen = value.astimezone(UTC)
 
 
 def advance(**delta: float) -> datetime:

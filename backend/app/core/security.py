@@ -99,16 +99,21 @@ def read_session_token(token: str | None) -> uuid.UUID | None:
 def set_session_cookie(response: Response, user_id: uuid.UUID) -> None:
     s = get_settings()
     response.set_cookie(
-        s.session_cookie_name, create_session_token(user_id),
-        max_age=s.session_hours * 3600, httponly=True, secure=s.cookie_secure,
-        samesite="lax", path="/",
+        s.session_cookie_name,
+        create_session_token(user_id),
+        max_age=s.session_hours * 3600,
+        httponly=True,
+        secure=s.cookie_secure,
+        samesite="lax",
+        path="/",
     )
 
 
 def clear_session_cookie(response: Response) -> None:
     s = get_settings()
-    response.delete_cookie(s.session_cookie_name, path="/", httponly=True,
-                           secure=s.cookie_secure, samesite="lax")
+    response.delete_cookie(
+        s.session_cookie_name, path="/", httponly=True, secure=s.cookie_secure, samesite="lax"
+    )
 
 
 # ------------------------------------------ X-Requested-With: fetch (contract §4)
@@ -123,7 +128,10 @@ def install_request_guard(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def require_fetch_header(request: Request, call_next):
-        if (request.method in STATE_CHANGING and request.url.path.startswith("/api/")
-                and request.headers.get("x-requested-with") != "fetch"):
+        if (
+            request.method in STATE_CHANGING
+            and request.url.path.startswith("/api/")
+            and request.headers.get("x-requested-with") != "fetch"
+        ):
             return JSONResponse(error_body("FORBIDDEN"), status_code=403)
         return await call_next(request)

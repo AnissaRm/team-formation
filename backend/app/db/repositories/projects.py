@@ -18,5 +18,7 @@ def get_by_id(session: Session, project_id: uuid.UUID) -> Project | None:
 def is_on_class_list(session: Session, project_id: uuid.UUID, email: str) -> bool:
     """True if `email` is on the project's class list (citext: case-insensitive)."""
     return session.scalar(
-        select(exists().where(ClassListEntry.project_id == project_id, ClassListEntry.email == email))
+        select(
+            exists().where(ClassListEntry.project_id == project_id, ClassListEntry.email == email)
+        )
     )

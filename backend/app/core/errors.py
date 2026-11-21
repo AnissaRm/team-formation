@@ -22,13 +22,26 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 log = logging.getLogger(__name__)
 
 # Field problem codes allowed in error.fields (contract section 4).
-FIELD_CODES = {"REQUIRED", "TOO_SHORT", "TOO_LONG", "INVALID_EMAIL", "NOT_IN_LIST",
-               "OUT_OF_RANGE", "IN_PAST", "DUPLICATE"}
+FIELD_CODES = {
+    "REQUIRED",
+    "TOO_SHORT",
+    "TOO_LONG",
+    "INVALID_EMAIL",
+    "NOT_IN_LIST",
+    "OUT_OF_RANGE",
+    "IN_PAST",
+    "DUPLICATE",
+}
 
 
 class AppError(Exception):
-    def __init__(self, code: str, status: int, details: dict[str, Any] | None = None,
-                 fields: dict[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        status: int,
+        details: dict[str, Any] | None = None,
+        fields: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(code)
         self.code = code
         self.status = status
@@ -79,8 +92,15 @@ def _field_name(loc: tuple) -> str:
     return ".".join(parts) or "body"
 
 
-_STATUS_CODES = {400: "VALIDATION_ERROR", 401: "NOT_AUTHENTICATED", 403: "FORBIDDEN",
-                 404: "NOT_FOUND", 405: "NOT_FOUND", 422: "VALIDATION_ERROR", 429: "RATE_LIMITED"}
+_STATUS_CODES = {
+    400: "VALIDATION_ERROR",
+    401: "NOT_AUTHENTICATED",
+    403: "FORBIDDEN",
+    404: "NOT_FOUND",
+    405: "NOT_FOUND",
+    422: "VALIDATION_ERROR",
+    429: "RATE_LIMITED",
+}
 
 
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
@@ -96,7 +116,9 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
 
 async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     code = _STATUS_CODES.get(exc.status_code, "INTERNAL_ERROR")
-    return JSONResponse(error_body(code), status_code=exc.status_code, headers=getattr(exc, "headers", None))
+    return JSONResponse(
+        error_body(code), status_code=exc.status_code, headers=getattr(exc, "headers", None)
+    )
 
 
 async def _unexpected(_: Request, exc: Exception) -> JSONResponse:

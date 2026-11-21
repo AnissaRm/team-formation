@@ -1,7 +1,9 @@
 """Auth dependencies every endpoint starts with (Back-End tab, "Rules for all four").
 
     @router.get("/projects/{project_id}/class-list")
-    def class_list(project: Project = Depends(project_for_instructor), db: Session = Depends(get_db)): ...
+    def class_list(
+        project: Annotated[Project, Depends(project_for_instructor)], db: DB
+    ): ...
 
 SEC-2 order: session first (401), then role (403), then ownership or membership (404,
 so a user who may not know the project exists learns nothing).
