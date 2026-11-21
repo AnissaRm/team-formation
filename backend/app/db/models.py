@@ -59,6 +59,13 @@ NOTIFICATION_TYPES = (
     "teams_published",
     "team_changed",
 )
+# REQ-2: the role comes from the exact domain after "@" (case-insensitive).
+# REQ-31: only student addresses go on a class list.
+STUDENT_EMAIL = r"email::text ~* '^[^@]+@std\.medipol\.edu\.tr$'"
+INSTRUCTOR_EMAIL = r"email::text ~* '^[^@]+@medipol\.edu\.tr$'"
+ROLE_MATCHES_DOMAIN = (
+    f"(role = 'student' AND {STUDENT_EMAIL}) OR (role = 'instructor' AND {INSTRUCTOR_EMAIL})"
+)
 REQUEST_STATUSES = ("pending", "accepted", "declined", "cancelled", "expired", "withdrawn")
 LEVELS = ("beginner", "intermediate", "advanced")
 SLOTS_VALID = (
@@ -80,6 +87,7 @@ class User(Base):
         CheckConstraint(_in("role", "student", "instructor"), name="ck_users_role"),
         CheckConstraint(_in("status", "pending", "active"), name="ck_users_status"),
         CheckConstraint(_in("language", "en", "tr"), name="ck_users_language"),
+        CheckConstraint(ROLE_MATCHES_DOMAIN, name="ck_users_role_matches_domain"),
     )
 
     id: Mapped[uuid.UUID] = _pk()
@@ -295,6 +303,7 @@ class ClassListEntry(Base):
     __tablename__ = "class_list_entries"
     __table_args__ = (
         UniqueConstraint("project_id", "email", name="uq_class_list_entries_project_id_email"),
+        CheckConstraint(STUDENT_EMAIL, name="ck_class_list_entries_student_email"),
         Index("ix_class_list_entries_email", "email"),
         Index("ix_class_list_entries_student_id", "student_id"),
     )

@@ -9,7 +9,9 @@ Owner: Yosr (DBA). Never edit this file once it is on main; add 000N_<name>.py.
 Requirements enforced by the database (each has a test in tests/db/):
   REQ-4   users: one account per email (citext unique)
   REQ-34  skills / team_roles: unique name_key (lower-case, trimmed)
-  REQ-31  class_list_entries: unique (project_id, email), case-insensitive
+  REQ-31  class_list_entries: unique (project_id, email), case-insensitive;
+          email must be @std.medipol.edu.tr
+  REQ-2   users: role matches the exact email domain (student / instructor)
   REQ-23  teammate_requests: one pending/accepted request per unordered pair
   REQ-22  teammate_requests: no resend in the same direction unless withdrawn
   REQ-59  team_members: unique (configuration_id, entry_id)
@@ -56,6 +58,13 @@ NOTIFICATION_TYPES = (
     "teams_published",
     "team_changed",
 )
+# REQ-2: the role comes from the exact domain after "@" (case-insensitive).
+# REQ-31: only student addresses go on a class list.
+STUDENT_EMAIL = r"email::text ~* '^[^@]+@std\.medipol\.edu\.tr$'"
+INSTRUCTOR_EMAIL = r"email::text ~* '^[^@]+@medipol\.edu\.tr$'"
+ROLE_MATCHES_DOMAIN = (
+    f"(role = 'student' AND {STUDENT_EMAIL}) OR (role = 'instructor' AND {INSTRUCTOR_EMAIL})"
+)
 REQUEST_STATUSES = ("pending", "accepted", "declined", "cancelled", "expired", "withdrawn")
 LEVELS = ("beginner", "intermediate", "advanced")
 # Decision D3: Monday-Sunday, 08:00-22:00 -> slot = day*24 + hour,
@@ -87,6 +96,7 @@ def upgrade() -> None:
         sa.CheckConstraint(_in("role", "student", "instructor"), name="ck_users_role"),
         sa.CheckConstraint(_in("status", "pending", "active"), name="ck_users_status"),
         sa.CheckConstraint(_in("language", "en", "tr"), name="ck_users_language"),
+        sa.CheckConstraint(ROLE_MATCHES_DOMAIN, name="ck_users_role_matches_domain"),
     )
 
     op.create_table(
@@ -333,6 +343,7 @@ def upgrade() -> None:
         ),
         sa.Column("added_at", TS, nullable=False, server_default=NOW),
         sa.UniqueConstraint("project_id", "email", name="uq_class_list_entries_project_id_email"),
+        sa.CheckConstraint(STUDENT_EMAIL, name="ck_class_list_entries_student_email"),
     )
     op.create_index("ix_class_list_entries_email", "class_list_entries", ["email"])
     op.create_index("ix_class_list_entries_student_id", "class_list_entries", ["student_id"])
