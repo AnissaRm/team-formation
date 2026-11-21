@@ -1,0 +1,122 @@
+import type { components } from '../api/schema';
+
+type Schemas = components['schemas'];
+
+// In-memory state of the mock server. It resets on every page reload (and between tests).
+// All fixtures are typed with the generated schema types, so a contract change breaks the build here.
+
+export type MockRole = 'student' | 'instructor' | 'none';
+
+export const MOCK_STUDENT: Schemas['User'] = {
+  id: '11111111-1111-4111-8111-111111111111',
+  email: 'student@std.medipol.edu.tr',
+  fullName: 'Demo Student',
+  role: 'student',
+  language: 'en',
+};
+
+export const MOCK_INSTRUCTOR: Schemas['User'] = {
+  id: '22222222-2222-4222-8222-222222222222',
+  email: 'instructor@medipol.edu.tr',
+  fullName: 'Demo Instructor',
+  role: 'instructor',
+  language: 'en',
+};
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const SKILLS = ['Python', 'JavaScript', 'React', 'SQL', 'Figma', 'Project management', 'Testing'];
+const ROLES = [
+  'Team Leader',
+  'Database Administrator',
+  'UI Designer',
+  'Front-End Developer',
+  'Back-End Developer',
+  'Tester',
+];
+
+function seedProjects(): Schemas['ProjectListItem'][] {
+  return [
+    {
+      id: uuid(901),
+      title: 'Software Engineering Term Project',
+      courseName: 'SE 301',
+      lockAt: '2026-11-20T20:59:00Z',
+      state: 'open',
+      studentCount: 48,
+      findTeammates: 'open',
+      teamsPublished: false,
+      profileComplete: false,
+    },
+    {
+      id: uuid(902),
+      title: 'Databases Group Assignment',
+      courseName: 'CS 240',
+      lockAt: '2026-12-04T20:59:00Z',
+      state: 'locked',
+      studentCount: 60,
+      findTeammates: 'read_only',
+      teamsPublished: false,
+      profileComplete: true,
+    },
+  ];
+}
+
+export interface MockDb {
+  session: Schemas['User'] | null;
+  skills: Schemas['Skill'][];
+  teamRoles: Schemas['TeamRole'][];
+  notifications: Schemas['Notification'][];
+  projects: Schemas['ProjectListItem'][];
+}
+
+function seedNotifications(): Schemas['Notification'][] {
+  return [
+    {
+      id: uuid(801),
+      type: 'added_to_project',
+      projectId: uuid(901),
+      payload: {},
+      createdAt: '2026-11-19T09:00:00Z',
+      readAt: null,
+    },
+    {
+      id: uuid(802),
+      type: 'request_received',
+      projectId: uuid(901),
+      payload: {},
+      createdAt: '2026-11-20T12:30:00Z',
+      readAt: null,
+    },
+  ];
+}
+
+export function userForRole(role: MockRole): Schemas['User'] | null {
+  if (role === 'student') return { ...MOCK_STUDENT };
+  if (role === 'instructor') return { ...MOCK_INSTRUCTOR };
+  return null;
+}
+
+export function createMockDb(role: MockRole): MockDb {
+  return {
+    session: userForRole(role),
+    skills: SKILLS.map((name, i) => ({ id: uuid(100 + i), name })),
+    teamRoles: ROLES.map((name, i) => ({ id: uuid(200 + i), name })),
+    notifications: seedNotifications(),
+    projects: seedProjects(),
+  };
+}
+
+export function parseMockRole(value: string | undefined): MockRole {
+  return value === 'instructor' || value === 'none' ? value : 'student';
+}
+
+export let db: MockDb = createMockDb('student');
+
+/** Starts a fresh mock world with the given person already logged in (or nobody). */
+export function resetMockDb(role: MockRole): void {
+  db = createMockDb(role);
+}
+
+let counter = 1000;
+export const nextId = () => uuid(++counter);

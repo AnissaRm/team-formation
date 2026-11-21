@@ -1,0 +1,43 @@
+{
+  "VALIDATION_ERROR": "Bazı alanlar eksik veya geçersiz. Vurgulanan alanları kontrol edip tekrar deneyin.",
+  "EMAIL_DOMAIN_NOT_ALLOWED": "Medipol Üniversitesi e-posta adresinizi kullanın (öğrenciler için @std.medipol.edu.tr, öğretim elemanları için @medipol.edu.tr).",
+  "EMAIL_ALREADY_REGISTERED": "Bu e-posta adresiyle zaten bir hesap var. Giriş yapın veya şifrenizi sıfırlayın.",
+  "TOKEN_INVALID_OR_EXPIRED": "Bu bağlantı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.",
+  "INVALID_CREDENTIALS": "E-posta veya şifre hatalı.",
+  "ACCOUNT_NOT_VERIFIED": "E-posta adresiniz henüz doğrulanmadı. Size gönderdiğimiz bağlantıyı açın veya yeni bir bağlantı isteyin.",
+  "NOT_AUTHENTICATED": "Oturumunuz sona erdi. Devam etmek için yeniden giriş yapın.",
+  "FORBIDDEN": "Hesabınızın bu işlemi yapmaya yetkisi yok.",
+  "NOT_FOUND": "İstediğiniz kayıt bulunamadı.",
+  "PROFILE_INCOMPLETE": "Önce profilinizi tamamlayın, sonra tekrar deneyin.",
+  "REQUESTS_OFF": "Bu proje için takım arkadaşı istekleri kapalı.",
+  "REQUESTS_CLOSED": "Bu proje için istekler kapandı",
+  "LINK_LIMIT_SELF": "{{pendingReceived}} bekleyen isteğiniz var. Yer açmak için birini reddedin.",
+  "RECEIVER_FULL": "Bu öğrenci daha fazla istek kabul edemez",
+  "RECEIVER_PROFILE_INCOMPLETE": "Bu öğrenci profilini henüz tamamlamadığı için ona istek gönderemezsiniz.",
+  "REQUEST_ALREADY_EXISTS": "Sizinle bu öğrenci arasında zaten bir istek var.",
+  "REQUEST_RESEND_NOT_ALLOWED": "Reddedilen veya iptal edilen bir isteğin ardından bu öğrenciye yeniden istek gönderemezsiniz.",
+  "REQUEST_NOT_PENDING": "Bu istek zaten yanıtlanmış veya iptal edilmiş. Liste yenilendi.",
+  "PROJECT_PUBLISHED": "Takımlar yayınlandığı için bu artık değiştirilemez. Bunun yerine Takımları düzenle seçeneğini kullanın.",
+  "LOCK_DATE_PASSED": "Profil kilitleme tarihi geçti ve artık değiştirilemez.",
+  "GENERATION_NOT_ALLOWED": "Takımlar yalnızca profil kilitleme tarihinden sonra ve yayınlanmadan önce oluşturulabilir.",
+  "GENERATION_RUNNING": "Takım oluşturma zaten çalışıyor. Bitmesini bekleyin.",
+  "TEAM_SIZE_NOT_POSSIBLE": "{{students}} öğrenci {{min}}–{{max}} kişilik takımlara bölünemez. Farklı bir takım boyutu aralığı seçin.",
+  "DRAFT_EXISTS": "Zaten bir taslak var. Yeniden oluşturmak, elle yapılan değişiklikler dahil taslağın yerini alır. Devam etmek için onaylayın.",
+  "NO_DRAFT": "Henüz taslak yok. Önce takımları oluşturun.",
+  "NO_ALTERNATIVE_FOUND": "Farklı bir alternatif bulunamadı. Mevcut taslak değişmedi.",
+  "SOLVER_ERROR": "Takım oluşturma başarısız oldu. Ayarlarınız ve mevcut taslak değişmedi. Tekrar deneyin.",
+  "INVALID_CHANGE": "Bu değişikliğe izin verilmiyor. Başka bir öğrenci veya takım seçin.",
+  "STALE_REVISION": "Bu sayfayı açtıktan sonra takımlar değişti. Son sürüm yüklendi; inceleyip tekrar deneyin.",
+  "WARNINGS_NOT_ACKNOWLEDGED": "Uyarıları inceleyin ve devam etmek istediğinizi onaylayın.",
+  "PUBLICATION_BLOCKED": "Takımlar henüz yayınlanamaz. Önce listelenen sorunları giderin.",
+  "CSV_UNREADABLE": "Bu dosya okunamadı. Her satırda bir e-posta adresi bulunan bir CSV dosyası yükleyin.",
+  "NETWORK_ERROR": "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.",
+  "UNEXPECTED_ERROR": "Bizim tarafımızda bir sorun oluştu. Biraz sonra tekrar deneyin.",
+  "toast": {
+    "title": "Bir şeyler ters gitti"
+  },
+  "fields": {
+    "required": "Bu alan zorunludur.",
+    "invalid": "Bu değer geçerli değil."
+  }
+}
