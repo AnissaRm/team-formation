@@ -40,8 +40,10 @@ def fresh_db(monkeypatch):
 
 def _counts(engine):
     with engine.connect() as c:
-        return tuple(c.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()
-                     for t in ("skills", "team_roles", "users"))
+        return tuple(
+            c.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()
+            for t in ("skills", "team_roles", "users")
+        )
 
 
 def test_seed_twice_adds_nothing_the_second_time(fresh_db, monkeypatch):

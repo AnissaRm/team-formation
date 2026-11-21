@@ -27,18 +27,41 @@ from sqlalchemy import create_engine, text
 
 # --- D8: shared lists -------------------------------------------------------
 SKILLS = [  # D8, drafted by Sara and Lina (27 skills)
-    "Python", "Java", "C", "C++", "JavaScript", "TypeScript",
-    "HTML & CSS", "React", "Node.js", "Django", "FastAPI",
-    "SQL", "Data Analysis", "Machine Learning",
-    "Mobile Development", "Software Testing", "Git", "Docker",
-    "UI/UX Design", "Figma",
-    "Computer Networks", "Cybersecurity",
-    "Embedded Systems", "MATLAB",
-    "Technical Writing", "Presentation Skills", "Project Management",
+    "Python",
+    "Java",
+    "C",
+    "C++",
+    "JavaScript",
+    "TypeScript",
+    "HTML & CSS",
+    "React",
+    "Node.js",
+    "Django",
+    "FastAPI",
+    "SQL",
+    "Data Analysis",
+    "Machine Learning",
+    "Mobile Development",
+    "Software Testing",
+    "Git",
+    "Docker",
+    "UI/UX Design",
+    "Figma",
+    "Computer Networks",
+    "Cybersecurity",
+    "Embedded Systems",
+    "MATLAB",
+    "Technical Writing",
+    "Presentation Skills",
+    "Project Management",
 ]
 TEAM_ROLES = [  # the six roles of Part 1, Table 3
-    "Team Leader", "Database Administrator", "UI Designer",
-    "Front-End Developer", "Back-End Developer", "Tester",
+    "Team Leader",
+    "Database Administrator",
+    "UI Designer",
+    "Front-End Developer",
+    "Back-End Developer",
+    "Tester",
 ]
 
 # --- demo accounts (one instructor, six students) ---------------------------
@@ -88,7 +111,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     demo = not args.no_demo_users
     if demo and os.environ.get("APP_ENV", "").lower() == "production":
-        print("Refusing to create demo users with APP_ENV=production; use --no-demo-users.", file=sys.stderr)
+        print(
+            "Refusing to create demo users with APP_ENV=production; use --no-demo-users.",
+            file=sys.stderr,
+        )
         return 2
     password = os.environ.get("SEED_DEMO_PASSWORD", DEFAULT_DEMO_PASSWORD)
     if demo and len(password) < 8:
@@ -101,8 +127,10 @@ def main(argv: list[str] | None = None) -> int:
         users = seed_demo_users(conn, password) if demo else 0
     engine.dispose()
 
-    print(f"skills added: {added['skills']}, team roles added: {added['team_roles']}, "
-          f"demo users added: {users}" + ("" if demo else " (skipped)"))
+    print(
+        f"skills added: {added['skills']}, team roles added: {added['team_roles']}, "
+        f"demo users added: {users}" + ("" if demo else " (skipped)")
+    )
     return 0
 
 
