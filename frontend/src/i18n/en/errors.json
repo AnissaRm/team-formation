@@ -33,11 +33,20 @@
   "CSV_UNREADABLE": "This file could not be read. Upload a CSV file with one email address per row.",
   "NETWORK_ERROR": "Cannot reach the server. Check your connection and try again.",
   "UNEXPECTED_ERROR": "Something went wrong on our side. Try again in a moment.",
+  "RATE_LIMITED": "Too many attempts. Try again in {{retryAfterSeconds}} seconds.",
+  "RATE_LIMITED_NO_WAIT": "Too many attempts. Try again later.",
   "toast": {
     "title": "Something went wrong"
   },
   "fields": {
-    "required": "This field is required.",
-    "invalid": "This value is not valid."
+    "REQUIRED": "This field is required.",
+    "TOO_SHORT": "This value is too short.",
+    "TOO_LONG": "This value is too long.",
+    "INVALID_EMAIL": "Enter a valid email address.",
+    "NOT_IN_LIST": "Choose a value from the list.",
+    "OUT_OF_RANGE": "This value is outside the allowed range.",
+    "IN_PAST": "This date and time is in the past. Choose a later one.",
+    "DUPLICATE": "This value is already used.",
+    "fallback": "This value is not valid."
   }
 }

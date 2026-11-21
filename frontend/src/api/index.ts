@@ -8,6 +8,7 @@ export {
   isUnexpected,
   type ApiErrorCode,
   type ErrorCode,
+  type FieldProblem,
 } from './errors';
 export { errorMessage, fieldErrorMessages } from './errorMessage';
 export { newIdempotencyKey, useIdempotencyKey } from './idempotency';

@@ -12,7 +12,7 @@ type Schemas = components['schemas'];
 // Test values (the real back end decides these on its own):
 //   login:   password "wrong" -> INVALID_CREDENTIALS; email starting "unverified@" -> ACCOUNT_NOT_VERIFIED;
 //            otherwise the role comes from the email domain (@std.medipol.edu.tr / @medipol.edu.tr).
-//   verify / reset-password: token "valid" works, any other token -> TOKEN_INVALID_OR_EXPIRED.
+//   verify (204) / reset-password (204): token "valid" works, any other token -> TOKEN_INVALID_OR_EXPIRED.
 
 const api = (path: string) => `*/api/v1${path}`;
 
@@ -29,7 +29,10 @@ function empty(status: number): Response {
 function error(
   status: number,
   code: Schemas['ErrorCode'],
-  extra: { details?: Record<string, unknown>; fields?: Record<string, string> } = {},
+  extra: {
+    details?: Record<string, unknown>;
+    fields?: Record<string, Schemas['FieldProblem']>;
+  } = {},
 ): Response {
   return json<Schemas['Error']>({ error: { code, ...extra } }, status);
 }
@@ -60,9 +63,9 @@ export const handlers: HttpHandler[] = [
     if (!body.fullName?.trim() || !body.email || (body.password ?? '').length < 8) {
       return error(422, 'VALIDATION_ERROR', {
         fields: {
-          ...(!body.fullName?.trim() && { fullName: 'required' }),
-          ...(!body.email && { email: 'required' }),
-          ...((body.password ?? '').length < 8 && { password: 'too_short' }),
+          ...(!body.fullName?.trim() && { fullName: 'REQUIRED' as const }),
+          ...(!body.email && { email: 'REQUIRED' as const }),
+          ...((body.password ?? '').length < 8 && { password: 'TOO_SHORT' as const }),
         },
       });
     }
@@ -77,7 +80,7 @@ export const handlers: HttpHandler[] = [
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     const body = (await request.json()) as Schemas['TokenRequest'];
     if (body.token !== 'valid') return error(409, 'TOKEN_INVALID_OR_EXPIRED');
-    return json<Schemas['User']>({ ...MOCK_STUDENT });
+    return empty(204); // account active; no session is created, the Log In page comes next
   }),
 
   http.post(api('/auth/resend-verification'), ({ request }) => {
@@ -114,7 +117,7 @@ export const handlers: HttpHandler[] = [
     const body = (await request.json()) as Schemas['ResetPasswordRequest'];
     if (body.token !== 'valid') return error(409, 'TOKEN_INVALID_OR_EXPIRED');
     if ((body.password ?? '').length < 8) {
-      return error(422, 'VALIDATION_ERROR', { fields: { password: 'too_short' } });
+      return error(422, 'VALIDATION_ERROR', { fields: { password: 'TOO_SHORT' } });
     }
     return empty(204);
   }),
@@ -129,7 +132,7 @@ export const handlers: HttpHandler[] = [
     if (!db.session) return unauthenticated();
     const body = (await request.json()) as Schemas['UpdateMeRequest'];
     if (body.language !== 'en' && body.language !== 'tr') {
-      return error(422, 'VALIDATION_ERROR', { fields: { language: 'invalid' } });
+      return error(422, 'VALIDATION_ERROR', { fields: { language: 'NOT_IN_LIST' } });
     }
     db.session = { ...db.session, language: body.language };
     return json<Schemas['User']>(db.session);
@@ -148,7 +151,7 @@ export const handlers: HttpHandler[] = [
     const body = (await request.json()) as Schemas['NameRequest'];
     const name = (body.name ?? '').trim();
     if (!name || name.length > 80) {
-      return error(422, 'VALIDATION_ERROR', { fields: { name: name ? 'invalid' : 'required' } });
+      return error(422, 'VALIDATION_ERROR', { fields: { name: name ? 'TOO_LONG' : 'REQUIRED' } });
     }
     const existing = db.skills.find((s) => s.name.toLowerCase() === name.toLowerCase());
     if (existing) return json<Schemas['Skill']>(existing, 200);
@@ -171,7 +174,7 @@ export const handlers: HttpHandler[] = [
     const body = (await request.json()) as Schemas['NameRequest'];
     const name = (body.name ?? '').trim();
     if (!name || name.length > 80) {
-      return error(422, 'VALIDATION_ERROR', { fields: { name: name ? 'invalid' : 'required' } });
+      return error(422, 'VALIDATION_ERROR', { fields: { name: name ? 'TOO_LONG' : 'REQUIRED' } });
     }
     const existing = db.teamRoles.find((r) => r.name.toLowerCase() === name.toLowerCase());
     if (existing) return json<Schemas['TeamRole']>(existing, 200);
@@ -183,18 +186,31 @@ export const handlers: HttpHandler[] = [
   // --- Projects (list only; the project screens add the rest) --------------------------------
   http.get(api('/projects'), () => {
     if (!db.session) return unauthenticated();
-    // The contract: students see studentCount nowhere (instructor only), instructors see no profileComplete.
-    const items = db.projects.map((p) => {
-      if (db.session?.role === 'student') {
-        const { studentCount: _omit, ...rest } = p;
-        void _omit;
-        return rest;
-      }
-      const { profileComplete: _omit, ...rest } = p;
-      void _omit;
-      return rest;
-    });
-    return json<Schemas['ProjectListItem'][]>(items);
+    // The contract has two list shapes: students and instructors see different fields.
+    if (db.session.role === 'student') {
+      return json<Schemas['StudentProjectListItem'][]>(
+        db.projects.map((p) => ({
+          id: p.id,
+          title: p.title,
+          courseName: p.courseName,
+          lockAt: p.lockAt,
+          state: p.state,
+          findTeammates: p.findTeammates,
+          teamsPublished: p.teamsPublished,
+          profileComplete: p.profileComplete,
+        })),
+      );
+    }
+    return json<Schemas['InstructorProjectListItem'][]>(
+      db.projects.map((p) => ({
+        id: p.id,
+        title: p.title,
+        courseName: p.courseName,
+        lockAt: p.lockAt,
+        state: p.state,
+        studentCount: p.studentCount,
+      })),
+    );
   }),
 
   // --- Notifications ------------------------------------------------------------------------

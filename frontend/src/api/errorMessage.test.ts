@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../i18n';
-import { ApiError } from './errors';
+import { ApiError, isUnexpected } from './errors';
 import { errorMessage, fieldErrorMessages } from './errorMessage';
 
 describe('errorMessage', () => {
@@ -53,17 +53,73 @@ describe('errorMessage', () => {
   });
 });
 
+describe('RATE_LIMITED', () => {
+  it('tells how long to wait, in English and Turkish', async () => {
+    const error = new ApiError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      details: { retryAfterSeconds: 30 },
+    });
+    expect(errorMessage(error)).toBe('Too many attempts. Try again in 30 seconds.');
+    await setLanguage('tr');
+    expect(errorMessage(error)).toBe('Çok fazla deneme yaptınız. 30 saniye sonra tekrar deneyin.');
+  });
+
+  it('does not show a raw placeholder when the server sends no wait time', () => {
+    const error = new ApiError({ status: 429, code: 'RATE_LIMITED' });
+    expect(errorMessage(error)).toBe('Too many attempts. Try again later.');
+  });
+
+  it('is a business answer, not an unexpected failure (no toast)', () => {
+    expect(isUnexpected(new ApiError({ status: 429, code: 'RATE_LIMITED' }))).toBe(false);
+  });
+});
+
 describe('fieldErrorMessages', () => {
-  it('maps each field to a message', () => {
+  it('has a message for every problem code of the contract', () => {
     const error = new ApiError({
       status: 422,
       code: 'VALIDATION_ERROR',
-      fields: { name: 'required', email: 'something_new' },
+      fields: {
+        a: 'REQUIRED',
+        b: 'TOO_SHORT',
+        c: 'TOO_LONG',
+        d: 'INVALID_EMAIL',
+        e: 'NOT_IN_LIST',
+        f: 'OUT_OF_RANGE',
+        g: 'IN_PAST',
+        h: 'DUPLICATE',
+      },
     });
     expect(fieldErrorMessages(error)).toEqual({
-      name: 'This field is required.',
-      email: 'This value is not valid.', // unknown problem code -> generic text
+      a: 'This field is required.',
+      b: 'This value is too short.',
+      c: 'This value is too long.',
+      d: 'Enter a valid email address.',
+      e: 'Choose a value from the list.',
+      f: 'This value is outside the allowed range.',
+      g: 'This date and time is in the past. Choose a later one.',
+      h: 'This value is already used.',
     });
+  });
+
+  it('translates to the current language', async () => {
+    await setLanguage('tr');
+    const error = new ApiError({
+      status: 422,
+      code: 'VALIDATION_ERROR',
+      fields: { name: 'REQUIRED' },
+    });
+    expect(fieldErrorMessages(error)).toEqual({ name: 'Bu alan zorunludur.' });
+  });
+
+  it('falls back to a generic text for a problem code the front end does not know yet', () => {
+    const error = new ApiError({
+      status: 422,
+      code: 'VALIDATION_ERROR',
+      fields: { email: 'SOMETHING_NEW' as never },
+    });
+    expect(fieldErrorMessages(error)).toEqual({ email: 'This value is not valid.' });
   });
 
   it('returns nothing for errors without fields', () => {

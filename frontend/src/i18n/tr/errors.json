@@ -33,11 +33,20 @@
   "CSV_UNREADABLE": "Bu dosya okunamadı. Her satırda bir e-posta adresi bulunan bir CSV dosyası yükleyin.",
   "NETWORK_ERROR": "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.",
   "UNEXPECTED_ERROR": "Bizim tarafımızda bir sorun oluştu. Biraz sonra tekrar deneyin.",
+  "RATE_LIMITED": "Çok fazla deneme yaptınız. {{retryAfterSeconds}} saniye sonra tekrar deneyin.",
+  "RATE_LIMITED_NO_WAIT": "Çok fazla deneme yaptınız. Daha sonra tekrar deneyin.",
   "toast": {
     "title": "Bir şeyler ters gitti"
   },
   "fields": {
-    "required": "Bu alan zorunludur.",
-    "invalid": "Bu değer geçerli değil."
+    "REQUIRED": "Bu alan zorunludur.",
+    "TOO_SHORT": "Bu değer çok kısa.",
+    "TOO_LONG": "Bu değer çok uzun.",
+    "INVALID_EMAIL": "Geçerli bir e-posta adresi girin.",
+    "NOT_IN_LIST": "Listeden bir değer seçin.",
+    "OUT_OF_RANGE": "Bu değer izin verilen aralığın dışında.",
+    "IN_PAST": "Bu tarih ve saat geçmişte. Daha ileri bir tarih seçin.",
+    "DUPLICATE": "Bu değer zaten kullanılıyor.",
+    "fallback": "Bu değer geçerli değil."
   }
 }

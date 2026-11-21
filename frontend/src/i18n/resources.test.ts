@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ErrorCode } from '../api';
+import type { ErrorCode, FieldProblem } from '../api';
 import { resources } from './resources';
 
 type Tree = { [key: string]: string | Tree };
@@ -47,6 +47,19 @@ const ALL_ERROR_CODES: Record<ErrorCode, true> = {
   WARNINGS_NOT_ACKNOWLEDGED: true,
   PUBLICATION_BLOCKED: true,
   CSV_UNREADABLE: true,
+  RATE_LIMITED: true,
+};
+
+// Same idea for the problem codes of 422 fields (FieldProblem in the contract).
+const ALL_FIELD_PROBLEMS: Record<FieldProblem, true> = {
+  REQUIRED: true,
+  TOO_SHORT: true,
+  TOO_LONG: true,
+  INVALID_EMAIL: true,
+  NOT_IN_LIST: true,
+  OUT_OF_RANGE: true,
+  IN_PAST: true,
+  DUPLICATE: true,
 };
 
 describe('translations', () => {
@@ -54,6 +67,13 @@ describe('translations', () => {
     for (const code of Object.keys(ALL_ERROR_CODES)) {
       expect(en.errors, `en errors.${code}`).toHaveProperty(code);
       expect(tr.errors, `tr errors.${code}`).toHaveProperty(code);
+    }
+  });
+
+  it('has a text for every field problem code of the contract, in English and Turkish', () => {
+    for (const code of Object.keys(ALL_FIELD_PROBLEMS)) {
+      expect((en.errors as Tree).fields, `en errors.fields.${code}`).toHaveProperty(code);
+      expect((tr.errors as Tree).fields, `tr errors.fields.${code}`).toHaveProperty(code);
     }
   });
 

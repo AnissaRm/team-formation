@@ -3,6 +3,9 @@ import type { components } from './schema';
 /** Error codes of the contract (docs/api/openapi.yaml, ErrorCode). */
 export type ErrorCode = components['schemas']['ErrorCode'];
 
+/** Problem code of one field in a 422 response (contract: FieldProblem). */
+export type FieldProblem = components['schemas']['FieldProblem'];
+
 /** Failures that never reach the contract: no response at all, or a response that is not an API error. */
 export type ClientErrorCode = 'NETWORK_ERROR' | 'UNEXPECTED_ERROR';
 
@@ -12,7 +15,7 @@ export interface ApiErrorInit {
   status: number;
   code: ApiErrorCode;
   details?: Record<string, unknown>;
-  fields?: Record<string, string>;
+  fields?: Record<string, FieldProblem>;
 }
 
 /**
@@ -25,7 +28,7 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly details: Record<string, unknown>;
   /** Field name -> problem code, for 422 responses. */
-  readonly fields: Record<string, string>;
+  readonly fields: Record<string, FieldProblem>;
 
   constructor(init: ApiErrorInit) {
     super(init.code);
@@ -63,7 +66,7 @@ export function apiErrorFromBody(status: number, body: unknown): ApiError {
       status,
       code: inner.code as ApiErrorCode,
       details: isRecord(inner.details) ? inner.details : undefined,
-      fields: isRecord(inner.fields) ? (inner.fields as Record<string, string>) : undefined,
+      fields: isRecord(inner.fields) ? (inner.fields as Record<string, FieldProblem>) : undefined,
     });
   }
   return new ApiError({ status, code: 'UNEXPECTED_ERROR' });

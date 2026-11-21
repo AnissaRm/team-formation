@@ -35,7 +35,20 @@ const ROLES = [
   'Tester',
 ];
 
-function seedProjects(): Schemas['ProjectListItem'][] {
+/** One project with everything either list needs; the handler picks the fields by role. */
+export interface MockProject {
+  id: string;
+  title: string;
+  courseName: string;
+  lockAt: string;
+  state: Schemas['ProjectState'];
+  studentCount: number;
+  findTeammates: Schemas['FindTeammatesState'];
+  teamsPublished: boolean;
+  profileComplete: boolean;
+}
+
+function seedProjects(): MockProject[] {
   return [
     {
       id: uuid(901),
@@ -67,7 +80,7 @@ export interface MockDb {
   skills: Schemas['Skill'][];
   teamRoles: Schemas['TeamRole'][];
   notifications: Schemas['Notification'][];
-  projects: Schemas['ProjectListItem'][];
+  projects: MockProject[];
 }
 
 function seedNotifications(): Schemas['Notification'][] {
@@ -76,7 +89,7 @@ function seedNotifications(): Schemas['Notification'][] {
       id: uuid(801),
       type: 'added_to_project',
       projectId: uuid(901),
-      payload: {},
+      payload: { projectTitle: 'Software Engineering Term Project' },
       createdAt: '2026-11-19T09:00:00Z',
       readAt: null,
     },
@@ -84,7 +97,10 @@ function seedNotifications(): Schemas['Notification'][] {
       id: uuid(802),
       type: 'request_received',
       projectId: uuid(901),
-      payload: {},
+      payload: {
+        projectTitle: 'Software Engineering Term Project',
+        otherStudentName: 'Demo Classmate',
+      },
       createdAt: '2026-11-20T12:30:00Z',
       readAt: null,
     },

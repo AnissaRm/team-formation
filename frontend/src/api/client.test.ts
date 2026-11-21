@@ -88,7 +88,7 @@ describe('API client', () => {
             error: {
               code: 'LINK_LIMIT_SELF',
               details: { pendingReceived: 2, max: 3 },
-              fields: { a: 'required' },
+              fields: { a: 'REQUIRED' },
             },
           },
           { status: 409 },
@@ -101,7 +101,7 @@ describe('API client', () => {
     expect(apiError.status).toBe(409);
     expect(apiError.code).toBe('LINK_LIMIT_SELF');
     expect(apiError.details).toEqual({ pendingReceived: 2, max: 3 });
-    expect(apiError.fields).toEqual({ a: 'required' });
+    expect(apiError.fields).toEqual({ a: 'REQUIRED' });
   });
 
   it('turns 401 NOT_AUTHENTICATED into an ApiError', async () => {
