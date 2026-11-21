@@ -479,3 +479,38 @@ def test_removing_a_class_list_entry_removes_its_snapshot_and_membership(db, bas
     db.execute(text("DELETE FROM class_list_entries WHERE id = :e"), {"e": e})
     assert one(db, "SELECT count(*) FROM profile_snapshots") == 0
     assert one(db, "SELECT count(*) FROM team_members") == 0
+
+
+@pytest.mark.parametrize(
+    "email, role",
+    [
+        ("a@medipol.edu.tr", "student"),  # instructor domain, student role
+        ("a@std.medipol.edu.tr", "instructor"),  # student domain, instructor role
+        ("a@evil-medipol.edu.tr", "student"),  # look-alike domain
+        ("a@std.medipol.edu.tr.evil.com", "student"),  # domain must end the address
+        ("a@gmail.com", "instructor"),
+    ],
+)
+def test_req2_role_must_match_email_domain(db, email, role):
+    violates(
+        db,
+        "INSERT INTO users (email, password_hash, full_name, role) VALUES (:e, 'h', 'n', :r)",
+        {"e": email, "r": role},
+    )
+
+
+def test_req2_matching_domains_accepted_ignoring_case(db):
+    user(db, "Ayse@STD.Medipol.edu.tr", "student")
+    user(db, "Hoca@MEDIPOL.EDU.TR", "instructor")
+
+
+@pytest.mark.parametrize(
+    "email", ["x@medipol.edu.tr", "x@gmail.com", "x@evil-std.medipol.edu.tr", "@std.medipol.edu.tr"]
+)
+def test_req31_class_list_accepts_only_student_addresses(db, base, email):
+    violates(
+        db,
+        "INSERT INTO class_list_entries (project_id, email) VALUES (:p, :e)",
+        {"p": base["project"], "e": email},
+    )
+    entry(db, base["project"], "Y@STD.medipol.edu.tr")
