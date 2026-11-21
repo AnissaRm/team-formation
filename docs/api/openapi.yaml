@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: Intelligent University Team Formation System API
-  version: 1.0.0-draft
+  version: 1.0.0-rc1
   description: 'Team 1 API contract, generated from the roadmap''s Shared contracts tab (section 5) and docs/decisions.md.
     Owner: Anissa. Draft 20 Nov 2026; frozen as v1 at gate G1 (Sun 22 Nov). Changes after G1 follow the ''Changing
     a contract'' procedure. JSON field names are camelCase; dates are UTC (D18).'
@@ -51,6 +51,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /auth/verify:
     post:
@@ -68,12 +70,9 @@ paths:
             schema:
               $ref: '#/components/schemas/TokenRequest'
       responses:
-        '200':
-          description: Account active
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
+        '204':
+          description: 'Account active. No session is created: the front end shows the Log In page next (Register
+            / Log In steps 9-10)'
         '409':
           $ref: '#/components/responses/Conflict'
       security: []
@@ -96,6 +95,8 @@ paths:
           description: Accepted; same response whether or not the address has a pending account
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /auth/login:
     post:
@@ -127,6 +128,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /auth/logout:
     post:
@@ -159,6 +162,8 @@ paths:
           description: Always the same response, whether or not the address belongs to an account
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /auth/reset-password:
     post:
@@ -394,9 +399,13 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ProjectListItem'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/StudentProjectListItem'
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/InstructorProjectListItem'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
@@ -1293,6 +1302,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Too many attempts; try again later (RATE_LIMITED, details.retryAfterSeconds)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     ErrorCode:
       type: string
@@ -1329,6 +1344,19 @@ components:
       - WARNINGS_NOT_ACKNOWLEDGED
       - PUBLICATION_BLOCKED
       - CSV_UNREADABLE
+      - RATE_LIMITED
+    FieldProblem:
+      type: string
+      enum:
+      - REQUIRED
+      - TOO_SHORT
+      - TOO_LONG
+      - INVALID_EMAIL
+      - NOT_IN_LIST
+      - OUT_OF_RANGE
+      - IN_PAST
+      - DUPLICATE
+      description: Problem code of one field in a 422 response; the front end maps it to a translation key
     Error:
       type: object
       properties:
@@ -1343,12 +1371,12 @@ components:
               additionalProperties: true
               description: 'Extra data for the message. LINK_LIMIT_SELF: {pendingReceived, max}. RECEIVER_FULL:
                 none (REQ-20). TEAM_SIZE_NOT_POSSIBLE: {students, min, max, suggestions: [{min, max}]} (D4). REQUEST_NOT_PENDING:
-                {status}.'
+                {status}. RATE_LIMITED: {retryAfterSeconds}.'
             fields:
               type: object
               properties: {}
               additionalProperties:
-                type: string
+                $ref: '#/components/schemas/FieldProblem'
               description: Field name -> problem code, for 422 responses
           required:
           - code
@@ -1959,7 +1987,7 @@ components:
       - findTeammates
       - teamsPublished
       description: What a student on the class list may see (SEC-3, SEC-4).
-    ProjectListItem:
+    InstructorProjectListItem:
       type: object
       properties:
         id:
@@ -1977,20 +2005,45 @@ components:
           $ref: '#/components/schemas/ProjectState'
         studentCount:
           type: integer
-          description: Instructor only
-        findTeammates:
-          $ref: '#/components/schemas/FindTeammatesState'
-        teamsPublished:
-          type: boolean
-        profileComplete:
-          type: boolean
-          description: Student only
       required:
       - id
       - title
       - courseName
       - lockAt
       - state
+      - studentCount
+    StudentProjectListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        courseName:
+          type: string
+        lockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        state:
+          $ref: '#/components/schemas/ProjectState'
+        findTeammates:
+          $ref: '#/components/schemas/FindTeammatesState'
+        teamsPublished:
+          type: boolean
+        profileComplete:
+          type: boolean
+          description: 'Before the lock date: my live profile. After it: the snapshot this project uses.'
+      required:
+      - id
+      - title
+      - courseName
+      - lockAt
+      - state
+      - findTeammates
+      - teamsPublished
+      - profileComplete
     ClassListEntry:
       type: object
       properties:
@@ -2148,9 +2201,20 @@ components:
             - type: 'null'
           canSendRequest:
             type: boolean
+            description: Reflects only my own side and the pair, never the classmate's link count (REQ-20)
+          sendBlockedReason:
+            anyOf:
+            - type: string
+              enum:
+              - LINK_LIMIT_SELF
+              - REQUEST_RESEND_NOT_ALLOWED
+              - REQUEST_ALREADY_EXISTS
+              description: Why canSendRequest is false (USE-5). RECEIVER_FULL is only discovered when sending.
+            - type: 'null'
         required:
         - requestStatus
         - canSendRequest
+        - sendBlockedReason
     Recommendations:
       type: object
       properties:
@@ -2891,9 +2955,7 @@ components:
             format: uuid
           - type: 'null'
         payload:
-          type: object
-          properties: {}
-          additionalProperties: true
+          $ref: '#/components/schemas/NotificationPayload'
         createdAt:
           type: string
           format: date-time
@@ -2911,6 +2973,25 @@ components:
       - payload
       - createdAt
       - readAt
+    NotificationPayload:
+      type: object
+      properties:
+        projectTitle:
+          type: string
+        otherStudentName:
+          type: string
+          description: 'request_* types: the other student of the request'
+        newLockAt:
+          type: string
+          format: date-time
+          description: ISO-8601 in UTC; shown in Istanbul time by the front end (D18)
+        teamNumber:
+          type: integer
+          description: teams_published and team_changed
+      required:
+      - projectTitle
+      description: 'Data for the message text in EN and TR. Always projectTitle. request_*: otherStudentName. lock_date_changed:
+        newLockAt. teams_published, team_changed: teamNumber. added_to_project: projectTitle only.'
     NotificationList:
       type: object
       properties:
