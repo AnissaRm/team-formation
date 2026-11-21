@@ -12,13 +12,13 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from app.db.models import Project, User
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import forbidden, not_authenticated, not_found
 from app.core.security import read_session_token
+from app.db.models import Project, User
 from app.db.repositories import projects as project_repo
 from app.db.repositories import users as user_repo
 from app.db.session import get_db

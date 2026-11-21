@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import uuid
 
-from app.db.models import ClassListEntry, Project
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
+
+from app.db.models import ClassListEntry, Project
 
 
 def get_by_id(session: Session, project_id: uuid.UUID) -> Project | None:

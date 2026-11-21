@@ -1,29 +1,33 @@
-"""Application settings, read once from environment variables (.env.example lists the names).
+"""Settings read from environment variables or backend/.env. Owner: Yosr.
 
-Owner: Yosr. Standard library only: no pydantic-settings, no new dependency.
+Kept compatible with the skeleton: same pydantic-settings class, same field names and
+defaults, and the module-level `settings` object, so existing imports keep working:
+
+    from app.core.config import settings        # skeleton style, still works
+    from app.core.config import get_settings    # used by core/; tests can cache_clear() it
 """
 
-from __future__ import annotations
-
-import os
-from dataclasses import dataclass
 from functools import lru_cache
 
-
-def _bool(name: str, default: bool) -> bool:
-    value = os.environ.get(name)
-    return default if value is None else value.strip().lower() in {"1", "true", "yes", "on"}
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-@dataclass(frozen=True)
-class Settings:
-    app_env: str                 # "development", "test" or "production"
-    database_url: str
-    secret_key: str              # signs session cookies; long random string on the server
-    cookie_secure: bool          # Secure flag on the session cookie (SEC-7); False only for http://localhost
-    frontend_base_url: str       # used to build verification / reset links (REQ-3, REQ-5)
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Fixed by decisions D6 and D7 and the API contract (section 4).
+    # --- from the skeleton (unchanged names and defaults) ---------------------
+    database_url: str = "postgresql+psycopg://teamformation:teamformation@localhost:5432/teamformation"
+    secret_key: str = "change-me"
+    app_base_url: str = "http://localhost:5173"  # front end; verification / reset links (REQ-3, REQ-5)
+    email_backend: str = "console"
+    email_from: str = "no-reply@example.com"
+
+    # --- added for core/ ----------------------------------------------------
+    app_env: str = "development"  # development, test or production
+    cookie_secure: bool | None = None  # Secure cookie flag (SEC-7); defaults to True in production
+
+    # Fixed by decisions D6, D7 and the API contract (section 4); not read from env.
     session_hours: int = 8
     verify_token_hours: int = 24
     reset_token_hours: int = 1
@@ -34,26 +38,25 @@ class Settings:
     student_domain: str = "std.medipol.edu.tr"
     instructor_domain: str = "medipol.edu.tr"
 
+    @model_validator(mode="after")
+    def _check(self) -> "Settings":
+        self.app_env = self.app_env.strip().lower()
+        self.app_base_url = self.app_base_url.rstrip("/")
+        if self.cookie_secure is None:
+            self.cookie_secure = self.app_env == "production"
+        if self.is_production and (self.secret_key == "change-me" or len(self.secret_key) < 32):
+            raise ValueError("SECRET_KEY must be set to at least 32 random characters in production")
+        return self
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
 
 
-def load_settings() -> Settings:
-    app_env = os.environ.get("APP_ENV", "development").strip().lower()
-    secret = os.environ.get("SECRET_KEY", "")
-    if app_env == "production" and len(secret) < 32:
-        raise RuntimeError("SECRET_KEY must be set to at least 32 random characters in production")
-    return Settings(
-        app_env=app_env,
-        database_url=os.environ.get("DATABASE_URL", ""),
-        secret_key=secret or "dev-only-secret-change-me-dev-only-secret",
-        cookie_secure=_bool("COOKIE_SECURE", default=app_env == "production"),
-        frontend_base_url=os.environ.get("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/"),
-    )
-
-
 @lru_cache
 def get_settings() -> Settings:
     """Cached settings. Tests that change env vars call get_settings.cache_clear()."""
-    return load_settings()
+    return Settings()
+
+
+settings = get_settings()

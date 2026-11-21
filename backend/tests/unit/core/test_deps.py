@@ -11,7 +11,6 @@ from typing import Annotated
 import pytest
 from alembic import command
 from alembic.config import Config
-from app.db.models import Project, User
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -29,6 +28,7 @@ from app.core.deps import (
 )
 from app.core.errors import AppError, install_error_handlers
 from app.db import session as db_session
+from app.db.models import Project, User
 
 URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")

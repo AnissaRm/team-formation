@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import uuid
 
-from app.db.models import User
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.db.models import User
 
 
 def get_by_id(session: Session, user_id: uuid.UUID) -> User | None:

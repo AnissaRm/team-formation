@@ -150,10 +150,19 @@ def test_production_needs_a_real_secret(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.delenv("SECRET_KEY", raising=False)
     get_settings.cache_clear()
-    with pytest.raises(RuntimeError):
+    with pytest.raises(ValueError):
         get_settings()
     monkeypatch.setenv("SECRET_KEY", "x" * 40)
     get_settings.cache_clear()
     s = get_settings()
     assert s.cookie_secure and s.session_hours == 8 and s.verify_token_hours == 24 and s.reset_token_hours == 1
     get_settings.cache_clear()
+
+
+def test_skeleton_settings_still_work():
+    from app.core.config import Settings, settings
+
+    assert isinstance(settings, Settings)
+    s = Settings()
+    assert s.email_backend == "console" and s.email_from and s.app_base_url
+    assert not s.app_base_url.endswith("/")
