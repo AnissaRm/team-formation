@@ -13,6 +13,23 @@ jobs:
   backend:
     name: Back end (ruff + pytest)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: team_formation_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/team_formation_test
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/team_formation_test
     defaults:
       run:
         working-directory: backend
@@ -25,7 +42,7 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - run: pip install -e ".[dev]"
       - run: ruff check .
-      - run: pytest
+      - run: pytest -rs
 
   frontend:
     name: Front end (lint + build)
