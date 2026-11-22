@@ -5,10 +5,11 @@
 openapi: 3.1.0
 info:
   title: Intelligent University Team Formation System API
-  version: 1.0.0-rc1
+  version: 1.0.0
   description: 'Team 1 API contract, generated from the roadmap''s Shared contracts tab (section 5) and docs/decisions.md.
     Owner: Anissa. Draft 20 Nov 2026; frozen as v1 at gate G1 (Sun 22 Nov). Changes after G1 follow the ''Changing
-    a contract'' procedure. JSON field names are camelCase; dates are UTC (D18).'
+    a contract'' procedure. JSON field names are camelCase; dates are UTC (D18). Any endpoint may also answer 500 INTERNAL_ERROR
+    (components/responses/InternalError).'
 servers:
 - url: /api/v1
 security:
@@ -31,7 +32,8 @@ paths:
       - Accounts
       summary: Register with a university email
       description: 'Role from the exact domain: @std.medipol.edu.tr -> student, @medipol.edu.tr -> instructor; others
-        -> EMAIL_DOMAIN_NOT_ALLOWED. Requirements: REQ-1, REQ-2, REQ-4.'
+        -> 422 EMAIL_DOMAIN_NOT_ALLOWED with fields.email = INVALID_EMAIL. 409 is used only for EMAIL_ALREADY_REGISTERED.
+        Requirements: REQ-1, REQ-2, REQ-4.'
       parameters:
       - $ref: '#/components/parameters/XRequestedWith'
       requestBody:
@@ -136,13 +138,14 @@ paths:
       tags:
       - Accounts
       summary: Log out
+      description: Always 204, also without a valid session, so an expired session never shows an error. The
+        session cookie is cleared.
       parameters:
       - $ref: '#/components/parameters/XRequestedWith'
       responses:
         '204':
-          description: Logged out
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Logged out, or there was no valid session
+      security: []
   /auth/forgot-password:
     post:
       tags:
@@ -1262,7 +1265,8 @@ components:
       schema:
         type: string
         const: fetch
-      description: Required on every state-changing request
+      description: Required on every state-changing request, including the public /auth endpoints. Missing
+        or wrong -> 403 FORBIDDEN.
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1279,7 +1283,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Forbidden:
-      description: Wrong role (FORBIDDEN)
+      description: Wrong role, or the X-Requested-With header is missing (FORBIDDEN)
       content:
         application/json:
           schema:
@@ -1297,13 +1301,20 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     ValidationError:
-      description: Invalid input; see error.fields (VALIDATION_ERROR)
+      description: Invalid input; see error.fields (VALIDATION_ERROR, or a more specific code such as
+        EMAIL_DOMAIN_NOT_ALLOWED)
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     TooManyRequests:
       description: Too many attempts; try again later (RATE_LIMITED, details.retryAfterSeconds)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Unexpected server error (INTERNAL_ERROR); nothing was saved (REL-1)
       content:
         application/json:
           schema:
@@ -1345,6 +1356,7 @@ components:
       - PUBLICATION_BLOCKED
       - CSV_UNREADABLE
       - RATE_LIMITED
+      - INTERNAL_ERROR
     FieldProblem:
       type: string
       enum:
@@ -1602,12 +1614,15 @@ components:
           items:
             $ref: '#/components/schemas/SkillLevelInput'
           minItems: 1
+          description: Each skill at most once; a skill listed twice -> 422 with fields.skills = DUPLICATE.
         roleIds:
           type: array
           items:
             type: string
             format: uuid
           minItems: 1
+          uniqueItems: true
+          description: Each role at most once; a role listed twice -> 422 with fields.roleIds = DUPLICATE.
         hasExperience:
           type: boolean
         workingPreferences:
@@ -1977,6 +1992,16 @@ components:
           $ref: '#/components/schemas/FindTeammatesState'
         teamsPublished:
           type: boolean
+        skillRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRequirement'
+          description: D25 project requirements check. Empty when the project has none.
+        roleRequirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRequirement'
+          description: D25 project requirements check. Empty when the project has none.
       required:
       - id
       - title
@@ -1986,7 +2011,10 @@ components:
       - state
       - findTeammates
       - teamsPublished
-      description: What a student on the class list may see (SEC-3, SEC-4).
+      - skillRequirements
+      - roleRequirements
+      description: What a student on the class list may see (SEC-3, SEC-4), plus the project's
+        requirements for the D25 check.
     InstructorProjectListItem:
       type: object
       properties:
