@@ -73,3 +73,11 @@ def test_production_refuses_demo_users(fresh_db, monkeypatch):
     assert seed.main([]) == 2
     assert seed.main(["--no-demo-users"]) == 0
     assert _counts(fresh_db)[2] == 0
+
+
+def test_d8_lists_have_58_skills_and_6_roles_without_duplicates():
+    seed = _load_seed()
+    assert len(seed.SKILLS) == 58 and len(seed.TEAM_ROLES) == 6
+    for names in (seed.SKILLS, seed.TEAM_ROLES):
+        keys = {" ".join(n.split()).lower() for n in names}
+        assert len(keys) == len(names)  # unique ignoring case, like name_key (REQ-34)

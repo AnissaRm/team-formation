@@ -12,7 +12,8 @@ Environment:
     SEED_DEMO_PASSWORD  password of every demo account (default below, 8+ chars, D7)
     APP_ENV             if "production", demo users are refused
 
-Lists: decision D8, drafted by Sara and Lina (27 skills, the six roles of Part 1).
+Lists: decision D8 as decided on 22 Nov (58 technical skills, no soft skills) and the
+six roles of Part 1.
 To add entries later, append to the lists and re-run; only new names are added.
 """
 
@@ -26,35 +27,29 @@ import bcrypt
 from sqlalchemy import create_engine, text
 
 # --- D8: shared lists -------------------------------------------------------
-SKILLS = [  # D8, drafted by Sara and Lina (27 skills)
-    "Python",
-    "Java",
-    "C",
-    "C++",
-    "JavaScript",
-    "TypeScript",
-    "HTML & CSS",
-    "React",
-    "Node.js",
-    "Django",
-    "FastAPI",
-    "SQL",
-    "Data Analysis",
-    "Machine Learning",
-    "Mobile Development",
-    "Software Testing",
-    "Git",
-    "Docker",
-    "UI/UX Design",
-    "Figma",
-    "Computer Networks",
-    "Cybersecurity",
-    "Embedded Systems",
-    "MATLAB",
-    "Technical Writing",
-    "Presentation Skills",
-    "Project Management",
-]
+SKILLS = [  # D8 (22 Nov): 58 technical skills, no soft skills
+    # languages
+    "Python", "Java", "C", "C++", "C#", "JavaScript", "TypeScript", "Go",
+    "Kotlin", "Swift", "PHP", "R", "Dart",
+    # web
+    "HTML & CSS", "React", "Angular", "Vue.js", "Node.js", "Express.js",
+    "Django", "Flask", "FastAPI", "Spring Boot", "ASP.NET", "REST API Design",
+    # mobile
+    "Android Development", "iOS Development", "Flutter", "React Native",
+    # data and AI
+    "SQL", "PostgreSQL", "MongoDB", "Data Analysis", "Data Visualization",
+    "Machine Learning", "Deep Learning", "Computer Vision",
+    "Natural Language Processing",
+    # tools and cloud
+    "Git", "Linux", "Docker", "CI/CD", "Cloud Computing",
+    # testing and design
+    "Software Testing", "Test Automation", "UML & Software Design",
+    "UI/UX Design", "Figma",
+    # networks, security, hardware
+    "Computer Networks", "Cybersecurity", "Embedded Systems",
+    "Microcontrollers (Arduino, STM32)", "IoT", "Digital Design (VHDL, Verilog)",
+    "Signal Processing", "MATLAB", "Robotics", "Game Development (Unity)",
+]  # fmt: skip
 TEAM_ROLES = [  # the six roles of Part 1, Table 3
     "Team Leader",
     "Database Administrator",
