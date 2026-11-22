@@ -41,9 +41,11 @@ fill the gaps it leaves open.
 | D23 | Error codes | Added `INTERNAL_ERROR` (500, unexpected error), `INVALID_CREDENTIALS` (401, wrong email or password) and `ACCOUNT_NOT_VERIFIED` (403). `OUT_OF_RANGE` already existed. | Needed by the core error handler and the login flow (input: Yosr, Safa). |
 | D24 | Engine workers and "no alternative" | `generate()` takes `workers` (8 by default; 1 in the repeatability test, because CP-SAT with several workers is not exactly repeatable). When no different configuration exists, the engine raises `NoAlternativeFound` (API code `NO_ALTERNATIVE_FOUND`). | Questions 2 and 3 of Sara's engine test plan. |
 | D25 | Project requirements check | The student's project page shows the project's required skills (with minimum level) and preferred roles next to the student's profile, marks the ones missing or below the level, and lets the student add or raise them before the lock date. Saving updates the one reusable profile (`PUT /profile`); after the lock date the check is read-only (REQ-12). API: `ProjectStudentView` includes `skillRequirements` and `roleRequirements`. | A profile is written before the student knows a project's needs, so a skill they have but never listed would show as Missing. No requirement changes (REQ-8, REQ-12). |
+| D1 | Hosting | Render: an always-on Starter web service for the API plus managed PostgreSQL 16 (Basic plan), HTTPS included; about $13–15 a month until final delivery. Yosr sets it up and pays; the others send her their share. | SRS 1.3 needs a server that does not sleep and REL-4 asks 99 % availability; free tiers sleep or expire (input: Yosr). |
+| D2 | Email provider | Brevo free plan (300 emails a day) with one verified sender. The test email reached the inbox at `@std.medipol.edu.tr` (Anissa, Lina). `@medipol.edu.tr` is checked with the course instructor or TA before the final demo; demos use the seeded demo instructor. `EMAIL_BACKEND` keeps the provider switchable. | Registration needs the verification link (REQ-3); the free plan is far above our volume (input: Yosr). |
 
 ## Still open (see the roadmap for dates)
 
-D1 hosting, D2 email provider, D9 final delivery date, D10 Part 2 feedback, D13 data
-retention, D14 cut list, D17 Turkish proofreading, D20 usability-test participants,
-D21 working preferences in the instructor view.
+D9 final delivery date, D10 Part 2 feedback, D13 data retention, D14 cut list,
+D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
+instructor view.
