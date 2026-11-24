@@ -1,0 +1,18 @@
+{
+  "sample": {
+    "title": "Örnek sayfa",
+    "intro": "Her ekran için örnek kalıp: yükleniyor, hata ve boş durumlu bir sorgu, doğrulamalı bir form ve kaydettikten sonra yeniden yükleyen bir işlem.",
+    "skillsTitle": "Ortak beceriler",
+    "skillsEmpty": "Henüz beceri yok. İlkini aşağıdan ekleyin.",
+    "formTitle": "Beceri ekle",
+    "nameLabel": "Beceri adı",
+    "namePlaceholder": "Örneğin: Python",
+    "nameRequired": "Bir beceri adı girin.",
+    "nameTooLong": "En fazla 80 karakter kullanın.",
+    "submit": "Beceri ekle",
+    "added": "“{{name}}” ortak listeye eklendi.",
+    "existing": "“{{name}}” zaten var, bu yüzden mevcut kayıt gösteriliyor.",
+    "dateExample": "Kilitleme tarihi kayıtlı haliyle (UTC) 2026-11-20T20:59:00Z, İstanbul saatiyle: {{date}}",
+    "instructorOnly": "Beceri eklemeyi yalnızca öğretim elemanları yapabilir."
+  }
+}

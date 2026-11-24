@@ -1,0 +1,22 @@
+{
+  "bell": {
+    "label": "Notifications",
+    "unread_one": "{{count}} unread notification",
+    "unread_other": "{{count}} unread notifications",
+    "empty": "You have no notifications.",
+    "markAllRead": "Mark all as read",
+    "loadError": "Notifications could not be loaded."
+  },
+  "type": {
+    "added_to_project": "You were added to a project",
+    "lock_date_changed": "A profile lock date changed",
+    "request_received": "You received a teammate request",
+    "request_accepted": "Your teammate request was accepted",
+    "request_declined": "Your teammate request was declined",
+    "request_cancelled": "A teammate request was cancelled",
+    "request_expired": "A teammate request expired",
+    "request_withdrawn": "A teammate request was withdrawn",
+    "teams_published": "Teams were published",
+    "team_changed": "Your team changed"
+  }
+}

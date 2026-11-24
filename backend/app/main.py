@@ -6,6 +6,8 @@ edit this file. Add endpoints in your own module's router.py.
 
 from fastapi import FastAPI
 
+from app.core.errors import install_error_handlers
+from app.core.security import install_request_guard
 from app.modules.alternatives.router import router as alternatives_router
 from app.modules.auth.router import router as auth_router
 from app.modules.catalog.router import router as catalog_router
@@ -28,6 +30,11 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
+
+    # Yosr's core (PR #6): one error shape for every error (contract section 4), and the
+    # X-Requested-With: fetch check that blocks cross-site form posts (SEC-7).
+    install_error_handlers(app)
+    install_request_guard(app)
 
     @app.get(f"{API_PREFIX}/health", tags=["health"])
     def health() -> dict[str, str]:

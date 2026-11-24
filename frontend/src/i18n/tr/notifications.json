@@ -1,0 +1,22 @@
+{
+  "bell": {
+    "label": "Bildirimler",
+    "unread_one": "{{count}} okunmamış bildirim",
+    "unread_other": "{{count}} okunmamış bildirim",
+    "empty": "Hiç bildiriminiz yok.",
+    "markAllRead": "Tümünü okundu olarak işaretle",
+    "loadError": "Bildirimler yüklenemedi."
+  },
+  "type": {
+    "added_to_project": "Bir projeye eklendiniz",
+    "lock_date_changed": "Bir profil kilitleme tarihi değişti",
+    "request_received": "Bir takım arkadaşı isteği aldınız",
+    "request_accepted": "Takım arkadaşı isteğiniz kabul edildi",
+    "request_declined": "Takım arkadaşı isteğiniz reddedildi",
+    "request_cancelled": "Bir takım arkadaşı isteği iptal edildi",
+    "request_expired": "Bir takım arkadaşı isteğinin süresi doldu",
+    "request_withdrawn": "Bir takım arkadaşı isteği geri çekildi",
+    "teams_published": "Takımlar yayınlandı",
+    "team_changed": "Takımınız değişti"
+  }
+}

@@ -1,0 +1,120 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server } from '../mocks/server';
+import { renderApp } from '../test/utils';
+
+const url = (path: string) => `*/api/v1${path}`;
+
+describe('RequireAuth', () => {
+  it('sends a logged-out person to /login and remembers the wanted page', async () => {
+    const { router } = renderApp('/student/profile', { role: 'none' });
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.state).toMatchObject({ from: { pathname: '/student/profile' } });
+  });
+
+  it('sends the person to /login when any call later answers NOT_AUTHENTICATED (session ended)', async () => {
+    const { router, queryClient } = renderApp('/dev/sample', { role: 'student' });
+    expect(await screen.findByText('Python')).toBeInTheDocument();
+    // the session ends on the server; the next call fails with 401
+    server.use(
+      http.get(url('/skills'), () =>
+        HttpResponse.json({ error: { code: 'NOT_AUTHENTICATED' } }, { status: 401 }),
+      ),
+    );
+    await queryClient.invalidateQueries({ queryKey: ['skills'] });
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('shows an error with a retry button when /auth/me cannot be reached', async () => {
+    server.use(http.get(url('/auth/me'), () => HttpResponse.error()));
+    renderApp('/student', { role: 'student' });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach the server');
+
+    server.resetHandlers(); // the connection is back
+    await userEvent.click(retry);
+    expect(await screen.findByRole('heading', { name: 'Student home' })).toBeInTheDocument();
+  });
+});
+
+describe('role routing', () => {
+  it('sends a student from / to the student home', async () => {
+    const { router } = renderApp('/', { role: 'student' });
+    expect(await screen.findByRole('heading', { name: 'Student home' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/student');
+  });
+
+  it('sends an instructor from / to the dashboard', async () => {
+    const { router } = renderApp('/', { role: 'instructor' });
+    expect(
+      await screen.findByRole('heading', { name: 'Instructor dashboard' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/instructor');
+  });
+
+  it('shows the 403 page when a student opens an instructor route', async () => {
+    renderApp('/instructor/projects/new', { role: 'student' });
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
+  });
+
+  it('shows the 403 page when an instructor opens a student route', async () => {
+    renderApp('/student/projects/abc/team', { role: 'instructor' });
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
+  });
+
+  it('renders every route of the route table for the right role', async () => {
+    const student = [
+      ['/student', 'Student home'],
+      ['/student/profile', 'My profile'],
+      ['/student/projects/p1/teammates', 'Find teammates'],
+      ['/student/projects/p1/team', 'My team'],
+    ];
+    for (const [path, title] of student) {
+      const { unmount } = renderApp(path, { role: 'student' });
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+      unmount();
+    }
+    const instructor = [
+      ['/instructor', 'Instructor dashboard'],
+      ['/instructor/projects/new', 'Create or edit project'],
+      ['/instructor/projects/p1/edit', 'Create or edit project'],
+      ['/instructor/projects/p1', 'Project'],
+      ['/instructor/projects/p1/teams', 'Draft teams'],
+      ['/instructor/projects/p1/teams/compare', 'Compare alternatives'],
+      ['/instructor/projects/p1/teams/modify', 'Modify teams'],
+      ['/instructor/projects/p1/teams/t1', 'Team explanation'],
+    ];
+    for (const [path, title] of instructor) {
+      const { unmount } = renderApp(path, { role: 'instructor' });
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('opens the public auth pages without login', async () => {
+    const pages = [
+      ['/register', 'Register'],
+      ['/verify', 'Verify email'],
+      ['/login', 'Log in'],
+      ['/forgot-password', 'Forgot password'],
+      ['/reset-password', 'Reset password'],
+    ];
+    for (const [path, title] of pages) {
+      const { unmount } = renderApp(path, { role: 'none' });
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('shows the 404 page for unknown addresses, logged in or not', async () => {
+    const out = renderApp('/nope', { role: 'none' });
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    out.unmount();
+    renderApp('/student/nope', { role: 'student' });
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
+});
