@@ -48,6 +48,7 @@ const ALL_ERROR_CODES: Record<ErrorCode, true> = {
   PUBLICATION_BLOCKED: true,
   CSV_UNREADABLE: true,
   RATE_LIMITED: true,
+  INTERNAL_ERROR: true,
 };
 
 // Same idea for the problem codes of 422 fields (FieldProblem in the contract).

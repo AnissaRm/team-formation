@@ -33,6 +33,7 @@
   "CSV_UNREADABLE": "This file could not be read. Upload a CSV file with one email address per row.",
   "NETWORK_ERROR": "Cannot reach the server. Check your connection and try again.",
   "UNEXPECTED_ERROR": "Something went wrong on our side. Try again in a moment.",
+  "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment.",
   "RATE_LIMITED": "Too many attempts. Try again in {{retryAfterSeconds}} seconds.",
   "RATE_LIMITED_NO_WAIT": "Too many attempts. Try again later.",
   "toast": {
