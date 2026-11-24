@@ -1,7 +1,7 @@
 # Test plan
 
 Owner: Safa (tester, end-to-end and release) · Reviewer: Anissa
-Version 1 · Sun 22 Nov 2026 · Location: `docs/test-plan.md`
+Version 2 · Tue 24 Nov 2026 · Location: `docs/test-plan.md`
 
 ## 1. Scope
 
@@ -38,8 +38,17 @@ it. Nobody is the only tester of their own code.
 ### Stack
 
 Playwright runs against a local stack started with one command: back end + test
-database + built front end. The same scenarios run against the release candidate on the server
-before final delivery (Sun 20 Dec).
+database + built front end. Every run starts from an empty database, so E2E-1 can register new
+accounts in CI and locally.
+
+### On the real server
+
+The release candidate on the server (Sun 20 Dec) is different: verification emails would go
+through Brevo to fake addresses (bounces, 300 emails/day limit), and the test-only seed endpoint
+does not exist there. So on the server:
+
+- the chain runs from **E2E-2 to E2E-7** with the seeded demo accounts;
+- **E2E-1 is checked once by hand** with a real `@std.medipol.edu.tr` inbox.
 
 ### Test data
 
@@ -89,8 +98,8 @@ accounts, variants.
 | **E2E-5** After the lock date, generate teams | Setup: project with 6 students, team size that can be split, requests on, one pending request. 1. Move the clock past the lock date. 2. As a student, open Find Teammates. 3. As the instructor, generate teams. | After 2: read-only, "Requests are closed for this project", the pending request shown as expired. After 3: every student in exactly one team; each team shows the status of each criterion. | REQ-14, REQ-26, REQ-41, REQ-43, REQ-44, REQ-47, REQ-50 | `demo.instructor`, `demo.student1`–`6` | ✓ | — |
 | **E2E-6** Explanation, modify, publish | Continues from E2E-5. 1. Open one team's explanation. 2. Move a student to another team; check the preview; save. 3. Publish, acknowledging the warnings. | After 1: each criterion shown separately, shared hours next to the minimum, unmet role requirements named, no combined score. After 2: the preview shows recalculated statuses and warnings (team size) before saving. After 3: all teams published at once; generate and compare are no longer available. | REQ-55, REQ-56, REQ-57, REQ-58, REQ-60, REQ-61, REQ-64, REQ-65, REQ-66 | `demo.instructor` | ✓ | — |
 | **E2E-7** Student sees the published team | Continues from E2E-6. 1. A student opens the "teams published" notification. 2. Opens My Team. 3. A student from another team opens My Team. | After 2: teammates' names, skills with levels, preferred roles and emails, plus the team's shared hours; no experience, explanation or gap analysis. After 3: the first team's emails are not visible. | REQ-27, REQ-28, REQ-65, SEC-3, SEC-4 | `demo.student1`, `demo.student2` (same team), `demo.student4` (other team) | ✓ | ✓ |
-| **E2E-8** Compare alternatives | Setup: a draft exists, not published. 1. Instructor selects Compare Alternatives. 2. Selects one alternative and confirms. | After 1: current draft and two alternatives side by side, summarised criterion by criterion, no combined score. After 2: a warning that it replaces the draft; the draft is replaced only after confirmation. | REQ-51, REQ-52, REQ-53 | `demo.instructor`, `demo.student1`–`6` | ✓ | — |
-| **E2E-CHAIN** | E2E-1 to E2E-8 as one continuous story on one database. | Every step passes in order. This is gate G4. | All of the above | All of the above | ✓ | — |
+| **E2E-8** Compare alternatives (own data, not part of the chain) | Setup: its own project with a draft, not published. 1. Instructor selects Compare Alternatives. 2. Selects one alternative and confirms. | After 1: current draft and two alternatives side by side, summarised criterion by criterion, no combined score. After 2: a warning that it replaces the draft; the draft is replaced only after confirmation. | REQ-51, REQ-52, REQ-53 | `demo.instructor`, `demo.student1`–`6` | ✓ | — |
+| **E2E-CHAIN** | E2E-1 to E2E-7 as one continuous story on one database. E2E-8 is not in the chain: the chain publishes in E2E-6 (after which compare is unavailable, REQ-66), and E2E-8 needs an unpublished draft. | Every step passes in order. This is gate G4. | All of the above | All of the above | ✓ | — |
 
 ## 4. Failure paths
 
@@ -161,16 +170,9 @@ open S1 and S2 bugs. No open S1: the leader may declare the gate passed.
 | Fri 11 Dec | — | Usability-test script in `docs/usability/` (with Lina); participants found (D20) |
 | Sun 13 Dec | G4 | E2E-5, E2E-6, E2E-7 and E2E-CHAIN green |
 | Thu 17 Dec | — | Usability test with 10 students run and recorded (with Lina) |
-| Fri 18 Dec | G5 | Feature freeze; traceability matrix complete; release sign-off report |
-| Sun 20 Dec | — | E2E chain green on the server; manual browser check on the release candidate |
+| Fri 18 Dec | G5 | Feature freeze; E2E-8 green; traceability matrix complete; release sign-off report |
+| Sun 20 Dec | — | On the server: chain from E2E-2 to E2E-7 green with the seeded accounts, E2E-1 checked once by hand with a real `@std` inbox; manual browser check on the release candidate |
 
-E2E-8 has no date in the Deadlines tab; it needs the compare screen (Wed 16 Dec).
-
-## 9. Open questions for Anissa
-
-1. **E2E-4 data.** The plan uses a maximum of 2 links with demo students 1 to 4. Is that the
-   setup you want?
-2. **New accounts in E2E-1.** The seeded demo accounts are already active, so E2E-1 registers
-   new addresses on each run. Is that OK on the shared test database?
-3. **E2E-8 date.** The Deadlines tab gives no date for E2E-8. It needs the compare screen
-   (Wed 16 Dec). Should it be part of G5?
+E2E-8 needs the compare screen (Wed 16 Dec). Target G5 (Fri 18 Dec); at the latest Sun 20 Dec,
+together with the server run. If Compare Alternative Configurations is cut (D14), E2E-8 is
+dropped with it.
