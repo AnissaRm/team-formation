@@ -13,8 +13,13 @@ def test_same_name_ignoring_case_gives_same_key(typed):
     assert name_key(typed) == "python"
 
 
+def test_inner_spaces_are_ignored_like_the_database():
+    """Same rule as name_key in migration 0001: runs of spaces count as one space."""
+    assert name_key("  Machine   LEARNING ") == "machine learning"
+
+
 def test_different_names_give_different_keys():
-    """REQ-34: only case and outer spaces are ignored."""
+    """REQ-34: only case and extra spaces are ignored."""
     assert name_key("Java") != name_key("JavaScript")
 
 
