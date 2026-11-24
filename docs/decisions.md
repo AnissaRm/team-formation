@@ -44,6 +44,12 @@ fill the gaps it leaves open.
 | D1 | Hosting | Render: an always-on Starter web service for the API plus managed PostgreSQL 16 (Basic plan), HTTPS included; about $13–15 a month until final delivery. Yosr sets it up and pays; the others send her their share. | SRS 1.3 needs a server that does not sleep and REL-4 asks 99 % availability; free tiers sleep or expire (input: Yosr). |
 | D2 | Email provider | Brevo free plan (300 emails a day) with one verified sender. The test email reached the inbox at `@std.medipol.edu.tr` (Anissa, Lina). `@medipol.edu.tr` is checked with the course instructor or TA before the final demo; demos use the seeded demo instructor. `EMAIL_BACKEND` keeps the provider switchable. | Registration needs the verification link (REQ-3); the free plan is far above our volume (input: Yosr). |
 
+## Decided 23 Nov 2026
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D26 | "Send a reminder" button | Not adopted: the instructor's project overview has no "Send a reminder" button. The instructor can remind students in class. Decided by Lina (UI designer) from the leader's trade-offs. | It is in neither the SRS nor the API; email is allowed only for verification and password reset (REQ-7); the students who most need a reminder often have no account yet, so an in-app reminder could not reach them. Adding it after the design freeze would change the frozen API, the NotificationType enum, tests and Part 3. |
+
 ## Still open (see the roadmap for dates)
 
 D9 final delivery date, D10 Part 2 feedback, D13 data retention, D14 cut list,
