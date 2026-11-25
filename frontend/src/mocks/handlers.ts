@@ -92,9 +92,9 @@ export const handlers: HttpHandler[] = [
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     const body = (await request.json()) as Schemas['LoginRequest'];
     const role = roleOf(body.email ?? '');
-    if (!role || body.password === 'wrong') return error(409, 'INVALID_CREDENTIALS');
+    if (!role || body.password === 'wrong') return error(401, 'INVALID_CREDENTIALS');
     if (body.email.toLowerCase().startsWith('unverified@'))
-      return error(409, 'ACCOUNT_NOT_VERIFIED');
+      return error(403, 'ACCOUNT_NOT_VERIFIED');
     const base = role === 'student' ? MOCK_STUDENT : MOCK_INSTRUCTOR;
     db.session = { ...base, email: body.email.trim().toLowerCase() };
     return json<Schemas['User']>(db.session);

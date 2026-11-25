@@ -20,6 +20,8 @@ test-results/
 .env
 .env.*
 !.env.example
+# Safa's mock-mode settings for the front end: no secrets, shared on purpose
+!frontend/.env.mock
 
 # Editors and OS
 .vscode/*

@@ -26,13 +26,32 @@ fill the gaps it leaves open.
 | D5 | Students with a missing or incomplete profile | Treated like an empty profile: placed in a team like everyone else and counted for team size, but counted as having no skills, roles or experience, and left out of the shared-hours calculation. The team shows the "profile incomplete" marker so the instructor is warned. | REQ-45 places and marks them but does not say how they count; read literally, REQ-46(d) would give their team zero shared hours. |
 | D6 | Link and session lifetimes | Verification link 24 hours, password-reset link 1 hour, login session 8 hours. | REQ-3 and REQ-5 mention expiry without a duration. |
 | D7 | Password policy | At least 8 characters; nothing else (no forced digits or symbols, no expiry). | Not in the SRS; kept simple. |
-| D15 | UI library | Tailwind CSS + Radix UI (Lina's proposal). Custom components: AvailabilityGrid, StatusBadge, TeamCard, StudentCard. Lock date uses the browser's native date-and-time field. | Tailwind maps directly to the Figma design tokens; Radix gives accessible dialogs, tabs, selects, checkboxes, switches and toasts without imposing a look. |
+| D15 | UI library | Mantine (React component library: forms, tables, modals, date-time picker, notifications). Lina's Figma colours and fonts go into the Mantine theme. Custom components: AvailabilityGrid, StatusBadge, TeamCard, StudentCard. *Changed 22 Nov 2026; first recorded as Tailwind CSS + Radix UI.* | The front-end starter code already uses Mantine and the UI designer agrees; Mantine includes the date-time picker and notifications we need. |
 | D16 | Back-end module ownership | Profiles → Yosr; shared skill/role lists and Find Teammates → Sara; Modify Teams, View Assigned Team and notifications → Liwa (as in the roadmap's Start here tab). | These modules had no owner in Part 1's role descriptions. |
 | D18 | Time zone | Dates are stored in UTC and always entered and shown in Istanbul time (Europe/Istanbul). | Simplest for the server and database; users only ever see Istanbul time. |
 
+## Decided 22 Nov 2026 (posted in the group; objections until Mon 23 Nov, 15:00)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D8 | Initial skill and role lists | 58 technical skills (languages, web, mobile, data and AI, tools and cloud, testing and design, networks, security, embedded and hardware); no soft skills. Six roles: Team Leader, Database Administrator, UI Designer, Front-End Developer, Back-End Developer, Tester. The lists live in `backend/scripts/seed.py`; instructors can add entries (REQ-34). | Students choose only from these lists (REQ-9) and instructors pick required skills from them, so the skill list must be broad. |
+| D11 | Class-list students without an account | The `added_to_project` notification is created when the account is verified: the verify step calls `projects.service.link_new_account(session, user)` (Sara's module). Other notifications go only to existing accounts. | REQ-32 shows the project once the student registers; a notification needs an account. |
+| D12 | Lowering the maximum number of links | Accepted links stay; pending requests are withdrawn (REQ-40); a student at or above the new maximum cannot send or receive new requests. | Accepted links are agreements between two students and are not undone by a settings change. |
+| D22 | App name | Ekip on screens and in the browser tab; the report title stays "Intelligent University Team Formation System". | A short interface name; the formal title stays in the reports. |
+| D23 | Error codes | Added `INTERNAL_ERROR` (500, unexpected error), `INVALID_CREDENTIALS` (401, wrong email or password) and `ACCOUNT_NOT_VERIFIED` (403). `OUT_OF_RANGE` already existed. | Needed by the core error handler and the login flow (input: Yosr, Safa). |
+| D24 | Engine workers and "no alternative" | `generate()` takes `workers` (8 by default; 1 in the repeatability test, because CP-SAT with several workers is not exactly repeatable). When no different configuration exists, the engine raises `NoAlternativeFound` (API code `NO_ALTERNATIVE_FOUND`). | Questions 2 and 3 of Sara's engine test plan. |
+| D25 | Project requirements check | The student's project page shows the project's required skills (with minimum level) and preferred roles next to the student's profile, marks the ones missing or below the level, and lets the student add or raise them before the lock date. Saving updates the one reusable profile (`PUT /profile`); after the lock date the check is read-only (REQ-12). API: `ProjectStudentView` includes `skillRequirements` and `roleRequirements`. | A profile is written before the student knows a project's needs, so a skill they have but never listed would show as Missing. No requirement changes (REQ-8, REQ-12). |
+| D1 | Hosting | Render: an always-on Starter web service for the API plus managed PostgreSQL 16 (Basic plan), HTTPS included; about $13–15 a month until final delivery. Yosr sets it up and pays; the others send her their share. | SRS 1.3 needs a server that does not sleep and REL-4 asks 99 % availability; free tiers sleep or expire (input: Yosr). |
+| D2 | Email provider | Brevo free plan (300 emails a day) with one verified sender. The test email reached the inbox at `@std.medipol.edu.tr` (Anissa, Lina). `@medipol.edu.tr` is checked with the course instructor or TA before the final demo; demos use the seeded demo instructor. `EMAIL_BACKEND` keeps the provider switchable. | Registration needs the verification link (REQ-3); the free plan is far above our volume (input: Yosr). |
+
+## Decided 23 Nov 2026
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D26 | "Send a reminder" button | Not adopted: the instructor's project overview has no "Send a reminder" button. The instructor can remind students in class. Decided by Lina (UI designer) from the leader's trade-offs. | It is in neither the SRS nor the API; email is allowed only for verification and password reset (REQ-7); the students who most need a reminder often have no account yet, so an in-app reminder could not reach them. Adding it after the design freeze would change the frozen API, the NotificationType enum, tests and Part 3. |
+
 ## Still open (see the roadmap for dates)
 
-D1 hosting, D2 email provider, D8 initial skill and role lists, D9 final delivery date,
-D10 Part 2 feedback, D11 notifications for students without an account, D12 accepted links
-above a lowered maximum, D13 data retention, D14 cut list, D17 Turkish proofreading,
-D20 usability-test participants, D21 working preferences in the instructor view.
+D9 final delivery date, D10 Part 2 feedback, D13 data retention, D14 cut list,
+D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
+instructor view.
