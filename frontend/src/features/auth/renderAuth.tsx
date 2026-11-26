@@ -5,6 +5,7 @@ import { AppProviders } from '../../app/providers';
 import { createQueryClient } from '../../app/queryClient';
 import { resetMockDb } from '../../mocks/db';
 import { AuthLayout } from './AuthLayout';
+import { LoginPage } from './LoginPage';
 import { RegisterPage } from './RegisterPage';
 import { VerifyPage } from './VerifyPage';
 
@@ -23,10 +24,12 @@ export function renderAuth(path: string) {
         children: [
           { path: 'register', element: <RegisterPage /> },
           { path: 'verify', element: <VerifyPage /> },
-          { path: 'login', element: <p>login page</p> },
+          { path: 'login', element: <LoginPage /> },
           { path: 'forgot-password', element: <p>forgot password page</p> },
         ],
       },
+      { path: 'student', element: <p>student home</p> },
+      { path: 'instructor', element: <p>instructor home</p> },
     ],
     { initialEntries: [path] },
   );
