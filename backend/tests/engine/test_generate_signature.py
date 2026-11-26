@@ -1,7 +1,7 @@
 """The agreed generate() signature (Shared contracts section 6, decision D24). Owner: Anissa.
 
-The engine itself comes in Sprint 2; this test keeps the signature from drifting while
-the generation controller and Sara's engine tests are written against it.
+This test keeps the signature from drifting while the generation controller and Sara's
+engine tests are written against it.
 """
 
 import inspect
@@ -31,6 +31,7 @@ def test_no_alternative_found_is_an_exception() -> None:
     assert issubclass(NoAlternativeFound, Exception)
 
 
-def test_generate_is_not_implemented_yet() -> None:
-    with pytest.raises(NotImplementedError):
+def test_generate_rejects_a_class_that_cannot_be_split() -> None:
+    # The service checks can_split first (REQ-43); the engine refuses too.
+    with pytest.raises(ValueError):
         generate([], ProjectSettings(min_size=4, max_size=5), [])
