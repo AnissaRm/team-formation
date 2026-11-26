@@ -58,6 +58,10 @@ def suggest_ranges(n_students: int, min_size: int, max_size: int) -> list[tuple[
     return suggestions[:3]
 
 
+class NoAlternativeFound(Exception):
+    """No configuration different from the ones in `avoid` exists (decision D24)."""
+
+
 def generate(
     students: Sequence[StudentInput],
     settings: ProjectSettings,
@@ -65,13 +69,25 @@ def generate(
     time_limit_s: float = 50,
     seed: int = 0,
     avoid: Sequence[Assignment] = (),
+    workers: int = 8,
 ) -> Assignment:
     """Return the best assignment found within the time limit (REQ-44).
 
     Every entry_id appears in exactly one team; team sizes come from team_sizes().
-    Implemented in Sprint 1-2 (see the Back-End tab of the roadmap).
+    time_limit_s: solver limit, 50 s inside PERF-2's 60 s.
+    avoid: earlier assignments; the result must differ from each (REQ-51).
+    workers: CP-SAT search workers, 8 by default; 1 makes runs repeatable (D24).
+    Raises NoAlternativeFound when no assignment different from `avoid` exists (D24).
+    Implemented in Sprint 2 (see the Back-End tab of the roadmap).
     """
-    raise NotImplementedError
+    raise NotImplementedError("generate() is not implemented yet")
 
 
-__all__ = ["can_split", "generate", "suggest_ranges", "team_count", "team_sizes"]
+__all__ = [
+    "NoAlternativeFound",
+    "can_split",
+    "generate",
+    "suggest_ranges",
+    "team_count",
+    "team_sizes",
+]
