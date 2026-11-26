@@ -45,6 +45,39 @@ describe('Log in (Register / Log In step 10, REQ-1, 6)', () => {
     expect(router.state.location.pathname).toBe('/instructor');
   });
 
+  it('REQ-6: a deep link opened while logged out returns to that page after login', async () => {
+    const { router } = renderAuth('/student/profile');
+    // RequireAuth sends the visitor to /login and keeps the page in state.from.
+    await screen.findByRole('heading', { name: 'Welcome back' });
+    expect(router.state.location.pathname).toBe('/login');
+    await logIn('ada@std.medipol.edu.tr');
+    expect(await screen.findByText('student profile')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/student/profile');
+  });
+
+  it('REQ-6: without a requested page, login falls back to the role home', async () => {
+    const { router } = renderAuth('/login');
+    await logIn('ada@std.medipol.edu.tr');
+    expect(await screen.findByText('student home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/student');
+  });
+
+  it('REQ-6: a requested page of the other role is ignored; the student goes to their own home', async () => {
+    const { router } = renderAuth('/instructor/projects/new');
+    await screen.findByRole('heading', { name: 'Welcome back' });
+    await logIn('ada@std.medipol.edu.tr');
+    expect(await screen.findByText('student home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/student');
+  });
+
+  it('REQ-6: Back after login does not return to the login form', async () => {
+    const { router } = renderAuth('/student/profile');
+    await screen.findByRole('heading', { name: 'Welcome back' });
+    await logIn('ada@std.medipol.edu.tr');
+    await screen.findByText('student profile');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
   it('10a: INVALID_CREDENTIALS gives one message and marks neither field', async () => {
     renderAuth('/login');
     await logIn('ada@std.medipol.edu.tr', 'wrong');

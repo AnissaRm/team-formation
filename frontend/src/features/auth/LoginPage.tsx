@@ -2,7 +2,7 @@ import { Anchor } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, type Location } from 'react-router';
 import { client, fieldErrorMessages, hasErrorCode, unwrap, type Schemas } from '../../api';
 import { fetchMe, meQueryKey } from '../../app/session';
 import { Button, PasswordField, TextField } from '../../components';
@@ -13,10 +13,21 @@ import { useResendVerification } from './useResendVerification';
 
 type LoginRequest = Schemas['LoginRequest'];
 
+/**
+ * Where to go after logging in (REQ-6): back to the page RequireAuth stopped (`state.from`) when it
+ * belongs to this role's area, otherwise the role's home. A student is never sent to /instructor/...
+ */
+function targetAfterLogin(role: Schemas['Role'], from: Partial<Location> | undefined): string {
+  const home = role === 'instructor' ? '/instructor' : '/student';
+  const path = from?.pathname ?? '';
+  return path === home || path.startsWith(`${home}/`) ? `${path}${from?.search ?? ''}` : home;
+}
+
 /** Log in (Figma frame 03; REQ-1, REQ-6). Register / Log In flow, step 10. */
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: Partial<Location> } | null)?.from;
   const queryClient = useQueryClient();
   const [form, setForm] = useState<LoginRequest>({ email: '', password: '' });
   const resend = useResendVerification();
@@ -34,7 +45,8 @@ export function LoginPage() {
       return me;
     },
     meta: { silent: true }, // this page shows its own message
-    onSuccess: (me) => void navigate(me.role === 'instructor' ? '/instructor' : '/student'),
+    // replace: Back does not return to the login form.
+    onSuccess: (me) => void navigate(targetAfterLogin(me.role, from), { replace: true }),
   });
 
   const onSubmit = (event: FormEvent) => {
