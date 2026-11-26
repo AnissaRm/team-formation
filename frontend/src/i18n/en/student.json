@@ -1,0 +1,31 @@
+{
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "attention": {
+      "title": "Needs your attention",
+      "profileIncomplete": "Your profile is incomplete for {{project}}. Complete it before {{date}}."
+    },
+    "projects": {
+      "title": "Your projects",
+      "loading": "Loading your projects…",
+      "lock": "Profile lock: {{date}}",
+      "open": "Open project",
+      "completeProfile": "Complete profile",
+      "empty": "No projects are available yet. They appear when an instructor adds your email to a class list.",
+      "failed": "We couldn't load your projects.",
+      "retry": "Try again"
+    },
+    "status": {
+      "profileComplete": "Profile complete",
+      "profileIncomplete": "Profile incomplete",
+      "requestsOpen": "Requests open",
+      "requestsOff": "Requests off",
+      "requestsClosed": "Requests closed",
+      "published": "Published"
+    }
+  }
+}

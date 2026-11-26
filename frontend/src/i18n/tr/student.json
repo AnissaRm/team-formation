@@ -1,0 +1,31 @@
+{
+  "home": {
+    "greeting": {
+      "morning": "Günaydın, {{name}}",
+      "afternoon": "İyi günler, {{name}}",
+      "evening": "İyi akşamlar, {{name}}"
+    },
+    "attention": {
+      "title": "İlgilenmeniz gerekenler",
+      "profileIncomplete": "{{project}} için profiliniz eksik. {{date}} tarihinden önce tamamlayın."
+    },
+    "projects": {
+      "title": "Projeleriniz",
+      "loading": "Projeleriniz yükleniyor…",
+      "lock": "Profil kilitlenme tarihi: {{date}}",
+      "open": "Projeyi aç",
+      "completeProfile": "Profili tamamla",
+      "empty": "Henüz proje yok. Bir öğretim elemanı e-posta adresinizi sınıf listesine eklediğinde burada görünür.",
+      "failed": "Projelerinizi yükleyemedik.",
+      "retry": "Tekrar dene"
+    },
+    "status": {
+      "profileComplete": "Profil tamam",
+      "profileIncomplete": "Profil eksik",
+      "requestsOpen": "İstekler açık",
+      "requestsOff": "İstekler devre dışı",
+      "requestsClosed": "İstekler kapandı",
+      "published": "Yayınlandı"
+    }
+  }
+}
