@@ -1,0 +1,110 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { AvailabilityGrid } from './AvailabilityGrid';
+import { isGridSlot, normalizeSlots, slotOf } from './availability';
+import { renderUi } from './renderUi';
+
+const total = (hours: number) => `${hours} h`;
+
+/** The grid with its own state, as a page would hold it. */
+function Editable({ initial = [], spy }: { initial?: number[]; spy?: (slots: number[]) => void }) {
+  const [slots, setSlots] = useState<number[]>(initial);
+  return (
+    <AvailabilityGrid
+      label="When you're free"
+      value={slots}
+      onChange={(next) => {
+        setSlots(next);
+        spy?.(next);
+      }}
+      totalLabel={total}
+    />
+  );
+}
+
+const cell = (name: string) => screen.getByRole('button', { name });
+
+describe('slots (D3: slot = day * 24 + hour, Monday = 0)', () => {
+  it('maps days and hours to the contract values 8–165', () => {
+    expect(slotOf(0, 8)).toBe(8); // Monday 08:00
+    expect(slotOf(2, 14)).toBe(62); // Wednesday 14:00
+    expect(slotOf(6, 21)).toBe(165); // Sunday 21:00
+    expect([7, 22, 166].map(isGridSlot)).toEqual([false, false, false]);
+    expect(normalizeSlots([62, 8, 62, 7])).toEqual([8, 62]);
+  });
+});
+
+describe('AvailabilityGrid', () => {
+  it('shows 7 days × 14 hours from 08:00 to 21:00', () => {
+    renderUi(<Editable />);
+    expect(screen.getAllByRole('button')).toHaveLength(98);
+    expect(screen.getByRole('columnheader', { name: 'Monday' })).toBeInTheDocument();
+    expect(cell('Sunday 21:00')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Monday 22:00' })).not.toBeInTheDocument();
+  });
+
+  it('a click toggles one hour on and off and the total follows', async () => {
+    const spy = vi.fn();
+    renderUi(<Editable spy={spy} />);
+    await userEvent.click(cell('Wednesday 14:00'));
+    expect(spy).toHaveBeenLastCalledWith([62]);
+    expect(cell('Wednesday 14:00')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('1 h')).toBeInTheDocument();
+    await userEvent.click(cell('Wednesday 14:00'));
+    expect(spy).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText('0 h')).toBeInTheDocument();
+  });
+
+  it('dragging from a free hour adds every hour passed over', async () => {
+    const spy = vi.fn();
+    renderUi(<Editable spy={spy} />);
+    const user = userEvent.setup();
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cell('Monday 09:00') },
+      { target: cell('Monday 10:00') },
+      { target: cell('Monday 11:00') },
+      { keys: '[/MouseLeft]' },
+    ]);
+    expect(spy).toHaveBeenLastCalledWith([9, 10, 11]);
+    expect(screen.getByText('3 h')).toBeInTheDocument();
+  });
+
+  it('dragging from a chosen hour removes the hours passed over', async () => {
+    const spy = vi.fn();
+    renderUi(<Editable initial={[9, 10, 11]} spy={spy} />);
+    const user = userEvent.setup();
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cell('Monday 09:00') },
+      { target: cell('Monday 10:00') },
+      { keys: '[/MouseLeft]' },
+    ]);
+    expect(spy).toHaveBeenLastCalledWith([11]);
+  });
+
+  it('keyboard: arrows move between hours, Space and Enter toggle', async () => {
+    const spy = vi.fn();
+    renderUi(<Editable spy={spy} />);
+    const user = userEvent.setup();
+    await user.tab();
+    expect(cell('Monday 08:00')).toHaveFocus();
+    await user.keyboard('{ArrowRight}{ArrowDown}');
+    expect(cell('Tuesday 09:00')).toHaveFocus();
+    await user.keyboard(' ');
+    expect(spy).toHaveBeenLastCalledWith([slotOf(1, 9)]);
+    await user.keyboard('{Enter}');
+    expect(spy).toHaveBeenLastCalledWith([]);
+  });
+
+  it('read-only: shows the hours and the total, with nothing to click', () => {
+    renderUi(<AvailabilityGrid label="Shared hours" value={[8, 62]} readOnly totalLabel={total} />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('grid', { name: 'Shared hours' })).toHaveAttribute(
+      'aria-readonly',
+      'true',
+    );
+    expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(2);
+    expect(screen.getByText('2 h')).toBeInTheDocument();
+  });
+});

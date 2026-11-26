@@ -46,6 +46,8 @@ export interface MockProject {
   findTeammates: Schemas['FindTeammatesState'];
   teamsPublished: boolean;
   profileComplete: boolean;
+  /** After the lock: when the profile version this project uses was saved (REQ-13). */
+  snapshotSavedAt: string | null;
 }
 
 function seedProjects(): MockProject[] {
@@ -60,6 +62,7 @@ function seedProjects(): MockProject[] {
       findTeammates: 'open',
       teamsPublished: false,
       profileComplete: false,
+      snapshotSavedAt: null,
     },
     {
       id: uuid(902),
@@ -71,6 +74,7 @@ function seedProjects(): MockProject[] {
       findTeammates: 'read_only',
       teamsPublished: false,
       profileComplete: true,
+      snapshotSavedAt: '2026-11-18T10:00:00Z',
     },
   ];
 }
@@ -81,6 +85,22 @@ export interface MockDb {
   teamRoles: Schemas['TeamRole'][];
   notifications: Schemas['Notification'][];
   projects: MockProject[];
+  /** The signed-in student's live profile (GET/PUT /profile). */
+  profile: Schemas['Profile'];
+}
+
+/** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
+export function emptyProfile(): Schemas['Profile'] {
+  return {
+    skills: [],
+    roles: [],
+    hasExperience: null,
+    workingPreferences: null,
+    slots: [],
+    isComplete: false,
+    versionNo: null,
+    savedAt: null,
+  };
 }
 
 function seedNotifications(): Schemas['Notification'][] {
@@ -120,6 +140,7 @@ export function createMockDb(role: MockRole): MockDb {
     teamRoles: ROLES.map((name, i) => ({ id: uuid(200 + i), name })),
     notifications: seedNotifications(),
     projects: seedProjects(),
+    profile: emptyProfile(),
   };
 }
 
