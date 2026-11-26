@@ -5,7 +5,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { client, isApiError, isUnexpected, unwrap, type Schemas } from '../../api';
+import {
+  client,
+  errorMessage,
+  fieldErrorMessages,
+  isApiError,
+  isUnexpected,
+  unwrap,
+  type Schemas,
+} from '../../api';
 import { useMe } from '../../app/session';
 import { AvailabilityGrid, Button, SelectField } from '../../components';
 import { formatDateTime } from '../../i18n/format';
@@ -61,7 +69,7 @@ export function ProfilePage() {
       notifications.show({ color: 'green', message: t('student.profile.saved') });
     },
     onError: (error) => {
-      if (isApiError(error) && error.status === 422) setProblems(sectionMessages(error.fields, t));
+      if (isApiError(error) && error.status === 422) setProblems(sectionMessages(error, t));
     },
   });
 
@@ -113,6 +121,9 @@ export function ProfilePage() {
   const skillName = (id: string) => skills.data.find((s) => s.id === id)?.name ?? '';
   const available = skills.data.filter((s) => !form.skills.some((c) => c.skillId === s.id));
   const saveFailed = save.isError && isUnexpected(save.error);
+  // Any other refusal (e.g. 429 RATE_LIMITED, 403) gets its shared text, so a failed save never goes unnoticed.
+  const saveRefused =
+    save.isError && !saveFailed && !(isApiError(save.error) && save.error.status === 422);
 
   return (
     <div className="ek-profile">
@@ -124,6 +135,11 @@ export function ProfilePage() {
         // 7a: nothing was saved; the values stay in the form.
         <div className="ek-profile-notice" data-tone="negative" role="alert">
           <p>{t('student.profile.saveFailed')}</p>
+        </div>
+      )}
+      {saveRefused && (
+        <div className="ek-profile-notice" data-tone="negative" role="alert">
+          <p>{errorMessage(save.error)}</p>
         </div>
       )}
       {Object.keys(problems).length > 0 && (
@@ -293,9 +309,12 @@ export function ProfilePage() {
   );
 }
 
-/** error.fields from a 422 -> the sentence under each section (6a). */
+/**
+ * error.fields from a 422 -> the sentence under each section (6a). Starts from the shared texts
+ * (errors.fields.<CODE>, with a fallback for unknown codes); REQUIRED gets the section's own sentence.
+ */
 function sectionMessages(
-  fields: Record<string, string>,
+  error: unknown,
   t: (key: string) => string,
 ): Partial<Record<ProfileSection, string>> {
   const required: Partial<Record<string, string>> = {
@@ -304,10 +323,12 @@ function sectionMessages(
     hasExperience: 'student.profile.errors.experience',
     slots: 'student.profile.errors.slots',
   };
-  const messages: Partial<Record<ProfileSection, string>> = {};
-  for (const [field, code] of Object.entries(fields)) {
-    const key = code === 'REQUIRED' && required[field] ? required[field] : `errors.fields.${code}`;
-    messages[field as ProfileSection] = t(key);
+  const messages: Partial<Record<ProfileSection, string>> = fieldErrorMessages(error);
+  if (isApiError(error)) {
+    for (const [field, code] of Object.entries(error.fields)) {
+      const own = required[field];
+      if (code === 'REQUIRED' && own) messages[field as ProfileSection] = t(own);
+    }
   }
   return messages;
 }

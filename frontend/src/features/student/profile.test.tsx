@@ -149,6 +149,45 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     expect(screen.getByText('You have unsaved changes')).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      429,
+      { code: 'RATE_LIMITED', details: { retryAfterSeconds: 30 } },
+      'Too many attempts. Try again in 30 seconds.',
+    ],
+    [403, { code: 'FORBIDDEN' }, 'Your account is not allowed to do this.'],
+  ])(
+    'a save refused with %s shows the shared message, values kept',
+    async (status, error, text) => {
+      server.use(http.put(PROFILE, () => HttpResponse.json({ error }, { status })));
+      await openProfile(seedSavedProfile);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+      await user.click(screen.getByRole('button', { name: 'Save profile' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+      expect(screen.getByRole('button', { name: 'Friday 16:00' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    },
+  );
+
+  it('6a: an unknown problem code falls back to the shared text', async () => {
+    server.use(
+      http.put(PROFILE, () =>
+        HttpResponse.json(
+          { error: { code: 'VALIDATION_ERROR', fields: { roleIds: 'SOMETHING_NEW' } } },
+          { status: 422 },
+        ),
+      ),
+    );
+    await openProfile(seedSavedProfile);
+    await userEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(
+      await within(section(/^Roles you'd like/)).findByText('This value is not valid.'),
+    ).toBeInTheDocument();
+  });
+
   it('Discard goes back to the last saved values', async () => {
     await openProfile(seedSavedProfile);
     const user = userEvent.setup();
