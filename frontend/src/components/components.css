@@ -1,0 +1,211 @@
+/* Styles for the shared components. Colours come only from tokens.css. */
+
+body {
+  background: var(--bg-canvas);
+  background-attachment: fixed;
+  color: var(--color-text-primary);
+}
+
+/* Button: primary, secondary, ghost, danger */
+.ek-btn {
+  font-weight: 600;
+}
+.ek-btn[data-kind='primary'] {
+  background: var(--color-action-primary);
+  color: var(--color-text-on-primary);
+  border: 1px solid var(--color-action-primary);
+}
+.ek-btn[data-kind='primary']:hover {
+  background: var(--color-action-primary-hover);
+}
+.ek-btn[data-kind='secondary'] {
+  background: var(--color-surface-card);
+  color: var(--color-action-primary);
+  border: 1px solid var(--color-border-strong);
+}
+.ek-btn[data-kind='secondary']:hover,
+.ek-btn[data-kind='ghost']:hover {
+  background: var(--color-action-tint);
+}
+.ek-btn[data-kind='ghost'] {
+  background: transparent;
+  color: var(--color-action-primary);
+  border: 1px solid transparent;
+}
+.ek-btn[data-kind='danger'] {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+.ek-btn:disabled,
+.ek-btn[data-disabled] {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  border-color: transparent;
+}
+
+/* Fields */
+.ek-field-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin-bottom: 6px;
+}
+.ek-field-input {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+.ek-field-input:focus,
+.ek-field-input:focus-within {
+  border-color: var(--color-action-focus);
+  box-shadow: 0 0 0 3px var(--color-action-tint);
+}
+.ek-field-input[data-error] {
+  border-color: var(--color-status-negative-edge);
+}
+.ek-field-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.ek-field-error {
+  font-size: 12px;
+  color: var(--color-danger-text);
+}
+
+/* Card: tinted header band, labelled sections, footer actions bottom right */
+.ek-card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ek-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--color-surface-sunken);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.ek-card-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.ek-card-eyebrow,
+.ek-card-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.ek-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.ek-card-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 20px;
+}
+.ek-card-section + .ek-card-section {
+  border-top: 1px solid var(--color-border-default);
+}
+.ek-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border-default);
+}
+
+/* StatusBadge: pill with icon and label, never colour alone */
+.ek-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ek-status svg {
+  flex: none;
+}
+.ek-status[data-kind='positive'] {
+  background: var(--color-status-positive-bg);
+  color: var(--color-status-positive-text);
+  border-color: var(--color-status-positive-border);
+}
+.ek-status[data-kind='caution'] {
+  background: var(--color-status-caution-bg);
+  color: var(--color-status-caution-text);
+  border-color: var(--color-status-caution-border);
+}
+.ek-status[data-kind='negative'] {
+  background: var(--color-status-negative-bg);
+  color: var(--color-status-negative-text);
+  border-color: var(--color-status-negative-border);
+}
+.ek-status[data-kind='neutral'] {
+  background: var(--color-status-neutral-bg);
+  color: var(--color-status-neutral-text);
+  border-color: var(--color-status-neutral-border);
+}
+.ek-status[data-kind='info'] {
+  background: var(--color-status-info-bg);
+  color: var(--color-action-tint-text);
+  border-color: var(--color-status-info-border);
+}
+
+/* AppHeader: dark navy, translucent, frosted; logo + name left, actions right */
+.ek-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  background: rgba(19, 25, 52, 0.93);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-header-text);
+}
+.ek-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+}
+.ek-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+.ek-logo {
+  --ek-logo-accent: #7f98cf;
+  color: var(--color-header-text);
+}
