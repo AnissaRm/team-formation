@@ -37,8 +37,9 @@ describe('slots (D3: slot = day * 24 + hour, Monday = 0)', () => {
 });
 
 describe('AvailabilityGrid', () => {
-  it('shows 7 days × 14 hours from 08:00 to 21:00', () => {
+  it('shows 7 days × 14 hours from 08:00 to 21:00, each cell named by day and hour', () => {
     renderUi(<Editable />);
+    expect(screen.getByRole('gridcell', { name: 'Thursday 13:00' })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(98);
     expect(screen.getByRole('columnheader', { name: 'Monday' })).toBeInTheDocument();
     expect(cell('Sunday 21:00')).toBeInTheDocument();
@@ -106,5 +107,17 @@ describe('AvailabilityGrid', () => {
     );
     expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(2);
     expect(screen.getByText('2 h')).toBeInTheDocument();
+  });
+
+  it('read-only: each hour is announced by name and state, so shared hours are not empty cells', () => {
+    renderUi(<AvailabilityGrid label="Shared hours" value={[62]} readOnly totalLabel={total} />);
+    expect(screen.getByRole('gridcell', { name: 'Wednesday 14:00' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('gridcell', { name: 'Monday 09:00' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 });

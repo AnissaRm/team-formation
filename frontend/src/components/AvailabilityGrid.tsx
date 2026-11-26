@@ -131,12 +131,13 @@ export function AvailabilityGrid({
                 <span
                   key={day}
                   role="gridcell"
+                  aria-label={name}
                   aria-selected={on}
                   className="ek-grid-cell"
                   data-on={on || undefined}
                 >
                   {readOnly ? (
-                    <span className="ek-grid-mark" aria-label={name} />
+                    <span className="ek-grid-mark" />
                   ) : (
                     <button
                       type="button"
