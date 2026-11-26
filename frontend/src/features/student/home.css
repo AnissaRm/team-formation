@@ -1,0 +1,93 @@
+/* Student Home. Tokens only (components/tokens.css), no raw colours. */
+.ek-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1040px;
+}
+
+.ek-home h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-home h2 {
+  margin: 0 0 var(--space-3);
+  font: var(--type-heading);
+  color: var(--color-text-primary);
+}
+
+.ek-home p {
+  margin: 0;
+}
+
+.ek-home-muted {
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-home-attention {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Banner: soft tint, strong left edge. */
+.ek-home-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid;
+  font: var(--type-small);
+}
+
+.ek-home-notice[data-tone='caution'] {
+  background: var(--color-status-caution-bg);
+  border-color: var(--color-status-caution-edge);
+  color: var(--color-status-caution-text);
+}
+
+.ek-home-notice[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+.ek-home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+
+.ek-home-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ek-home-empty {
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font: var(--type-body);
+}
+
+@media (max-width: 600px) {
+  .ek-home h1 {
+    font: var(--type-heading);
+  }
+
+  .ek-home-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
