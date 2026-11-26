@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
+import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 
 type Schemas = components['schemas'];
@@ -56,17 +57,6 @@ function roleOf(email: string): Schemas['Role'] | null {
 }
 
 const LEVELS: Schemas['Level'][] = ['beginner', 'intermediate', 'advanced'];
-
-/** D3: Monday–Sunday 08:00–22:00, one-hour slots, slot = day * 24 + hour (Monday = 0): 8..165. */
-function isGridSlot(slot: unknown): boolean {
-  return (
-    Number.isInteger(slot) &&
-    (slot as number) >= 0 &&
-    (slot as number) % 24 >= 8 &&
-    (slot as number) % 24 <= 21 &&
-    (slot as number) <= 165
-  );
-}
 
 /** PUT /profile rules from the contract (ProfileInput). Field name -> problem code; empty = valid. */
 function profileProblems(
