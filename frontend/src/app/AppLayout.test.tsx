@@ -10,7 +10,7 @@ const url = (path: string) => `*/api/v1${path}`;
 describe('AppLayout', () => {
   it('shows the navigation of a student', async () => {
     renderApp('/student', { role: 'student' });
-    await screen.findByRole('heading', { name: 'Student home' });
+    await screen.findByRole('heading', { name: 'Your projects' });
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
     expect(within(nav).getByRole('link', { name: 'My projects' })).toHaveAttribute(
       'href',
@@ -48,11 +48,11 @@ describe('AppLayout', () => {
       }),
     );
     renderApp('/student', { role: 'student' });
-    await screen.findByRole('heading', { name: 'Student home' });
+    await screen.findByRole('heading', { name: 'Your projects' });
 
     await userEvent.click(screen.getByRole('radio', { name: 'TR' }));
 
-    expect(await screen.findByRole('heading', { name: 'Öğrenci ana sayfası' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Projeleriniz' })).toBeInTheDocument();
     await waitFor(() => expect(saved).toEqual({ language: 'tr' }));
     expect(window.localStorage.getItem('tf.language')).toBe('tr');
     expect(document.documentElement.lang).toBe('tr');
@@ -71,14 +71,14 @@ describe('AppLayout', () => {
       ),
     );
     renderApp('/student', { role: 'student' });
-    expect(await screen.findByRole('heading', { name: 'Öğrenci ana sayfası' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Projeleriniz' })).toBeInTheDocument();
   });
 
   it('switches the language before login without calling the server', async () => {
     renderApp('/login', { role: 'none' });
-    await screen.findByRole('heading', { name: 'Log in' });
+    await screen.findByRole('heading', { name: 'Welcome back' });
     await userEvent.click(screen.getByRole('radio', { name: 'TR' }));
-    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldiniz' })).toBeInTheDocument();
   });
 
   it('shows the unread count and marks everything as read', async () => {
@@ -92,11 +92,11 @@ describe('AppLayout', () => {
 
   it('logs out, clears the session and returns to /login', async () => {
     const { router } = renderApp('/student', { role: 'student' });
-    await screen.findByRole('heading', { name: 'Student home' });
+    await screen.findByRole('heading', { name: 'Your projects' });
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(await screen.findByText('Signed in as Demo Student')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
 });
