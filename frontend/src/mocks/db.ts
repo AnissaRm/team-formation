@@ -81,6 +81,42 @@ export interface MockDb {
   teamRoles: Schemas['TeamRole'][];
   notifications: Schemas['Notification'][];
   projects: MockProject[];
+  /** Instructor view of each project (GET /projects/{id}), by id. */
+  projectDetails: Record<string, Schemas['ProjectInstructorView']>;
+  /** Class list of each project, by id. */
+  classLists: Record<string, Schemas['ClassListEntry'][]>;
+  /** Idempotency-Key of POST /projects -> id of the project it created (REL-2). */
+  createdByKey: Record<string, string>;
+}
+
+/** The instructor view of a seeded project: the list fields plus empty requirements. */
+function seedDetail(project: MockProject): Schemas['ProjectInstructorView'] {
+  return {
+    id: project.id,
+    title: project.title,
+    courseName: project.courseName,
+    description: '',
+    minTeamSize: 4,
+    maxTeamSize: 5,
+    skillRequirements: [],
+    roleRequirements: [],
+    experienceRequired: false,
+    minSharedHours: 0,
+    requestsEnabled: project.findTeammates !== 'off',
+    maxLinks: project.findTeammates !== 'off' ? 2 : null,
+    lockAt: project.lockAt,
+    lockedAt: project.state === 'open' ? null : project.lockAt,
+    publishedAt: project.teamsPublished ? project.lockAt : null,
+    state: project.state,
+    importance: {
+      requiredSkills: 'normal',
+      experience: 'normal',
+      preferredRoles: 'normal',
+      sharedHours: 'normal',
+    },
+    counts: { students: project.studentCount, registered: 0, completeProfiles: 0 },
+    createdAt: '2026-11-15T09:00:00Z',
+  };
 }
 
 function seedNotifications(): Schemas['Notification'][] {
@@ -114,12 +150,16 @@ export function userForRole(role: MockRole): Schemas['User'] | null {
 }
 
 export function createMockDb(role: MockRole): MockDb {
+  const projects = seedProjects();
   return {
     session: userForRole(role),
     skills: SKILLS.map((name, i) => ({ id: uuid(100 + i), name })),
     teamRoles: ROLES.map((name, i) => ({ id: uuid(200 + i), name })),
     notifications: seedNotifications(),
-    projects: seedProjects(),
+    projects,
+    projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
+    classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
+    createdByKey: {},
   };
 }
 

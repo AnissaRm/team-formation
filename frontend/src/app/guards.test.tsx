@@ -80,7 +80,7 @@ describe('role routing', () => {
     }
     const instructor = [
       ['/instructor', 'Instructor dashboard'],
-      ['/instructor/projects/new', 'Create or edit project'],
+      ['/instructor/projects/new', 'Create project'],
       ['/instructor/projects/p1/edit', 'Create or edit project'],
       ['/instructor/projects/p1', 'Project'],
       ['/instructor/projects/p1/teams', 'Draft teams'],

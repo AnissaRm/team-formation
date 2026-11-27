@@ -1,0 +1,182 @@
+{
+  "state": {
+    "open": "Open",
+    "locked": "Profiles locked",
+    "generating": "Generating",
+    "drafted": "Draft teams",
+    "published": "Published"
+  },
+  "level": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "dashboard": {
+    "title": "Instructor dashboard",
+    "intro": "Your projects, their state and what to do next.",
+    "create": "Create project",
+    "empty": {
+      "title": "You have no projects yet",
+      "body": "Select \"Create project\" to set up a project and add your class list."
+    },
+    "lockAt": "Profile lock date",
+    "students": "Class list",
+    "studentCount_one": "{{count}} student",
+    "studentCount_other": "{{count}} students",
+    "next": "Next step",
+    "actions": {
+      "addClassList": {
+        "label": "Add students",
+        "hint": "The class list is empty. Add students so they can see the project."
+      },
+      "waitForLock": {
+        "label": "Open project",
+        "hint": "Students are completing their profiles. Teams can be generated after the lock date."
+      },
+      "generate": {
+        "label": "Generate teams",
+        "hint": "Profiles are locked. You can generate teams now."
+      },
+      "generating": {
+        "label": "See progress",
+        "hint": "Teams are being generated."
+      },
+      "review": {
+        "label": "Review draft teams",
+        "hint": "A draft is ready. Review, modify and publish it. Students cannot see it yet."
+      },
+      "published": {
+        "label": "View teams",
+        "hint": "Teams are published and visible to students."
+      }
+    }
+  },
+  "form": {
+    "title": "Create project",
+    "intro": "Only the fields marked * are required. The requirement sections can stay empty.",
+    "copy": {
+      "label": "Copy settings from an earlier project",
+      "hint": "Fills in every setting of that project. The class list is not copied.",
+      "placeholder": "Choose a project",
+      "submit": "Copy settings",
+      "done": "Settings copied from \"{{title}}\". Check them, then add the class list."
+    },
+    "details": {
+      "title": "1. Project details",
+      "projectTitle": "Project title",
+      "courseName": "Course name",
+      "description": "Description"
+    },
+    "classList": {
+      "title": "2. Class list",
+      "intro": "Add students by pasting addresses, uploading a CSV file, or one by one. Only @std.medipol.edu.tr addresses are added. Students without an account see the project after they register.",
+      "paste": "Paste email addresses",
+      "pasteHint": "Separate addresses with new lines, commas, semicolons or spaces.",
+      "single": "Add one student",
+      "addSingle": "Add",
+      "singleList": "Students added one by one",
+      "removeSingle": "Remove {{email}}",
+      "csv": "Upload a CSV file",
+      "csvHint": "One address per row, in the first column or in a column named email.",
+      "csvPlaceholder": "Choose a .csv file",
+      "csvAgain": "Upload a corrected CSV file",
+      "previewValid_one": "{{count}} student address ready to add.",
+      "previewValid_other": "{{count}} student addresses ready to add.",
+      "previewDuplicates_one": "{{count}} repeated address will be added once.",
+      "previewDuplicates_other": "{{count}} repeated addresses will be added once.",
+      "previewInvalid_one": "Not a student address, will not be added: {{emails}}",
+      "previewInvalid_other": "{{count}} are not student addresses and will not be added: {{emails}}"
+    },
+    "teamSize": {
+      "title": "3. Team size",
+      "minTeamSize": "Minimum team size",
+      "maxTeamSize": "Maximum team size"
+    },
+    "requirements": {
+      "title": "4. Team requirements",
+      "intro": "What each team should have. Leave a part empty if it does not matter for this project.",
+      "experience": "At least one member with previous project experience",
+      "experienceHint": "Each team should include someone who has worked on a project before.",
+      "sharedHours": "Minimum shared meeting hours per week",
+      "sharedHoursHint": "One-hour slots in which all members are free. 0 means no minimum."
+    },
+    "skills": {
+      "title": "Required skills",
+      "none": "No required skills yet.",
+      "add": "Add a required skill",
+      "skill": "Skill {{n}}",
+      "minLevel": "Minimum level",
+      "members": "Members per team",
+      "remove": "Remove skill {{n}}",
+      "notFound": "Not in the list. Add it below.",
+      "newLabel": "Skill not in the list?",
+      "newHint": "Adds it to the shared list, which students also use in their profiles.",
+      "newSubmit": "Add to the list",
+      "created": "\"{{name}}\" was added to the skill list.",
+      "existing": "\"{{name}}\" is already in the list. The existing entry is used."
+    },
+    "roles": {
+      "title": "Preferred roles",
+      "none": "No preferred roles yet.",
+      "add": "Add a preferred role",
+      "role": "Role {{n}}",
+      "members": "Members per team",
+      "remove": "Remove role {{n}}",
+      "notFound": "Not in the list. Add it below.",
+      "newLabel": "Role not in the list?",
+      "newHint": "Adds it to the shared list, which students also use in their profiles.",
+      "newSubmit": "Add to the list",
+      "created": "\"{{name}}\" was added to the role list.",
+      "existing": "\"{{name}}\" is already in the list. The existing entry is used."
+    },
+    "requests": {
+      "title": "5. Teammate requests",
+      "enabled": "Students can send teammate requests",
+      "enabledHint": "Accepted requests are used as preferences when teams are generated.",
+      "maxLinks": "Maximum requests per student",
+      "maxLinksHint": "How many teammates one student can link with."
+    },
+    "lock": {
+      "title": "6. Profile lock date",
+      "lockAt": "Profile lock date and time",
+      "hint": "Istanbul time. After this, profile changes no longer affect this project, and teams can be generated."
+    },
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "submit": "Create project",
+    "errors": {
+      "notSaved": "The project was not created",
+      "checkFields": "Some settings are not valid. Check the highlighted fields and try again.",
+      "minAboveMax": "The minimum team size cannot be larger than the maximum.",
+      "membersAboveMax": "More members than the maximum team size ({{max}}).",
+      "lockInPast": "The lock date must be in the future.",
+      "wholeNumber": "Enter a whole number, 0 or more.",
+      "atLeastOne": "Enter a whole number, 1 or more.",
+      "duplicateSkill": "This skill is already required above.",
+      "duplicateRole": "This role is already listed above."
+    }
+  },
+  "created": {
+    "title": "Project created",
+    "body": "\"{{title}}\" is saved. Students on the class list can see it after they log in and were notified.",
+    "teamSize": "Team size: {{min}} to {{max}}",
+    "lockAt": "Profile lock date: {{date}}",
+    "students_one": "Class list: {{count}} student",
+    "students_other": "Class list: {{count}} students",
+    "step": {
+      "emails": "Pasted and single addresses",
+      "csv": "CSV file"
+    },
+    "added_one": "{{count}} student added.",
+    "added_other": "{{count}} students added.",
+    "duplicates_one": "{{count}} address was a duplicate and was added only once.",
+    "duplicates_other": "{{count}} addresses were duplicates and were added only once.",
+    "invalid_one": "{{count}} address was not added because it is not a student address:",
+    "invalid_other": "{{count}} addresses were not added because they are not student addresses:",
+    "invalidList": "Addresses not added",
+    "stepFailed": "These students were not added. {{reason}}",
+    "upload": "Upload",
+    "toDashboard": "Back to dashboard",
+    "another": "Create another project"
+  }
+}
