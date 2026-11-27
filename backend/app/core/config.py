@@ -24,8 +24,12 @@ class Settings(BaseSettings):
     app_base_url: str = (
         "http://localhost:5173"  # front end; verification / reset links (REQ-3, REQ-5)
     )
-    email_backend: str = "console"
+    email_backend: str = "console"  # console (development, tests) or smtp (server, D2)
     email_from: str = "no-reply@example.com"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
 
     # --- added for core/ ----------------------------------------------------
     app_env: str = "development"  # development, test or production
