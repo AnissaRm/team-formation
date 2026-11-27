@@ -1,0 +1,182 @@
+/* Sign-in pages. Tokens only (components/tokens.css), no raw colours. */
+.ek-auth {
+  /* Type sizes from Figma (02 · Wireframes, frames 01–05) that have no token yet. */
+  --auth-hero-title: 600 92px/96px var(--font-serif);
+  --auth-hero-title-phone: 600 28px/34px var(--font-serif);
+  --auth-form-title-phone: 700 22px/28px var(--font-serif);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg-canvas);
+}
+
+.ek-auth-top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-8);
+  z-index: 1;
+}
+
+.ek-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-header-text);
+  font: var(--type-subheading);
+  font-family: var(--font-serif);
+}
+
+.ek-auth-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-8);
+  background: var(--color-header-bg);
+  color: var(--color-header-text);
+}
+
+.ek-auth-eyebrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-header-muted);
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.ek-auth-headline {
+  margin: 0;
+  max-width: 14ch; /* "Find your" / "project team." on two lines */
+  font: var(--auth-hero-title);
+  text-wrap: balance;
+}
+
+.ek-auth-tagline {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--color-header-muted);
+  font: var(--type-body);
+}
+
+.ek-auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--space-12) + var(--space-8)) var(--space-8) var(--space-12);
+}
+
+.ek-auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-8);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.ek-auth-card h1 {
+  margin: 0;
+  font: var(--type-title); /* 32px / 40px */
+  color: var(--color-text-primary);
+}
+
+.ek-auth-card p {
+  margin: 0;
+}
+
+.ek-auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ek-auth-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-auth-message {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left-width: 4px;
+  border-left-style: solid;
+  font: var(--type-small);
+}
+
+.ek-auth-message[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+.ek-auth-message[data-tone='positive'] {
+  background: var(--color-status-positive-bg);
+  border-color: var(--color-status-positive-edge);
+  color: var(--color-status-positive-text);
+}
+
+.ek-auth-message p {
+  margin: 0;
+}
+
+.ek-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/* Phone: the hero becomes a header above the form. */
+@media (max-width: 900px) {
+  .ek-auth {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .ek-auth-top {
+    position: static;
+    padding: var(--space-4);
+    background: var(--color-header-bg);
+  }
+
+  .ek-auth-hero {
+    gap: var(--space-2);
+    padding: 0 var(--space-4) var(--space-6);
+  }
+
+  .ek-auth-eyebrow span + span,
+  .ek-auth-tagline {
+    display: none;
+  }
+
+  .ek-auth-headline {
+    max-width: none;
+    font: var(--auth-hero-title-phone);
+  }
+
+  .ek-auth-card h1 {
+    font: var(--auth-form-title-phone);
+  }
+
+  .ek-auth-main {
+    padding: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .ek-auth-card {
+    padding: var(--space-6) var(--space-4);
+  }
+}
