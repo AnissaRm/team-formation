@@ -102,6 +102,16 @@ describe('TeamCard (REQ-27 – 29)', () => {
     expect(screen.getByText('No common free hour yet.')).toBeInTheDocument();
   });
 
+  it('initials follow the language: "ilker yıldız" is IY in EN and İY in TR', async () => {
+    const member = { id: '7', name: 'ilker yıldız' };
+    const view = renderUi(<TeamCard number={1} members={[member]} />);
+    expect(screen.getByText('IY')).toBeInTheDocument();
+    view.unmount();
+    await setLanguage('tr');
+    renderUi(<TeamCard number={1} members={[member]} />);
+    expect(screen.getByText('İY')).toBeInTheDocument();
+  });
+
   it('USE-1: Turkish title, labels and day names', async () => {
     await setLanguage('tr');
     renderUi(<TeamCard number={3} members={[student]} sharedSlots={[9]} />);

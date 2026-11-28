@@ -36,12 +36,13 @@ export interface TeamCardProps {
   note?: ReactNode;
 }
 
-const initials = (name: string) =>
+/** Turkish-aware: in TR "ilker" starts with "İ", in EN with "I". */
+const initials = (name: string, language: string) =>
   name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
+    .map((part) => part[0]?.toLocaleUpperCase(language))
     .join('');
 
 /**
@@ -68,7 +69,7 @@ export function TeamCard({ number, subtitle, action, members, sharedSlots, note 
           {members.map((member) => (
             <li key={member.id} className="ek-team-member">
               <Avatar radius="xl" size="md" aria-hidden="true">
-                {initials(member.name)}
+                {initials(member.name, i18n.language)}
               </Avatar>
               <div className="ek-team-member-text">
                 <p className="ek-team-member-name">
