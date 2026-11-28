@@ -278,3 +278,153 @@ body {
   color: var(--color-text-muted);
   font: var(--type-small);
 }
+
+/* TeamCard (Figma frames 17, 26): Card anatomy, member rows, shared hours, note. */
+.ek-team-header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.ek-team-header .ek-card-header-text {
+  flex: 1 1 220px; /* on phones the action wraps under the title instead of squeezing it */
+}
+
+.ek-team-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-team-members {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-team-member {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ek-team-member-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ek-team-member-text p {
+  margin: 0;
+}
+
+.ek-team-member-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.ek-team-you {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-action-tint);
+  color: var(--color-action-tint-text);
+  font: var(--type-caption);
+  font-weight: 600;
+}
+
+.ek-team-meta {
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-team-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-team-skill {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-chip-selected-border);
+  border-radius: var(--radius-full);
+  background: var(--color-chip-selected-bg);
+  color: var(--color-chip-selected-text);
+  font: var(--type-caption);
+}
+
+.ek-team-email {
+  color: var(--color-action-primary);
+  font: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+.ek-team-incomplete {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ek-team-hours-total {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-primary);
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.ek-team-ranges {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--color-text-primary);
+  font: var(--type-small);
+}
+
+.ek-team-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+/* CriterionRow (frame 26): label, fixed status pill, reason. No score, no percentage. */
+.ek-criterion {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-criterion-label {
+  color: var(--color-text-primary);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.ek-criterion-reason {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+@media (max-width: 600px) {
+  .ek-criterion {
+    grid-template-columns: 1fr auto;
+  }
+
+  .ek-criterion-reason {
+    grid-column: 1 / -1;
+  }
+}

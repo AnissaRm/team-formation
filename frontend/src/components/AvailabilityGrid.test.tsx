@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { isGridSlot, normalizeSlots, slotOf } from './availability';
-import { renderUi } from './renderUi';
+import { renderUi } from '../test/renderUi';
 
 const total = (hours: number) => `${hours} h`;
 
