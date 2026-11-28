@@ -45,7 +45,7 @@ describe('Instructor dashboard', () => {
     expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeInTheDocument();
     expect(await screen.findByText('2 active')).toBeInTheDocument();
     const term = screen.getByRole('region', { name: 'Software Engineering Term Project' });
-    expect(within(term).getByText('Locked 20 Nov · 7 days ago')).toBeInTheDocument();
+    expect(within(term).getByText('Locks 11 Dec · in 14 days')).toBeInTheDocument();
     const databases = screen.getByRole('region', { name: 'Databases Group Assignment' });
     expect(within(databases).getByText('Locks 4 Dec · in 7 days')).toBeInTheDocument();
   });

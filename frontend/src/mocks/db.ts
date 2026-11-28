@@ -56,7 +56,7 @@ function seedProjects(): MockProject[] {
       id: uuid(901),
       title: 'Software Engineering Term Project',
       courseName: 'SE 301',
-      lockAt: '2026-11-20T20:59:00Z',
+      lockAt: '2026-12-11T20:59:00Z',
       state: 'open',
       studentCount: 48,
       findTeammates: 'open',
