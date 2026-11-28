@@ -1,9 +1,9 @@
 {
   "state": {
-    "open": "Open",
+    "open": "Collecting profiles",
     "locked": "Profiles locked",
     "generating": "Generating",
-    "drafted": "Draft teams",
+    "drafted": "Draft ready",
     "published": "Published"
   },
   "level": {
@@ -12,15 +12,14 @@
     "advanced": "Advanced"
   },
   "dashboard": {
-    "title": "Instructor dashboard",
-    "intro": "Your projects, their state and what to do next.",
-    "create": "Create project",
+    "title": "Projects",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active",
+    "create": "New project",
     "empty": {
       "title": "You have no projects yet",
-      "body": "Select \"Create project\" to set up a project and add your class list."
+      "body": "Select \"New project\" to set up a project and add your class list."
     },
-    "lockAt": "Profile lock date",
-    "students": "Class list",
     "studentCount_one": "{{count}} student",
     "studentCount_other": "{{count}} students",
     "next": "Next step",
@@ -49,7 +48,9 @@
         "label": "View teams",
         "hint": "Teams are published and visible to students."
       }
-    }
+    },
+    "locks": "Locks {{date}} · {{relative}}",
+    "locked": "Locked {{date}} · {{relative}}"
   },
   "form": {
     "title": "Create project",

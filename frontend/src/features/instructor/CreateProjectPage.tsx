@@ -1,10 +1,8 @@
 import {
-  Alert,
   FileInput,
   Group,
   List,
   NumberInput,
-  Select,
   SimpleGrid,
   Stack,
   Switch,
@@ -26,7 +24,7 @@ import {
   useIdempotencyKey,
   type Schemas,
 } from '../../api';
-import { Button, TextField } from '../../components';
+import { Button, SelectField, TextField } from '../../components';
 import { formatDateTime } from '../../i18n/format';
 import {
   addStudents,
@@ -47,6 +45,8 @@ import {
   type ProjectFormValues,
 } from './projectForm';
 import { RequirementsSection } from './RequirementsSection';
+import { fieldStyle } from './fieldStyle';
+import { Notice } from './ui';
 import { ButtonLink } from './ButtonLink';
 import './instructor.css';
 
@@ -201,6 +201,7 @@ export function CreateProjectPage() {
                   {...register('courseName')}
                 />
                 <Textarea
+                  {...fieldStyle}
                   label={t('instructor.form.details.description')}
                   rows={3}
                   error={errors.description?.message}
@@ -226,6 +227,7 @@ export function CreateProjectPage() {
                       name={name}
                       render={({ field }) => (
                         <NumberInput
+                          {...fieldStyle}
                           ref={field.ref}
                           label={t(`instructor.form.teamSize.${name}`)}
                           withAsterisk
@@ -272,6 +274,7 @@ export function CreateProjectPage() {
                     name="maxLinks"
                     render={({ field }) => (
                       <NumberInput
+                        {...fieldStyle}
                         ref={field.ref}
                         maw={260}
                         label={t('instructor.form.requests.maxLinks')}
@@ -310,12 +313,12 @@ export function CreateProjectPage() {
             </section>
 
             {create.isError && (
-              <Alert color="red" role="alert" title={t('instructor.form.errors.notSaved')}>
-                <Text size="sm">
+              <Notice tone="negative" title={t('instructor.form.errors.notSaved')}>
+                <p>
                   {validation
                     ? t('instructor.form.errors.checkFields')
                     : errorMessage(create.error)}
-                </Text>
+                </p>
                 {unmatched.length > 0 && (
                   <List size="sm" mt="xs">
                     {unmatched.map((line) => (
@@ -323,7 +326,7 @@ export function CreateProjectPage() {
                     ))}
                   </List>
                 )}
-              </Alert>
+              </Notice>
             )}
 
             <Group justify="flex-end" gap="sm">
@@ -379,11 +382,11 @@ function CopySettings({ onCopy }: { onCopy: (project: Project) => void }) {
 
   return (
     <Stack gap={4}>
-      <Group align="flex-end" gap="xs" wrap="wrap">
-        <Select
+      <Group align="flex-start" gap="xs" wrap="wrap">
+        <SelectField
           style={{ flex: '1 1 240px' }}
           label={t('instructor.form.copy.label')}
-          description={t('instructor.form.copy.hint')}
+          hint={t('instructor.form.copy.hint')}
           placeholder={t('instructor.form.copy.placeholder')}
           data={list.map((p) => ({ value: p.id, label: `${p.title} (${p.courseName})` }))}
           value={selected}
@@ -392,6 +395,7 @@ function CopySettings({ onCopy }: { onCopy: (project: Project) => void }) {
         />
         <Button
           kind="secondary"
+          className="ek-inline-submit"
           disabled={!selected}
           loading={copy.isPending}
           onClick={() => selected && copy.mutate(selected)}
@@ -405,9 +409,9 @@ function CopySettings({ onCopy }: { onCopy: (project: Project) => void }) {
         </Text>
       )}
       {copy.isError && (
-        <Alert color="red" role="alert">
-          {errorMessage(copy.error)}
-        </Alert>
+        <Notice tone="negative">
+          <p>{errorMessage(copy.error)}</p>
+        </Notice>
       )}
     </Stack>
   );
@@ -428,9 +432,9 @@ function CreatedView({
 
   return (
     <Stack gap="lg" maw={720}>
-      <Alert color="green" role="status" title={t('instructor.created.title')}>
-        {t('instructor.created.body', { title: project.title })}
-      </Alert>
+      <Notice tone="positive" title={t('instructor.created.title')}>
+        <p>{t('instructor.created.body', { title: project.title })}</p>
+      </Notice>
 
       <section className="ek-form-section" aria-labelledby="created-summary">
         <Stack gap={6}>
@@ -517,13 +521,14 @@ function FailedStep({
   };
 
   return (
-    <Alert color="red" role="alert">
+    <Notice tone="negative">
       <Stack gap="xs" align="flex-start">
         <Text size="sm">
           {t('instructor.created.stepFailed', { reason: errorMessage(step.error) })}
         </Text>
         {step.kind === 'csv' && unreadable && (
           <FileInput
+            {...fieldStyle}
             w="100%"
             label={t('instructor.form.classList.csvAgain')}
             accept=".csv,text/csv"
@@ -544,7 +549,7 @@ function FailedStep({
           )}
         </Button>
       </Stack>
-    </Alert>
+    </Notice>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Alert, Group, SimpleGrid, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
+import { Group, SimpleGrid, Stack, Text, VisuallyHidden } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { Schemas } from '../../api';
 import { QueryBoundary } from '../../app/QueryBoundary';
@@ -10,9 +10,9 @@ import {
   StatusBadge,
   type StatusKind,
 } from '../../components';
-import { formatDateTime } from '../../i18n/format';
 import { useInstructorProjects } from './api';
 import { ButtonLink } from './ButtonLink';
+import { lockLine } from './lockLine';
 import './instructor.css';
 
 type Project = Schemas['InstructorProjectListItem'];
@@ -43,28 +43,31 @@ export function DashboardPage() {
   const { t } = useTranslation();
   const projects = useInstructorProjects();
 
-  const createButton = (
-    <ButtonLink to="/instructor/projects/new">{t('instructor.dashboard.create')}</ButtonLink>
-  );
+  const active = projects.data?.filter((p) => p.state !== 'published').length;
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-        <div>
-          <Title order={1} size="h2">
-            {t('instructor.dashboard.title')}
-          </Title>
-          <Text c="dimmed">{t('instructor.dashboard.intro')}</Text>
+      <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+        <div className="ek-dash-title">
+          <h1>{t('instructor.dashboard.title')}</h1>
+          {active !== undefined && (
+            <span className="ek-dash-count">
+              {t('instructor.dashboard.active', { count: active })}
+            </span>
+          )}
         </div>
-        {createButton}
+        <ButtonLink to="/instructor/projects/new">{t('instructor.dashboard.create')}</ButtonLink>
       </Group>
 
       <QueryBoundary query={projects}>
         {(list) =>
           list.length === 0 ? (
-            <Alert color="gray" variant="light" title={t('instructor.dashboard.empty.title')}>
-              {t('instructor.dashboard.empty.body')}
-            </Alert>
+            <div className="ek-empty">
+              <p>
+                <strong>{t('instructor.dashboard.empty.title')}</strong>
+              </p>
+              <p>{t('instructor.dashboard.empty.body')}</p>
+            </div>
           ) : (
             <SimpleGrid
               cols={{ base: 1, md: 2 }}
@@ -100,10 +103,8 @@ function ProjectCard({ project }: { project: Project }) {
           />
         }
       />
-      <CardSection label={t('instructor.dashboard.lockAt')}>
-        <Text size="sm">{formatDateTime(project.lockAt)}</Text>
-      </CardSection>
-      <CardSection label={t('instructor.dashboard.students')}>
+      <CardSection>
+        <p className="ek-dash-lock">{lockLine(project.lockAt, t)}</p>
         <Text size="sm">
           {t('instructor.dashboard.studentCount', { count: project.studentCount })}
         </Text>

@@ -1,9 +1,9 @@
 {
   "state": {
-    "open": "Açık",
+    "open": "Profiller toplanıyor",
     "locked": "Profiller kilitli",
     "generating": "Oluşturuluyor",
-    "drafted": "Taslak takımlar",
+    "drafted": "Taslak hazır",
     "published": "Yayınlandı"
   },
   "level": {
@@ -12,15 +12,14 @@
     "advanced": "İleri"
   },
   "dashboard": {
-    "title": "Eğitmen paneli",
-    "intro": "Projeleriniz, durumları ve sıradaki adım.",
-    "create": "Proje oluştur",
+    "title": "Projeler",
+    "active_one": "{{count}} etkin",
+    "active_other": "{{count}} etkin",
+    "create": "Yeni proje",
     "empty": {
       "title": "Henüz projeniz yok",
-      "body": "Bir proje kurmak ve sınıf listenizi eklemek için \"Proje oluştur\"u seçin."
+      "body": "Bir proje kurmak ve sınıf listenizi eklemek için \"Yeni proje\"yi seçin."
     },
-    "lockAt": "Profil kilit tarihi",
-    "students": "Sınıf listesi",
     "studentCount_one": "{{count}} öğrenci",
     "studentCount_other": "{{count}} öğrenci",
     "next": "Sıradaki adım",
@@ -49,7 +48,9 @@
         "label": "Takımları gör",
         "hint": "Takımlar yayınlandı ve öğrenciler tarafından görülebilir."
       }
-    }
+    },
+    "locks": "Kilitlenme: {{date}} · {{relative}}",
+    "locked": "Kilitlendi: {{date}} · {{relative}}"
   },
   "form": {
     "title": "Proje oluştur",

@@ -1,4 +1,4 @@
-import { Alert, Group, NumberInput, Select, Stack, Switch, Text, Title } from '@mantine/core';
+import { Group, NumberInput, Stack, Switch, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
@@ -11,9 +11,11 @@ import {
   type Schemas,
 } from '../../api';
 import { QueryBoundary } from '../../app/QueryBoundary';
-import { Button, TextField } from '../../components';
+import { Button, SelectField, TextField } from '../../components';
 import { skillsKey, teamRolesKey, useSkills, useTeamRoles } from './api';
 import { LEVELS, type ProjectFormValues } from './projectForm';
+import { fieldStyle } from './fieldStyle';
+import { Notice } from './ui';
 
 const toCount = (value: number | string) => (typeof value === 'number' ? value : '');
 
@@ -59,6 +61,7 @@ export function RequirementsSection() {
           name="minSharedHours"
           render={({ field }) => (
             <NumberInput
+              {...fieldStyle}
               ref={field.ref}
               maw={260}
               label={t('instructor.form.requirements.sharedHours')}
@@ -113,7 +116,7 @@ function SkillRequirements() {
                     control={control}
                     name={`skills.${i}.skillId`}
                     render={({ field }) => (
-                      <Select
+                      <SelectField
                         ref={field.ref}
                         label={t('instructor.form.skills.skill', { n: i + 1 })}
                         data={options}
@@ -129,7 +132,7 @@ function SkillRequirements() {
                     control={control}
                     name={`skills.${i}.minLevel`}
                     render={({ field }) => (
-                      <Select
+                      <SelectField
                         ref={field.ref}
                         label={t('instructor.form.skills.minLevel')}
                         data={levels}
@@ -144,6 +147,7 @@ function SkillRequirements() {
                     name={`skills.${i}.membersNeeded`}
                     render={({ field }) => (
                       <NumberInput
+                        {...fieldStyle}
                         ref={field.ref}
                         label={t('instructor.form.skills.members')}
                         min={1}
@@ -219,7 +223,7 @@ function RoleRequirements() {
                     control={control}
                     name={`roles.${i}.roleId`}
                     render={({ field }) => (
-                      <Select
+                      <SelectField
                         ref={field.ref}
                         label={t('instructor.form.roles.role', { n: i + 1 })}
                         data={options}
@@ -236,6 +240,7 @@ function RoleRequirements() {
                     name={`roles.${i}.membersNeeded`}
                     render={({ field }) => (
                       <NumberInput
+                        {...fieldStyle}
                         ref={field.ref}
                         label={t('instructor.form.roles.members')}
                         min={1}
@@ -347,9 +352,9 @@ function AddListEntry({ kind, onUse }: { kind: 'skill' | 'role'; onUse: (entry: 
         </Text>
       )}
       {add.isError && !fieldErrorMessages(add.error).name && (
-        <Alert color="red" role="alert">
-          {errorMessage(add.error)}
-        </Alert>
+        <Notice tone="negative">
+          <p>{errorMessage(add.error)}</p>
+        </Notice>
       )}
     </Stack>
   );

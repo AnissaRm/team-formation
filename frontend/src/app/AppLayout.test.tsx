@@ -25,7 +25,7 @@ describe('AppLayout', () => {
 
   it('shows the navigation of an instructor', async () => {
     renderApp('/instructor', { role: 'instructor' });
-    await screen.findByRole('heading', { name: 'Instructor dashboard' });
+    await screen.findByRole('heading', { name: 'Projects', level: 1 });
     const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'New project' })).toBeInTheDocument();

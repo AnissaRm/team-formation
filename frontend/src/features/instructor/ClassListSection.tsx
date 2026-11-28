@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button, TextField } from '../../components';
+import { fieldStyle } from './fieldStyle';
 import { previewClassList, splitEmails, type ProjectFormValues } from './projectForm';
 
 interface ClassListSectionProps {
@@ -51,6 +52,7 @@ export function ClassListSection({ csvFile, onCsvFileChange }: ClassListSectionP
         </Text>
 
         <Textarea
+          {...fieldStyle}
           label={t('instructor.form.classList.paste')}
           description={t('instructor.form.classList.pasteHint')}
           rows={4}
@@ -95,6 +97,7 @@ export function ClassListSection({ csvFile, onCsvFileChange }: ClassListSectionP
         )}
 
         <FileInput
+          {...fieldStyle}
           label={t('instructor.form.classList.csv')}
           description={t('instructor.form.classList.csvHint')}
           accept=".csv,text/csv"
