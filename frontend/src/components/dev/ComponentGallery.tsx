@@ -1,0 +1,101 @@
+import { useTranslation } from 'react-i18next';
+import { Button } from '../Button';
+import { CriterionRow } from '../CriterionRow';
+import { TeamCard } from '../TeamCard';
+import './gallery.css';
+
+/**
+ * /dev/components (development only): the shared components with sample data, so Safa and
+ * Lina can check them at 360 and 1280, in EN and TR. Names and emails are made up.
+ */
+export function ComponentGallery() {
+  const { t } = useTranslation();
+  const g = (key: string) => t(`components.gallery.${key}`);
+  const level = {
+    advanced: g('levelAdvanced'),
+    intermediate: g('levelIntermediate'),
+    beginner: g('levelBeginner'),
+  };
+
+  return (
+    <div className="ek-gallery">
+      <header>
+        <h1>{g('title')}</h1>
+        <p>{g('intro')}</p>
+      </header>
+
+      <section aria-labelledby="g-team-student">
+        <h2 id="g-team-student">{g('teamStudent')}</h2>
+        <TeamCard
+          number={3}
+          subtitle={g('subtitle')}
+          action={<Button kind="secondary">{g('copyEmails')}</Button>}
+          members={[
+            {
+              id: '1',
+              name: 'Lina Demo',
+              isYou: true,
+              role: g('roleDesigner'),
+              skills: [
+                { name: 'Figma', level: level.advanced },
+                { name: 'React', level: level.intermediate },
+              ],
+              email: 'lina.demo@std.medipol.edu.tr',
+            },
+            {
+              id: '2',
+              name: 'Malek Demo',
+              role: g('roleBackEnd'),
+              skills: [{ name: 'Python', level: level.intermediate }],
+              email: 'malek.demo@std.medipol.edu.tr',
+            },
+            {
+              id: '3',
+              name: 'Samar Demo',
+              role: g('roleTester'),
+              skills: [{ name: 'Python', level: level.beginner }],
+              email: 'samar.demo@std.medipol.edu.tr',
+            },
+            { id: '4', name: 'Deniz Demo', incomplete: true },
+          ]}
+          sharedSlots={[9, 10, 11, 61, 62]}
+          note={g('note')}
+        />
+      </section>
+
+      <section aria-labelledby="g-team-instructor">
+        <h2 id="g-team-instructor">{g('teamInstructor')}</h2>
+        <TeamCard
+          number={3}
+          subtitle={g('subtitleInstructor')}
+          members={[
+            { id: '1', name: 'Lina Demo', details: `${g('roleDesigner')} · Figma, React` },
+            {
+              id: '2',
+              name: 'Malek Demo',
+              details: `${g('roleBackEnd')} · Python · ${t('components.team.experienced')}`,
+            },
+            { id: '3', name: 'Samar Demo', details: `${g('roleTester')} · Python` },
+            { id: '4', name: 'Deniz Demo', incomplete: true },
+          ]}
+          sharedSlots={[9, 61]}
+        />
+      </section>
+
+      <section aria-labelledby="g-criteria">
+        <h2 id="g-criteria">{g('criteria')}</h2>
+        <CriterionRow label={g('skillsLabel')} status="covered" reason={g('reasonCovered')} />
+        <CriterionRow label={g('skillsLabel')} status="weak" reason={g('reasonWeak')} />
+        <CriterionRow label={g('skillsLabel')} status="missing" reason={g('reasonMissing')} />
+        <CriterionRow label={g('experienceLabel')} status="met" reason={g('reasonMet')} />
+        <CriterionRow label={g('rolesLabel')} status="notMet" reason={g('reasonNotMet')} />
+        <CriterionRow
+          label={g('hoursLabel')}
+          status="notMet"
+          hours={{ have: 2, need: 3 }}
+          reason={g('reasonHours')}
+        />
+      </section>
+    </div>
+  );
+}
