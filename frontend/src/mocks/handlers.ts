@@ -100,7 +100,10 @@ export const handlers: HttpHandler[] = [
         },
       });
     }
-    if (!roleOf(body.email)) return error(409, 'EMAIL_DOMAIN_NOT_ALLOWED');
+    // Contract: a non-Medipol address is 422 with fields.email; 409 is only EMAIL_ALREADY_REGISTERED.
+    if (!roleOf(body.email)) {
+      return error(422, 'EMAIL_DOMAIN_NOT_ALLOWED', { fields: { email: 'INVALID_EMAIL' } });
+    }
     if ([MOCK_STUDENT.email, MOCK_INSTRUCTOR.email].includes(body.email.toLowerCase())) {
       return error(409, 'EMAIL_ALREADY_REGISTERED');
     }
