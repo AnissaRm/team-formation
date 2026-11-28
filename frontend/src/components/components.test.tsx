@@ -12,7 +12,7 @@ import {
   StatusBadge,
   TextField,
 } from '.';
-import { renderUi } from './renderUi';
+import { renderUi } from '../test/renderUi';
 
 describe('Button', () => {
   it('runs its action and marks its kind', async () => {

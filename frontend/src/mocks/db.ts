@@ -46,6 +46,8 @@ export interface MockProject {
   findTeammates: Schemas['FindTeammatesState'];
   teamsPublished: boolean;
   profileComplete: boolean;
+  /** After the lock: when the profile version this project uses was saved (REQ-13). */
+  snapshotSavedAt: string | null;
 }
 
 function seedProjects(): MockProject[] {
@@ -60,6 +62,7 @@ function seedProjects(): MockProject[] {
       findTeammates: 'open',
       teamsPublished: false,
       profileComplete: false,
+      snapshotSavedAt: null,
     },
     {
       id: uuid(902),
@@ -71,6 +74,7 @@ function seedProjects(): MockProject[] {
       findTeammates: 'read_only',
       teamsPublished: false,
       profileComplete: true,
+      snapshotSavedAt: '2026-11-18T10:00:00Z',
     },
   ];
 }
@@ -81,12 +85,28 @@ export interface MockDb {
   teamRoles: Schemas['TeamRole'][];
   notifications: Schemas['Notification'][];
   projects: MockProject[];
+  /** The signed-in student's live profile (GET/PUT /profile). */
+  profile: Schemas['Profile'];
   /** Instructor view of each project (GET /projects/{id}), by id. */
   projectDetails: Record<string, Schemas['ProjectInstructorView']>;
   /** Class list of each project, by id. */
   classLists: Record<string, Schemas['ClassListEntry'][]>;
   /** Idempotency-Key of POST /projects -> id of the project it created (REL-2). */
   createdByKey: Record<string, string>;
+}
+
+/** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
+export function emptyProfile(): Schemas['Profile'] {
+  return {
+    skills: [],
+    roles: [],
+    hasExperience: null,
+    workingPreferences: null,
+    slots: [],
+    isComplete: false,
+    versionNo: null,
+    savedAt: null,
+  };
 }
 
 /** The instructor view of a seeded project: the list fields plus empty requirements. */
@@ -160,6 +180,7 @@ export function createMockDb(role: MockRole): MockDb {
     projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
     classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
     createdByKey: {},
+    profile: emptyProfile(),
   };
 }
 

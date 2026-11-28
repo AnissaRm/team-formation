@@ -1,4 +1,13 @@
 import type { RouteObject } from 'react-router';
+import {
+  AuthLayout,
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+  VerifyPage,
+} from '../features/auth';
+import { HomePage } from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -30,16 +39,20 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       {
-        // Public: no login needed
-        element: <PublicLayout />,
+        // Sign-in pages (Lina): full-width split screen, so they have their own layout.
+        element: <AuthLayout />,
         children: [
-          { path: 'register', element: placeholder('register', 'Lina', 'REQ-1, 2, 4') },
-          { path: 'verify', element: placeholder('verify', 'Lina', 'REQ-3') },
-          { path: 'login', element: placeholder('login', 'Lina', 'REQ-1, 6') },
-          { path: 'forgot-password', element: placeholder('forgotPassword', 'Lina', 'REQ-5') },
-          { path: 'reset-password', element: placeholder('resetPassword', 'Lina', 'REQ-5') },
-          { path: '*', element: <NotFoundPage /> },
+          { path: 'register', element: <RegisterPage /> },
+          { path: 'verify', element: <VerifyPage /> },
+          { path: 'login', element: <LoginPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          { path: 'reset-password', element: <ResetPasswordPage /> },
         ],
+      },
+      {
+        // Public: no login needed (only the 404 for now)
+        element: <PublicLayout />,
+        children: [{ path: '*', element: <NotFoundPage /> }],
       },
       {
         // Signed in
@@ -53,7 +66,7 @@ export const routes: RouteObject[] = [
                 path: 'student',
                 element: <RequireRole role="student" />,
                 children: [
-                  { index: true, element: placeholder('studentHome', 'Lina', 'REQ-6, 13') },
+                  { index: true, element: <HomePage /> },
                   { path: 'profile', element: placeholder('studentProfile', 'Lina', 'REQ-8 – 13') },
                   {
                     path: 'projects/:id/teammates',

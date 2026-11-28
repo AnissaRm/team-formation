@@ -1,0 +1,53 @@
+{
+  "team": {
+    "title": "Takım {{number}}",
+    "you": "Siz",
+    "incomplete": "Eksik",
+    "noProfile": "Kilitlenmeden önce kayıtlı profil yok",
+    "sharedHours": "Hepinizin boş olduğu saatler",
+    "hoursWeek": "Haftada {{count}} sa",
+    "hoursShort": "{{count}} sa",
+    "noSharedHours": "Henüz ortak boş saat yok.",
+    "members": "Üyeler",
+    "experienced": "deneyimli"
+  },
+  "criterion": {
+    "covered": "Karşılandı",
+    "weak": "Zayıf",
+    "missing": "Eksik",
+    "met": "Karşılandı",
+    "notMet": "Karşılanmadı",
+    "hoursOf": "{{need}} saatin {{have}} saati"
+  },
+  "gallery": {
+    "title": "Bileşen galerisi",
+    "intro": "Örnek verilerle tüm ortak bileşenler. Yalnızca geliştirme için.",
+    "teamStudent": "TeamCard · öğrenci görünümü",
+    "teamInstructor": "TeamCard · öğretim elemanı görünümü",
+    "criteria": "CriterionRow · tüm durumlar",
+    "subtitle": "4 üye · e-postaları yalnızca takımınız görür",
+    "subtitleInstructor": "4 üye",
+    "copyEmails": "Tüm e-postaları kopyala",
+    "roleDesigner": "UI Tasarımcı",
+    "roleBackEnd": "Back-End Geliştirici",
+    "roleTester": "Test Uzmanı",
+    "roleLeader": "Takım Lideri",
+    "note": "Malek ve Samar bir istekle eşleşti, bu yüzden birlikte kalıyorlar.",
+    "skillsLabel": "Gerekli beceriler",
+    "experienceLabel": "Deneyim",
+    "rolesLabel": "Tercih edilen roller",
+    "hoursLabel": "Ortak saatler",
+    "rolesCoveredLabel": "Gerekli roller",
+    "reasonWeak": "Python için Orta seviyede 2 kişi gerekiyor. Samar'da Başlangıç seviyesinde.",
+    "reasonCovered": "Gerekli tüm beceriler istenen seviyede karşılanıyor.",
+    "reasonMissing": "Takımda kimsede Docker yok.",
+    "reasonMet": "Malek daha önce bir proje ekibinde çalıştı.",
+    "reasonNotMet": "Kimse Test Uzmanı rolünü seçmedi.",
+    "reasonHours": "Ortak saatler: Pazartesi 09:00 ve Çarşamba 13:00.",
+    "levelAdvanced": "İleri",
+    "levelIntermediate": "Orta",
+    "levelBeginner": "Başlangıç",
+    "gridReadOnly": "AvailabilityGrid · salt okunur (ortak saatler)",
+    "gridLabel": "Ortak saatler"
+  }
+}

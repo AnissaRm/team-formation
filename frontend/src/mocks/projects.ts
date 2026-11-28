@@ -186,6 +186,7 @@ export const projectHandlers: HttpHandler[] = [
       findTeammates: requestsEnabled ? 'open' : 'off',
       teamsPublished: false,
       profileComplete: false,
+      snapshotSavedAt: null, // a new project is open: no snapshot yet
     };
     db.projectDetails[id] = detail;
     db.classLists[id] = [];
