@@ -209,3 +209,72 @@ body {
   --ek-logo-accent: #7f98cf;
   color: var(--color-header-text);
 }
+
+/* AvailabilityGrid (D3): 7 day columns, 14 one-hour rows. */
+.ek-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-grid {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  touch-action: none; /* dragging selects hours instead of scrolling */
+  user-select: none;
+}
+
+.ek-grid-row {
+  display: contents;
+}
+
+.ek-grid-day,
+.ek-grid-hour {
+  color: var(--color-text-muted);
+  font: var(--type-caption);
+  text-align: center;
+}
+
+.ek-grid-hour {
+  align-self: center;
+  text-align: right;
+  padding-right: var(--space-2);
+}
+
+.ek-grid-cell {
+  display: block;
+  min-height: 24px;
+}
+
+.ek-grid-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-grid-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+  cursor: pointer;
+}
+
+.ek-grid-cell[data-on] .ek-grid-mark {
+  background: var(--color-grid-selected);
+  border-color: var(--color-grid-selected);
+}
+
+.ek-grid-mark:focus-visible {
+  outline: 2px solid var(--color-action-focus);
+  outline-offset: 1px;
+}
+
+.ek-grid[data-readonly] .ek-grid-mark {
+  cursor: default;
+}
+
+.ek-grid-total {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
