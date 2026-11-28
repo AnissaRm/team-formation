@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardSection } from './Card';
+import { initialsOf } from './initials';
 import { slotsToRanges } from './slotRanges';
 import { StatusBadge } from './StatusBadge';
 
@@ -36,15 +37,6 @@ export interface TeamCardProps {
   note?: ReactNode;
 }
 
-/** Turkish-aware: in TR "ilker" starts with "İ", in EN with "I". */
-const initials = (name: string, language: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase(language))
-    .join('');
-
 /**
  * One team (Figma frames 17 and 26). Presentational only: it shows exactly the fields it is
  * given, never fetches and never decides who may see what.
@@ -69,7 +61,7 @@ export function TeamCard({ number, subtitle, action, members, sharedSlots, note 
           {members.map((member) => (
             <li key={member.id} className="ek-team-member">
               <Avatar radius="xl" size="md" aria-hidden="true">
-                {initials(member.name, i18n.language)}
+                {initialsOf(member.name, i18n.language)}
               </Avatar>
               <div className="ek-team-member-text">
                 <p className="ek-team-member-name">

@@ -46,6 +46,8 @@
     "reasonHours": "Common hours: Monday 09:00 and Wednesday 13:00.",
     "levelAdvanced": "Advanced",
     "levelIntermediate": "Intermediate",
-    "levelBeginner": "Beginner"
+    "levelBeginner": "Beginner",
+    "gridReadOnly": "AvailabilityGrid · read-only (shared hours)",
+    "gridLabel": "Shared hours"
   }
 }

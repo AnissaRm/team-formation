@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../i18n';
 import { renderUi } from '../test/renderUi';
-import { CriterionRow, TeamCard, slotsToRanges, type TeamCardMember } from '.';
+import { CriterionRow, TeamCard, initialsOf, slotsToRanges, type TeamCardMember } from '.';
 import { ComponentGallery } from './dev/ComponentGallery';
 
 describe('slotsToRanges (D3: slot = day * 24 + hour, Monday = 0)', () => {
@@ -121,6 +121,15 @@ describe('TeamCard (REQ-27 – 29)', () => {
   });
 });
 
+describe('initialsOf', () => {
+  it('is Turkish-aware and keeps at most two letters', () => {
+    expect(initialsOf('ilker yıldız', 'tr')).toBe('İY');
+    expect(initialsOf('ilker yıldız', 'en')).toBe('IY');
+    expect(initialsOf('  ada  lovelace byron ', 'en')).toBe('AL');
+    expect(initialsOf('', 'en')).toBe('');
+  });
+});
+
 describe('CriterionRow (REQ-55 – 57, REQ-52/56: no score, no percentage)', () => {
   it.each([
     ['covered', 'Covered'],
@@ -155,6 +164,10 @@ describe('/dev/components gallery', () => {
     renderUi(<ComponentGallery />);
     expect(screen.getByRole('heading', { name: 'Component gallery' })).toBeInTheDocument();
     expect(screen.getAllByRole('region', { name: 'Team 3' })).toHaveLength(2);
+    expect(screen.getByRole('grid', { name: 'Shared hours' })).toHaveAttribute(
+      'aria-readonly',
+      'true',
+    );
     for (const label of ['Covered', 'Weak', 'Missing', 'Met', '2 h of 3']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }

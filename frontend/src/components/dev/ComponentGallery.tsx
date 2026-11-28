@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AvailabilityGrid } from '../AvailabilityGrid';
 import { Button } from '../Button';
 import { CriterionRow } from '../CriterionRow';
 import { TeamCard } from '../TeamCard';
@@ -79,6 +80,16 @@ export function ComponentGallery() {
             { id: '4', name: 'Deniz Demo', incomplete: true },
           ]}
           sharedSlots={[9, 61]}
+        />
+      </section>
+
+      <section aria-labelledby="g-grid">
+        <h2 id="g-grid">{g('gridReadOnly')}</h2>
+        <AvailabilityGrid
+          label={g('gridLabel')}
+          value={[9, 10, 11, 61, 62]}
+          readOnly
+          totalLabel={(count) => t('components.team.hoursWeek', { count })}
         />
       </section>
 

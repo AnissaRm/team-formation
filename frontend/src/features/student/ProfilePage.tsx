@@ -15,7 +15,7 @@ import {
   type Schemas,
 } from '../../api';
 import { useMe } from '../../app/session';
-import { AvailabilityGrid, Button, SelectField } from '../../components';
+import { AvailabilityGrid, Button, SelectField, initialsOf } from '../../components';
 import { formatDateTime } from '../../i18n/format';
 import {
   hasSkillWithoutLevel,
@@ -343,14 +343,9 @@ function BackLink() {
 }
 
 function ProfileHeader({ profile }: { profile: Schemas['Profile'] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const me = useMe().data;
-  const initials = (me?.fullName ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
+  const initials = initialsOf(me?.fullName ?? '', i18n.language);
   const savedText = profile.savedAt
     ? t('student.profile.header.lastSaved', { date: formatDateTime(profile.savedAt) })
     : t('student.profile.header.notSaved');

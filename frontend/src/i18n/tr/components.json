@@ -46,6 +46,8 @@
     "reasonHours": "Ortak saatler: Pazartesi 09:00 ve Çarşamba 13:00.",
     "levelAdvanced": "İleri",
     "levelIntermediate": "Orta",
-    "levelBeginner": "Başlangıç"
+    "levelBeginner": "Başlangıç",
+    "gridReadOnly": "AvailabilityGrid · salt okunur (ortak saatler)",
+    "gridLabel": "Ortak saatler"
   }
 }

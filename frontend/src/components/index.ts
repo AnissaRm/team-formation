@@ -9,3 +9,4 @@ export { GRID_DAYS, GRID_HOURS, isGridSlot, normalizeSlots, slotOf } from './ava
 export { CriterionRow, type CriterionRowProps, type CriterionStatus } from './CriterionRow';
 export { TeamCard, type TeamCardMember, type TeamCardProps } from './TeamCard';
 export { dayName, slotsToRanges, type SlotRange } from './slotRanges';
+export { initialsOf } from './initials';
