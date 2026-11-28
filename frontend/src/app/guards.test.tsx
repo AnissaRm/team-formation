@@ -67,7 +67,7 @@ describe('role routing', () => {
   it('renders every route of the route table for the right role', async () => {
     const student = [
       ['/student', 'Your projects'],
-      ['/student/profile', 'My profile'],
+      ['/student/profile', 'Demo Student'],
       ['/student/projects/p1/teammates', 'Find teammates'],
       ['/student/projects/p1/team', 'My team'],
     ];
