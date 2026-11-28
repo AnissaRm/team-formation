@@ -2,6 +2,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
+import { projectHandlers } from './projects';
 
 type Schemas = components['schemas'];
 
@@ -334,4 +335,7 @@ export const handlers: HttpHandler[] = [
     target.readAt ??= new Date().toISOString();
     return empty(204);
   }),
+
+  // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
+  ...projectHandlers,
 ];

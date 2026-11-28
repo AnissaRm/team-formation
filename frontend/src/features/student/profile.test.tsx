@@ -216,7 +216,7 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
   it('2c: the banner lists each project with its lock date and the version it uses (REQ-13)', async () => {
     await openProfile();
     expect(
-      await screen.findByText('Software Engineering Term Project: locks 20 Nov 2026, 23:59'),
+      await screen.findByText('Software Engineering Term Project: locks 11 Dec 2026, 23:59'),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

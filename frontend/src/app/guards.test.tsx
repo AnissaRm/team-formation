@@ -50,9 +50,7 @@ describe('role routing', () => {
 
   it('sends an instructor from / to the dashboard', async () => {
     const { router } = renderApp('/', { role: 'instructor' });
-    expect(
-      await screen.findByRole('heading', { name: 'Instructor dashboard' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/instructor');
   });
 
@@ -79,8 +77,8 @@ describe('role routing', () => {
       unmount();
     }
     const instructor = [
-      ['/instructor', 'Instructor dashboard'],
-      ['/instructor/projects/new', 'Create or edit project'],
+      ['/instructor', 'Projects'],
+      ['/instructor/projects/new', 'Create project'],
       ['/instructor/projects/p1/edit', 'Create or edit project'],
       ['/instructor/projects/p1', 'Project'],
       ['/instructor/projects/p1/teams', 'Draft teams'],

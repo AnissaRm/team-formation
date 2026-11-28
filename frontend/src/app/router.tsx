@@ -17,6 +17,7 @@ import { PublicLayout } from './PublicLayout';
 import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
 import { RoleRedirect } from './RoleRedirect';
+import { CreateProjectPage, DashboardPage } from '../features/instructor';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -81,14 +82,8 @@ export const routes: RouteObject[] = [
                 path: 'instructor',
                 element: <RequireRole role="instructor" />,
                 children: [
-                  {
-                    index: true,
-                    element: placeholder('instructorDashboard', 'Safa', 'REQ-30 – 37'),
-                  },
-                  {
-                    path: 'projects/new',
-                    element: placeholder('projectForm', 'Safa', 'REQ-30 – 37'),
-                  },
+                  { index: true, element: <DashboardPage /> },
+                  { path: 'projects/new', element: <CreateProjectPage /> },
                   {
                     path: 'projects/:id/edit',
                     element: placeholder('projectForm', 'Safa', 'REQ-36, 38 – 40'),
