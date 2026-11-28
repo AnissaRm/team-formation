@@ -6,13 +6,18 @@ import { createQueryClient } from '../../app/queryClient';
 import { RequireAuth } from '../../app/RequireAuth';
 import { resetMockDb, type MockRole } from '../../mocks/db';
 import { HomePage } from './HomePage';
+import { ProfilePage } from './ProfilePage';
 
 /**
  * Tests only: the student pages behind the real RequireAuth, against the mock server.
  * (Until Safa's router uses these pages, renderApp still shows the placeholders.)
  */
-export function renderStudent(path: string, { role = 'student' }: { role?: MockRole } = {}) {
+export function renderStudent(
+  path: string,
+  { role = 'student', setup }: { role?: MockRole; setup?: () => void } = {},
+) {
   resetMockDb(role);
+  setup?.(); // e.g. put a saved profile in the fresh mock data
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false }, mutations: { retry: false } });
   const router = createMemoryRouter(
@@ -22,7 +27,7 @@ export function renderStudent(path: string, { role = 'student' }: { role?: MockR
         element: <RequireAuth />,
         children: [
           { path: 'student', element: <HomePage /> },
-          { path: 'student/profile', element: <p>my profile</p> },
+          { path: 'student/profile', element: <ProfilePage /> },
           { path: 'student/projects/:id/teammates', element: <p>find teammates</p> },
           { path: 'student/projects/:id/team', element: <p>my team</p> },
         ],

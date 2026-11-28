@@ -27,5 +27,76 @@
       "requestsClosed": "Requests closed",
       "published": "Published"
     }
+  },
+  "profile": {
+    "back": "Back to home",
+    "loading": "Loading your profile…",
+    "loadFailed": "We couldn't load your profile.",
+    "retry": "Try again",
+    "saved": "Profile saved",
+    "saveFailed": "We couldn't save your profile. Your changes are still here. Try again.",
+    "checkSections": "Some sections need your attention. Nothing was saved.",
+    "header": {
+      "student": "Student",
+      "lastSaved": "last saved {{date}}",
+      "notSaved": "not saved yet"
+    },
+    "info": {
+      "onePerProject": "This is your one profile for all projects. Each project uses it as saved at the project's lock date.",
+      "whoSees": "Classmates see your skills with levels, your roles and your free hours. Only instructors see your answer about experience.",
+      "locks": "{{project}}: locks {{date}}",
+      "lockedWith": "{{project}}: locked {{date}}, uses the version saved {{saved}}",
+      "lockedWithout": "{{project}}: locked {{date}}, no saved version",
+      "datesFailed": "We couldn't load your projects' lock dates."
+    },
+    "skills": {
+      "title": "Skills",
+      "select": "Select skill",
+      "selectShort": "Select",
+      "levelOf": "Level for {{skill}}",
+      "remove": "Remove",
+      "removeOf": "Remove {{skill}}"
+    },
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "roles": {
+      "title": "Roles you'd like"
+    },
+    "experience": {
+      "title": "Have you worked on a project team before?",
+      "hint": "Only instructors see this",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "slots": {
+      "title": "When you're free",
+      "total": "{{count}} h"
+    },
+    "preferences": {
+      "title": "Working preferences",
+      "placeholder": "For example: I prefer meeting on campus after 16:00"
+    },
+    "errors": {
+      "skills": "Add at least one skill with a level.",
+      "roles": "Choose at least one role.",
+      "experience": "Answer this question.",
+      "slots": "Mark at least one free hour."
+    },
+    "bar": {
+      "unsaved": "You have unsaved changes",
+      "unsavedShort": "Unsaved changes",
+      "discard": "Discard",
+      "save": "Save profile",
+      "saveShort": "Save"
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "Your changes to your profile will be lost.",
+      "stay": "Stay",
+      "leave": "Leave"
+    }
   }
 }

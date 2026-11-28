@@ -1,0 +1,159 @@
+/* My Profile. Tokens only (components/tokens.css), no raw colours. */
+.ek-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 880px;
+  padding-bottom: calc(var(--space-12) + var(--space-8)); /* room for the sticky bar */
+}
+
+.ek-profile p {
+  margin: 0;
+}
+
+.ek-profile h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-profile-muted {
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-profile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ek-profile-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid;
+  font: var(--type-small);
+}
+
+.ek-profile-notice[data-tone='info'] {
+  background: var(--color-status-info-bg);
+  border-color: var(--color-status-info-edge);
+  color: var(--color-text-primary);
+}
+
+.ek-profile-notice[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+.ek-profile-snapshots {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.ek-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.ek-profile-section[data-invalid] {
+  border-color: var(--color-status-negative-edge);
+}
+
+.ek-profile-section h2 {
+  margin: 0;
+  font: var(--type-heading);
+  color: var(--color-text-primary);
+}
+
+.ek-profile-error {
+  color: var(--color-status-negative-text);
+  font: var(--type-small);
+}
+
+.ek-profile-skills {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-profile-skill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.ek-profile-skill-name {
+  min-width: 120px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ek-profile-levels,
+.ek-profile-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.ek-profile-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  z-index: 2;
+}
+
+.ek-profile-bar-text {
+  color: var(--color-text-primary);
+  font: var(--type-small);
+}
+
+.ek-profile-bar-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.ek-profile-modal-text {
+  margin: 0 0 var(--space-4);
+}
+
+@media (max-width: 600px) {
+  .ek-profile h1 {
+    font: var(--type-heading);
+  }
+
+  .ek-profile-section {
+    padding: var(--space-4);
+  }
+
+  .ek-profile-skill-name {
+    min-width: 0;
+    width: 100%;
+  }
+}
