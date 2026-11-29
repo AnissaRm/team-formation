@@ -1,0 +1,60 @@
+{
+  "app": { "title": "Takım Oluşturma" },
+  "nav": {
+    "home": "Projelerim",
+    "profile": "Profilim",
+    "dashboard": "Panel",
+    "newProject": "Yeni proje",
+    "openMenu": "Menüyü aç",
+    "closeMenu": "Menüyü kapat",
+    "main": "Ana gezinme",
+    "skipToContent": "İçeriğe geç"
+  },
+  "header": {
+    "language": "Dil",
+    "userMenu": "Hesap menüsü",
+    "signedInAs": "{{name}} olarak giriş yapıldı",
+    "logout": "Çıkış yap"
+  },
+  "status": {
+    "loading": "Yükleniyor…",
+    "retry": "Tekrar dene",
+    "backHome": "Ana sayfaya dön",
+    "empty": "Henüz gösterilecek bir şey yok."
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "body": "Bu sayfa mevcut değil veya erişim izniniz yok."
+  },
+  "forbidden": {
+    "title": "Erişim yok",
+    "body": "Hesabınızın bu sayfayı açmaya yetkisi yok."
+  },
+  "routeError": {
+    "title": "Bir şeyler ters gitti",
+    "body": "Bu sayfa görüntülenemedi. Başlangıç sayfasına dönüp tekrar deneyin."
+  },
+  "placeholder": {
+    "title": "Bu ekran henüz hazır değil",
+    "body": "Sorumlu: {{owner}}. Gereksinimler: {{reqs}}."
+  },
+  "screens": {
+    "register": "Kayıt ol",
+    "verify": "E-postayı doğrula",
+    "login": "Giriş yap",
+    "forgotPassword": "Şifremi unuttum",
+    "resetPassword": "Şifreyi sıfırla",
+    "studentHome": "Öğrenci ana sayfası",
+    "studentProfile": "Profilim",
+    "findTeammates": "Takım arkadaşı bul",
+    "myTeam": "Takımım",
+    "instructorDashboard": "Öğretim elemanı paneli",
+    "projectForm": "Proje oluştur veya düzenle",
+    "projectPage": "Proje",
+    "teams": "Taslak takımlar",
+    "compare": "Alternatifleri karşılaştır",
+    "explanation": "Takım açıklaması",
+    "modifyTeams": "Takımları düzenle",
+    "componentGallery": "Bileşen galerisi"
+  }
+}

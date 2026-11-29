@@ -1,0 +1,60 @@
+{
+  "app": { "title": "Team Formation" },
+  "nav": {
+    "home": "My projects",
+    "profile": "My profile",
+    "dashboard": "Dashboard",
+    "newProject": "New project",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "main": "Main navigation",
+    "skipToContent": "Skip to content"
+  },
+  "header": {
+    "language": "Language",
+    "userMenu": "Account menu",
+    "signedInAs": "Signed in as {{name}}",
+    "logout": "Log out"
+  },
+  "status": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "empty": "Nothing to show yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist, or you do not have access to it."
+  },
+  "forbidden": {
+    "title": "No access",
+    "body": "Your account is not allowed to open this page."
+  },
+  "routeError": {
+    "title": "Something went wrong",
+    "body": "This page could not be displayed. Go back to the start page and try again."
+  },
+  "placeholder": {
+    "title": "This screen is not built yet",
+    "body": "Owner: {{owner}}. Requirements: {{reqs}}."
+  },
+  "screens": {
+    "register": "Register",
+    "verify": "Verify email",
+    "login": "Log in",
+    "forgotPassword": "Forgot password",
+    "resetPassword": "Reset password",
+    "studentHome": "Student home",
+    "studentProfile": "My profile",
+    "findTeammates": "Find teammates",
+    "myTeam": "My team",
+    "instructorDashboard": "Instructor dashboard",
+    "projectForm": "Create or edit project",
+    "projectPage": "Project",
+    "teams": "Draft teams",
+    "compare": "Compare alternatives",
+    "explanation": "Team explanation",
+    "modifyTeams": "Modify teams",
+    "componentGallery": "Component gallery"
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "state": {
+    "open": "Profiller toplanıyor",
+    "locked": "Profiller kilitli",
+    "generating": "Oluşturuluyor",
+    "drafted": "Taslak hazır",
+    "published": "Yayınlandı"
+  },
+  "level": {
+    "beginner": "Başlangıç",
+    "intermediate": "Orta",
+    "advanced": "İleri"
+  },
+  "dashboard": {
+    "title": "Projeler",
+    "active_one": "{{count}} etkin",
+    "active_other": "{{count}} etkin",
+    "create": "Yeni proje",
+    "empty": {
+      "title": "Henüz projeniz yok",
+      "body": "Bir proje kurmak ve sınıf listenizi eklemek için \"Yeni proje\"yi seçin."
+    },
+    "studentCount_one": "{{count}} öğrenci",
+    "studentCount_other": "{{count}} öğrenci",
+    "next": "Sıradaki adım",
+    "actions": {
+      "addClassList": {
+        "label": "Öğrenci ekle",
+        "hint": "Sınıf listesi boş. Öğrencilerin projeyi görebilmesi için öğrenci ekleyin."
+      },
+      "waitForLock": {
+        "label": "Projeyi aç",
+        "hint": "Öğrenciler profillerini tamamlıyor. Takımlar kilit tarihinden sonra oluşturulabilir."
+      },
+      "generate": {
+        "label": "Takımları oluştur",
+        "hint": "Profiller kilitlendi. Artık takımları oluşturabilirsiniz."
+      },
+      "generating": {
+        "label": "İlerlemeyi gör",
+        "hint": "Takımlar oluşturuluyor."
+      },
+      "review": {
+        "label": "Taslak takımları incele",
+        "hint": "Taslak hazır. İnceleyin, düzenleyin ve yayınlayın. Öğrenciler henüz göremez."
+      },
+      "published": {
+        "label": "Takımları gör",
+        "hint": "Takımlar yayınlandı ve öğrenciler tarafından görülebilir."
+      }
+    },
+    "locks": "Kilitlenme: {{date}} · {{relative}}",
+    "locked": "Kilitlendi: {{date}} · {{relative}}"
+  },
+  "form": {
+    "title": "Proje oluştur",
+    "intro": "Yalnızca * ile işaretli alanlar zorunludur. Gereksinim bölümleri boş kalabilir.",
+    "copy": {
+      "label": "Önceki bir projeden ayarları kopyala",
+      "hint": "O projenin tüm ayarlarını doldurur. Sınıf listesi kopyalanmaz.",
+      "placeholder": "Bir proje seçin",
+      "submit": "Ayarları kopyala",
+      "done": "Ayarlar \"{{title}}\" projesinden kopyalandı. Kontrol edin, ardından sınıf listesini ekleyin."
+    },
+    "details": {
+      "title": "1. Proje bilgileri",
+      "projectTitle": "Proje adı",
+      "courseName": "Ders adı",
+      "description": "Açıklama"
+    },
+    "classList": {
+      "title": "2. Sınıf listesi",
+      "intro": "Öğrencileri adres yapıştırarak, CSV dosyası yükleyerek veya tek tek ekleyin. Yalnızca @std.medipol.edu.tr adresleri eklenir. Hesabı olmayan öğrenciler kayıt olduktan sonra projeyi görür.",
+      "paste": "E-posta adreslerini yapıştırın",
+      "pasteHint": "Adresleri yeni satır, virgül, noktalı virgül veya boşlukla ayırın.",
+      "single": "Tek öğrenci ekle",
+      "addSingle": "Ekle",
+      "singleList": "Tek tek eklenen öğrenciler",
+      "removeSingle": "{{email}} adresini kaldır",
+      "csv": "CSV dosyası yükleyin",
+      "csvHint": "Her satırda bir adres; ilk sütunda veya email adlı bir sütunda.",
+      "csvPlaceholder": ".csv dosyası seçin",
+      "csvAgain": "Düzeltilmiş CSV dosyasını yükleyin",
+      "previewValid_one": "{{count}} öğrenci adresi eklenmeye hazır.",
+      "previewValid_other": "{{count}} öğrenci adresi eklenmeye hazır.",
+      "previewDuplicates_one": "Tekrarlanan {{count}} adres bir kez eklenecek.",
+      "previewDuplicates_other": "Tekrarlanan {{count}} adres bir kez eklenecek.",
+      "previewInvalid_one": "Öğrenci adresi değil, eklenmeyecek: {{emails}}",
+      "previewInvalid_other": "{{count}} adres öğrenci adresi değil ve eklenmeyecek: {{emails}}"
+    },
+    "teamSize": {
+      "title": "3. Takım büyüklüğü",
+      "minTeamSize": "En küçük takım büyüklüğü",
+      "maxTeamSize": "En büyük takım büyüklüğü"
+    },
+    "requirements": {
+      "title": "4. Takım gereksinimleri",
+      "intro": "Her takımda olması gerekenler. Bu proje için önemli olmayan bölümü boş bırakın.",
+      "experience": "Önceden proje deneyimi olan en az bir üye",
+      "experienceHint": "Her takımda daha önce bir projede çalışmış biri olmalı.",
+      "sharedHours": "Haftalık en az ortak toplantı saati",
+      "sharedHoursHint": "Tüm üyelerin müsait olduğu bir saatlik dilimler. 0, alt sınır yok demektir."
+    },
+    "skills": {
+      "title": "Gerekli beceriler",
+      "none": "Henüz gerekli beceri yok.",
+      "add": "Gerekli beceri ekle",
+      "skill": "Beceri {{n}}",
+      "minLevel": "En düşük seviye",
+      "members": "Takım başına üye",
+      "remove": "{{n}}. beceriyi kaldır",
+      "notFound": "Listede yok. Aşağıdan ekleyin.",
+      "newLabel": "Beceri listede yok mu?",
+      "newHint": "Öğrencilerin profillerinde de kullandığı ortak listeye ekler.",
+      "newSubmit": "Listeye ekle",
+      "created": "\"{{name}}\" beceri listesine eklendi.",
+      "existing": "\"{{name}}\" zaten listede. Mevcut kayıt kullanılıyor."
+    },
+    "roles": {
+      "title": "Tercih edilen roller",
+      "none": "Henüz tercih edilen rol yok.",
+      "add": "Tercih edilen rol ekle",
+      "role": "Rol {{n}}",
+      "members": "Takım başına üye",
+      "remove": "{{n}}. rolü kaldır",
+      "notFound": "Listede yok. Aşağıdan ekleyin.",
+      "newLabel": "Rol listede yok mu?",
+      "newHint": "Öğrencilerin profillerinde de kullandığı ortak listeye ekler.",
+      "newSubmit": "Listeye ekle",
+      "created": "\"{{name}}\" rol listesine eklendi.",
+      "existing": "\"{{name}}\" zaten listede. Mevcut kayıt kullanılıyor."
+    },
+    "requests": {
+      "title": "5. Takım arkadaşı istekleri",
+      "enabled": "Öğrenciler takım arkadaşı isteği gönderebilir",
+      "enabledHint": "Kabul edilen istekler, takımlar oluşturulurken tercih olarak kullanılır.",
+      "maxLinks": "Öğrenci başına en fazla istek",
+      "maxLinksHint": "Bir öğrencinin kaç takım arkadaşıyla eşleşebileceği."
+    },
+    "lock": {
+      "title": "6. Profil kilit tarihi",
+      "lockAt": "Profil kilit tarihi ve saati",
+      "hint": "İstanbul saati. Bu tarihten sonra profil değişiklikleri bu projeyi etkilemez ve takımlar oluşturulabilir."
+    },
+    "remove": "Kaldır",
+    "cancel": "İptal",
+    "submit": "Proje oluştur",
+    "errors": {
+      "notSaved": "Proje oluşturulamadı",
+      "checkFields": "Bazı ayarlar geçerli değil. İşaretli alanları kontrol edip tekrar deneyin.",
+      "minAboveMax": "En küçük takım büyüklüğü en büyükten fazla olamaz.",
+      "membersAboveMax": "Üye sayısı en büyük takım büyüklüğünden ({{max}}) fazla.",
+      "lockInPast": "Kilit tarihi gelecekte olmalı.",
+      "wholeNumber": "0 veya daha büyük bir tam sayı girin.",
+      "atLeastOne": "1 veya daha büyük bir tam sayı girin.",
+      "duplicateSkill": "Bu beceri yukarıda zaten var.",
+      "duplicateRole": "Bu rol yukarıda zaten var."
+    }
+  },
+  "created": {
+    "title": "Proje oluşturuldu",
+    "body": "\"{{title}}\" kaydedildi. Sınıf listesindeki öğrenciler giriş yaptıktan sonra projeyi görür ve bilgilendirildi.",
+    "teamSize": "Takım büyüklüğü: {{min}} – {{max}}",
+    "lockAt": "Profil kilit tarihi: {{date}}",
+    "students_one": "Sınıf listesi: {{count}} öğrenci",
+    "students_other": "Sınıf listesi: {{count}} öğrenci",
+    "step": {
+      "emails": "Yapıştırılan ve tek tek eklenen adresler",
+      "csv": "CSV dosyası"
+    },
+    "added_one": "{{count}} öğrenci eklendi.",
+    "added_other": "{{count}} öğrenci eklendi.",
+    "duplicates_one": "{{count}} adres tekrarlıydı ve yalnızca bir kez eklendi.",
+    "duplicates_other": "{{count}} adres tekrarlıydı ve yalnızca bir kez eklendi.",
+    "invalid_one": "{{count}} adres öğrenci adresi olmadığı için eklenmedi:",
+    "invalid_other": "{{count}} adres öğrenci adresi olmadığı için eklenmedi:",
+    "invalidList": "Eklenmeyen adresler",
+    "stepFailed": "Bu öğrenciler eklenmedi. {{reason}}",
+    "upload": "Yükle",
+    "toDashboard": "Panele dön",
+    "another": "Başka bir proje oluştur"
+  }
+}
