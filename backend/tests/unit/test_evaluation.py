@@ -1,12 +1,21 @@
 """REQ-46 boundaries and D5 incomplete-profile behavior. Owner: Liwa."""
 
+import json
 from copy import deepcopy
 from dataclasses import replace
 from unittest import TestCase
 from uuid import UUID
 
-from app.domain.types import ProjectSettings, RoleReq, SkillReq, StudentInput
-from app.modules.evaluation.service import evaluate_team
+from app.domain.types import (
+    ConfigurationSummary,
+    MetCount,
+    ProjectSettings,
+    RoleReq,
+    SkillCounts,
+    SkillReq,
+    StudentInput,
+)
+from app.modules.evaluation.service import evaluate_team, explanation_items, summarize
 
 SKILL = UUID(int=100)
 ROLE = UUID(int=200)
@@ -15,6 +24,74 @@ OTHER_ROLE = UUID(int=201)
 
 def student(index=1, **kwargs):
     return StudentInput(entry_id=UUID(int=index), complete=True, **kwargs)
+
+
+class EvaluationOutputTests(TestCase):
+    def setUp(self):
+        self.other_skill = UUID(int=101)
+        self.settings = ProjectSettings(
+            1, 5, skill_reqs=(SkillReq(SKILL, 2, 1), SkillReq(self.other_skill, 3, 1)),
+            role_reqs=(RoleReq(ROLE, 1), RoleReq(OTHER_ROLE, 1)),
+            experience_required=True, min_shared_hours=2,
+        )
+        self.first = [
+            student(1, skills={SKILL: 2, self.other_skill: 1}, roles=frozenset({ROLE}),
+                    slots=frozenset({8, 9}), has_experience=True),
+            StudentInput(UUID(int=2), complete=False),
+        ]
+        self.second = [
+            student(3, roles=frozenset({ROLE, OTHER_ROLE})),
+            StudentInput(UUID(int=4), complete=False),
+        ]
+
+    def test_summary_counts_team_skill_pairs_and_whole_team_criteria(self):
+        self.assertEqual(summarize([self.first, self.second], self.settings), ConfigurationSummary(
+            required_skills=SkillCounts(covered=1, weak=1, missing=2),
+            experience=MetCount(1, 2), preferred_roles=MetCount(1, 2),
+            shared_hours=MetCount(1, 2), profile_incomplete_count=2,
+        ))
+
+    def test_empty_configuration_and_unconfigured_criteria(self):
+        self.assertEqual(summarize([], self.settings), ConfigurationSummary(
+            SkillCounts(0, 0, 0), MetCount(0, 0), MetCount(0, 0), MetCount(0, 0), 0,
+        ))
+        settings = ProjectSettings(1, 5)
+        members = [student(has_experience=True)]
+        self.assertEqual(summarize([members], settings), ConfigurationSummary(
+            SkillCounts(0, 0, 0), None, None, MetCount(1, 1), 0,
+        ))
+        self.assertEqual(explanation_items(evaluate_team(members, settings)), [
+            {"key": "explanation.sharedHours.met", "params": {"hours": 0, "minimum": 0}},
+        ])
+
+    def test_explanation_items_give_localizable_evidence_and_name_each_unmet_role(self):
+        items = explanation_items(evaluate_team(self.first, self.settings))
+        self.assertEqual(json.loads(json.dumps(items)), [
+            {"key": "explanation.skill.covered", "params": {
+                "skillId": str(SKILL), "minLevel": "intermediate", "membersNeeded": 1,
+                "membersQualified": 1, "membersWithSkill": 1}},
+            {"key": "explanation.skill.weak", "params": {
+                "skillId": str(self.other_skill), "minLevel": "advanced", "membersNeeded": 1,
+                "membersQualified": 0, "membersWithSkill": 1}},
+            {"key": "explanation.experience.met", "params": {"experiencedCount": 1}},
+            {"key": "explanation.role.met", "params": {
+                "roleId": str(ROLE), "membersNeeded": 1, "membersWithRole": 1}},
+            {"key": "explanation.role.not_met", "params": {
+                "roleId": str(OTHER_ROLE), "membersNeeded": 1, "membersWithRole": 0}},
+            {"key": "explanation.sharedHours.met", "params": {"hours": 2, "minimum": 2}},
+            {"key": "explanation.profile.incomplete", "params": {"count": 1}},
+        ])
+        items = explanation_items(evaluate_team(self.second, self.settings))
+        self.assertEqual([item for item in items if item["key"] == "explanation.skill.missing"], [
+            {"key": "explanation.skill.missing", "params": {
+                "skillId": str(skill_id), "minLevel": level, "membersNeeded": 1,
+                "membersQualified": 0, "membersWithSkill": 0}}
+            for skill_id, level in [(SKILL, "intermediate"), (self.other_skill, "advanced")]
+        ])
+        self.assertIn({"key": "explanation.experience.not_met",
+                       "params": {"experiencedCount": 0}}, items)
+        self.assertIn({"key": "explanation.sharedHours.not_met",
+                       "params": {"hours": 0, "minimum": 2}}, items)
 
 
 class EvaluateTeamTests(TestCase):
