@@ -22,7 +22,10 @@ const launchOptions = process.env.E2E_CHROME ? { executablePath: process.env.E2E
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: true,
+  // On the stack, every run shares the seeded accounts (E2E-2 edits demo.student1's profile),
+  // so the scenarios run one at a time there. The mock gives each page its own data.
+  fullyParallel: target === 'mock',
+  workers: target === 'stack' ? 1 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
