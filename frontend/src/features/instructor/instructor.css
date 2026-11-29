@@ -1,0 +1,135 @@
+/* Instructor screens (Safa). Colours and spacing come from Lina's tokens (src/components/tokens.css). */
+
+.ek-plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ek-plain-list > li > .ek-card {
+  height: 100%;
+}
+
+.ek-form-section {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.ek-requirement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ek-requirement-row[data-kind='role'] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+
+.ek-requirement-row .ek-row-remove {
+  margin-top: 1.6rem;
+}
+
+/* 360 px (USE-2): one field per line. */
+@media (max-width: 36em) {
+  .ek-requirement-row,
+  .ek-requirement-row[data-kind='role'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ek-requirement-row .ek-row-remove {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+
+/* Lines the button up with the input when a hint sits under the input. */
+.ek-inline-submit {
+  margin-top: 1.55rem;
+}
+
+@media (max-width: 36em) {
+  .ek-inline-submit {
+    margin-top: 0;
+  }
+}
+
+/* Banners in the token style (as .ek-home-notice and .ek-auth-message). */
+.ek-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid;
+  font: var(--type-small);
+}
+
+.ek-notice p {
+  margin: 0;
+}
+
+.ek-notice-title {
+  font-weight: 600;
+}
+
+.ek-notice[data-tone='positive'] {
+  background: var(--color-status-positive-bg);
+  border-color: var(--color-status-positive-edge);
+  color: var(--color-status-positive-text);
+}
+
+.ek-notice[data-tone='caution'] {
+  background: var(--color-status-caution-bg);
+  border-color: var(--color-status-caution-edge);
+  color: var(--color-status-caution-text);
+}
+
+.ek-notice[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+.ek-notice[data-tone='info'] {
+  background: var(--color-status-info-bg);
+  border-color: var(--color-status-info-edge);
+  color: var(--color-text-primary);
+}
+
+/* Empty dashboard, as the student home's empty state. */
+.ek-empty {
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.ek-empty p {
+  margin: 0 0 var(--space-3);
+}
+
+/* Dashboard header: title with the active count beside it. */
+.ek-dash-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ek-dash-title h1 {
+  margin: 0;
+  font: var(--type-title);
+}
+
+.ek-dash-count {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-dash-lock {
+  margin: 0;
+  font: var(--type-small);
+}

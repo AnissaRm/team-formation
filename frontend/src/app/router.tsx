@@ -1,4 +1,13 @@
 import type { RouteObject } from 'react-router';
+import {
+  AuthLayout,
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+  VerifyPage,
+} from '../features/auth';
+import { HomePage, ProfilePage } from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -8,6 +17,7 @@ import { PublicLayout } from './PublicLayout';
 import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
 import { RoleRedirect } from './RoleRedirect';
+import { CreateProjectPage, DashboardPage } from '../features/instructor';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -29,16 +39,20 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       {
-        // Public: no login needed
-        element: <PublicLayout />,
+        // Sign-in pages (Lina): full-width split screen, so they have their own layout.
+        element: <AuthLayout />,
         children: [
-          { path: 'register', element: placeholder('register', 'Lina', 'REQ-1, 2, 4') },
-          { path: 'verify', element: placeholder('verify', 'Lina', 'REQ-3') },
-          { path: 'login', element: placeholder('login', 'Lina', 'REQ-1, 6') },
-          { path: 'forgot-password', element: placeholder('forgotPassword', 'Lina', 'REQ-5') },
-          { path: 'reset-password', element: placeholder('resetPassword', 'Lina', 'REQ-5') },
-          { path: '*', element: <NotFoundPage /> },
+          { path: 'register', element: <RegisterPage /> },
+          { path: 'verify', element: <VerifyPage /> },
+          { path: 'login', element: <LoginPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          { path: 'reset-password', element: <ResetPasswordPage /> },
         ],
+      },
+      {
+        // Public: no login needed (only the 404 for now)
+        element: <PublicLayout />,
+        children: [{ path: '*', element: <NotFoundPage /> }],
       },
       {
         // Signed in
@@ -52,8 +66,8 @@ export const routes: RouteObject[] = [
                 path: 'student',
                 element: <RequireRole role="student" />,
                 children: [
-                  { index: true, element: placeholder('studentHome', 'Lina', 'REQ-6, 13') },
-                  { path: 'profile', element: placeholder('studentProfile', 'Lina', 'REQ-8 – 13') },
+                  { index: true, element: <HomePage /> },
+                  { path: 'profile', element: <ProfilePage /> },
                   {
                     path: 'projects/:id/teammates',
                     element: placeholder('findTeammates', 'Lina', 'REQ-14 – 26'),
@@ -68,14 +82,8 @@ export const routes: RouteObject[] = [
                 path: 'instructor',
                 element: <RequireRole role="instructor" />,
                 children: [
-                  {
-                    index: true,
-                    element: placeholder('instructorDashboard', 'Safa', 'REQ-30 – 37'),
-                  },
-                  {
-                    path: 'projects/new',
-                    element: placeholder('projectForm', 'Safa', 'REQ-30 – 37'),
-                  },
+                  { index: true, element: <DashboardPage /> },
+                  { path: 'projects/new', element: <CreateProjectPage /> },
                   {
                     path: 'projects/:id/edit',
                     element: placeholder('projectForm', 'Safa', 'REQ-36, 38 – 40'),

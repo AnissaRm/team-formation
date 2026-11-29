@@ -1,0 +1,142 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { setLanguage } from '../../i18n';
+import { server } from '../../mocks/server';
+import { renderAuth } from './renderAuth';
+
+const FORGOT = '*/api/v1/auth/forgot-password';
+const RESET = '*/api/v1/auth/reset-password';
+
+async function requestLink(email: string) {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('University email'), email);
+  await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+}
+
+async function saveNewPassword(password: string) {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('New password'), password);
+  await user.click(screen.getByRole('button', { name: 'Save and log in' }));
+}
+
+describe('Forgot password (REQ-5)', () => {
+  it('shows Back to log in, the 1-hour text and the email field', () => {
+    renderAuth('/forgot-password');
+    expect(screen.getByRole('link', { name: 'Back to log in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeInTheDocument();
+    expect(
+      screen.getByText("We'll send a link to choose a new password. It works for 1 hour."),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a known address', 'student@std.medipol.edu.tr'],
+    ['an unknown address', 'nobody@std.medipol.edu.tr'],
+  ])('10c: after sending, %s gets the same confirmation', async (_label, email) => {
+    renderAuth('/forgot-password');
+    await requestLink(email);
+    expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `If an account uses ${email}, we sent a link to choose a new password. It works for 1 hour.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('429: RATE_LIMITED tells how long to wait', async () => {
+    server.use(
+      http.post(FORGOT, () =>
+        HttpResponse.json(
+          { error: { code: 'RATE_LIMITED', details: { retryAfterSeconds: 45 } } },
+          { status: 429 },
+        ),
+      ),
+    );
+    renderAuth('/forgot-password');
+    await requestLink('ada@std.medipol.edu.tr');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many attempts. Try again in 45 seconds.',
+    );
+  });
+
+  it('no response: says the link could not be sent', async () => {
+    server.use(http.post(FORGOT, () => HttpResponse.error()));
+    renderAuth('/forgot-password');
+    await requestLink('ada@std.medipol.edu.tr');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't send the link. Try again.",
+    );
+  });
+
+  it('REL-2: the button is disabled while the request runs', async () => {
+    server.use(
+      http.post(FORGOT, async () => {
+        await delay('infinite');
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    renderAuth('/forgot-password');
+    await requestLink('ada@std.medipol.edu.tr');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Send reset link/ })).toBeDisabled(),
+    );
+  });
+});
+
+describe('Reset password (REQ-5)', () => {
+  it('shows the new-password form with the 8-character hint (D7) and no email line', () => {
+    renderAuth('/reset-password?token=valid');
+    expect(screen.getByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument();
+    expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument();
+    expect(screen.queryByText(/^For /)).not.toBeInTheDocument();
+  });
+
+  it('success: the new password is saved and Log in comes next', async () => {
+    const { router } = renderAuth('/reset-password?token=valid');
+    await saveNewPassword('a-new-password');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  });
+
+  it('TOO_SHORT: the field error is shown under New password', async () => {
+    renderAuth('/reset-password?token=valid');
+    await saveNewPassword('short');
+    expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+    expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(
+      /This value is too short\./,
+    );
+  });
+
+  it('10c: an expired token offers to request a new link', async () => {
+    const { router } = renderAuth('/reset-password?token=expired');
+    await saveNewPassword('a-new-password');
+    expect(
+      await screen.findByRole('heading', { name: 'This reset link has expired.' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+    expect(router.state.location.pathname).toBe('/forgot-password');
+  });
+
+  it('10c: a link without a token is expired, without calling the server', () => {
+    let called = false;
+    server.use(
+      http.post(RESET, () => {
+        called = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderAuth('/reset-password');
+    expect(
+      screen.getByRole('heading', { name: 'This reset link has expired.' }),
+    ).toBeInTheDocument();
+    expect(called).toBe(false);
+  });
+
+  it('USE-1: the page is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    renderAuth('/reset-password?token=valid');
+    expect(screen.getByRole('heading', { name: 'Yeni bir şifre belirleyin' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kaydet ve giriş yap' })).toBeInTheDocument();
+  });
+});
