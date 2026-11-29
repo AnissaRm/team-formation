@@ -33,9 +33,36 @@ all teams. An empty configuration yields zero counts for configured criteria.
 Use `service.explanation_items(evaluation)` for the instructor's
 `TeamExplanation.items`, passing the same `evaluate_team(members, settings)`
 result as the response's evaluation. Each item contains a translation key and
-its named parameters. Resolve `skillId` and `roleId` to their display names
-from the evaluation. Translate `minLevel` as a level token
-(`beginner`, `intermediate`, `advanced`).
+its named parameters.
+
+**Display names.** The [OpenAPI contract](../../../../docs/api/openapi.yaml)
+requires names in the same `TeamExplanation` response. For a skill item, match
+`params.skillId` to `evaluation.skills[].skillId` and read that row's `name`.
+For a role item, match `params.roleId` to `evaluation.roles.items[].roleId`
+and read its `name`. This also works for a missing skill or unmet role that
+nobody on the team lists. The Python evaluator returns IDs. When implementing
+the endpoint, the API layer must populate the names from the catalog before
+serializing the response.
+
+**Level words.** Use the same lookup as the instructor's project settings
+screen, for example `t('instructor.level.' + minLevel)`. Both locales already
+define these keys.
+
+| API `minLevel` | Translation key | English | Turkish |
+| --- | --- | --- | --- |
+| `beginner` | `instructor.level.beginner` | Beginner | Başlangıç |
+| `intermediate` | `instructor.level.intermediate` | Intermediate | Orta |
+| `advanced` | `instructor.level.advanced` | Advanced | İleri |
+
+**Instructor-only experience.** The explanation endpoint
+(`GET /projects/{projectId}/teams/{teamId}/explanation`) must authorize the
+project's owning instructor with `project_for_instructor` and check that the
+team belongs to that project before building `TeamExplanation`. A student
+receives HTTP 403 on this route. The student team endpoint
+(`GET /projects/{projectId}/my-team`) must serialize only the `MyTeam` response
+and omit experience fields, criterion results and explanation items. This is a
+server-side requirement for the endpoint implementation. This PR supplies the
+pure evaluator and explanation builder.
 
 | Exact key | Example `params` |
 | --- | --- |
