@@ -1,10 +1,11 @@
 """Pydantic request and response models of the `projects` module. Owner: Sara.
 
 Field names follow docs/api/openapi.yaml exactly (camelCase in JSON, snake_case in Python).
-Sprint 1 contains the request models of Create Project (REQ-30 - 37) and the project edit
-(REQ-38, 40). Response models follow in Sprint 2 with the create and read endpoints.
+Request models of Create Project (REQ-30 - 37) and the project edit (REQ-38, 40); response
+models of create, read and the class list (Sprint 2).
 """
 
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -12,6 +13,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 Level = Literal["beginner", "intermediate", "advanced"]
+Importance = Literal["low", "normal", "high"]
+ProjectState = Literal["open", "locked", "generating", "drafted", "published"]
+FindTeammatesState = Literal["off", "open", "read_only"]
 
 
 class CamelModel(BaseModel):
@@ -69,3 +73,123 @@ class ProjectUpdate(CamelModel):
     requests_enabled: bool | None = None
     max_links: int | None = Field(default=None, ge=1)
     lock_at: AwareDatetime | None = None
+
+
+# ------------------------------------------------------------------ responses
+
+
+class SkillRequirement(CamelModel):
+    """openapi: SkillRequirement (a required skill with its name)."""
+
+    skill_id: UUID
+    name: str
+    min_level: Level
+    members_needed: int
+
+
+class RoleRequirement(CamelModel):
+    """openapi: RoleRequirement (a preferred role with its name)."""
+
+    role_id: UUID
+    name: str
+    members_needed: int
+
+
+class CriterionImportance(CamelModel):
+    """openapi: CriterionImportance (REQ-42). Default: all normal."""
+
+    required_skills: Importance = "normal"
+    experience: Importance = "normal"
+    preferred_roles: Importance = "normal"
+    shared_hours: Importance = "normal"
+
+
+class ProjectCounts(CamelModel):
+    students: int
+    registered: int
+    complete_profiles: int
+
+
+class ProjectInstructorView(CamelModel):
+    """openapi: ProjectInstructorView. Everything the owner instructor sees (REQ-6)."""
+
+    id: UUID
+    title: str
+    course_name: str
+    description: str
+    min_team_size: int
+    max_team_size: int
+    skill_requirements: list[SkillRequirement]
+    role_requirements: list[RoleRequirement]
+    experience_required: bool
+    min_shared_hours: int
+    requests_enabled: bool
+    max_links: int | None
+    lock_at: datetime
+    locked_at: datetime | None
+    published_at: datetime | None
+    state: ProjectState
+    importance: CriterionImportance
+    counts: ProjectCounts
+    created_at: datetime
+
+
+class ProjectStudentView(CamelModel):
+    """openapi: ProjectStudentView. What a student on the class list may see (SEC-3, SEC-4),
+    plus the project's requirements for the D25 check."""
+
+    id: UUID
+    title: str
+    course_name: str
+    description: str
+    lock_at: datetime
+    state: ProjectState
+    find_teammates: FindTeammatesState
+    teams_published: bool
+    skill_requirements: list[SkillRequirement]
+    role_requirements: list[RoleRequirement]
+
+
+class InstructorProjectListItem(CamelModel):
+    id: UUID
+    title: str
+    course_name: str
+    lock_at: datetime
+    state: ProjectState
+    student_count: int
+
+
+class StudentProjectListItem(CamelModel):
+    id: UUID
+    title: str
+    course_name: str
+    lock_at: datetime
+    state: ProjectState
+    find_teammates: FindTeammatesState
+    teams_published: bool
+    profile_complete: bool
+
+
+class AddStudentsRequest(CamelModel):
+    """openapi: AddStudentsRequest (REQ-31). Paste or single add: one or more emails."""
+
+    emails: list[str] = Field(min_length=1)
+
+
+class AddStudentsResult(CamelModel):
+    """openapi: AddStudentsResult (REQ-31)."""
+
+    added: int
+    duplicates: int
+    invalid: list[str]
+
+
+class ClassListEntry(CamelModel):
+    """openapi: ClassListEntry (SEC-4: instructor only)."""
+
+    id: UUID
+    email: str
+    full_name: str | None
+    registered: bool
+    profile_status: Literal["complete", "incomplete", "none"]
+    added_at: datetime
