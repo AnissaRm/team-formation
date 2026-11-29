@@ -7,7 +7,7 @@ import {
   ResetPasswordPage,
   VerifyPage,
 } from '../features/auth';
-import { HomePage } from '../features/student';
+import { HomePage, ProfilePage } from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -67,7 +67,7 @@ export const routes: RouteObject[] = [
                 element: <RequireRole role="student" />,
                 children: [
                   { index: true, element: <HomePage /> },
-                  { path: 'profile', element: placeholder('studentProfile', 'Lina', 'REQ-8 – 13') },
+                  { path: 'profile', element: <ProfilePage /> },
                   {
                     path: 'projects/:id/teammates',
                     element: placeholder('findTeammates', 'Lina', 'REQ-14 – 26'),
