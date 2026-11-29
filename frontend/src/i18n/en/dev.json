@@ -1,0 +1,18 @@
+{
+  "sample": {
+    "title": "Sample page",
+    "intro": "Pattern for every screen: a query with loading, error and empty states, a validated form, and a mutation that refetches after saving.",
+    "skillsTitle": "Shared skills",
+    "skillsEmpty": "There are no skills yet. Add the first one below.",
+    "formTitle": "Add a skill",
+    "nameLabel": "Skill name",
+    "namePlaceholder": "For example: Python",
+    "nameRequired": "Enter a skill name.",
+    "nameTooLong": "Use at most 80 characters.",
+    "submit": "Add skill",
+    "added": "“{{name}}” was added to the shared list.",
+    "existing": "“{{name}}” already exists, so the existing entry is shown.",
+    "dateExample": "Lock date as stored (UTC) 2026-11-20T20:59:00Z, shown in Istanbul time: {{date}}",
+    "instructorOnly": "Only instructors can add skills."
+  }
+}
