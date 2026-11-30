@@ -4,10 +4,13 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from app.db.models import Notification
-from app.modules.notifications.service import notify
+from app.core import clock
+from app.db.models import Notification, Project, TeamConfiguration, User
+from app.modules.notifications.service import commit_and_notify_teams, notify
 
 ROOT = "/api/v1/notifications"
 EVENTS = [
@@ -24,8 +27,6 @@ EVENTS = [
             "request_withdrawn",
         )
     ],
-    ("teams_published", {"teamNumber": 2}),
-    ("team_changed", {"teamNumber": 3}),
 ]
 
 
@@ -217,8 +218,6 @@ def test_invalid_uuid_returns_contract_error(client, login_as, user_factory):
         ("added_to_project", {}),
         ("request_received", {"projectTitle": "P"}),
         ("lock_date_changed", {"projectTitle": "P"}),
-        ("teams_published", {"projectTitle": "P"}),
-        ("team_changed", {"projectTitle": "P"}),
         ("added_to_project", {"projectTitle": "P", "email": "private@example.com"}),
         ("lock_date_changed", {"projectTitle": "P", "newLockAt": "2026-12-01T12:00:00"}),
     ],
@@ -227,6 +226,13 @@ def test_invalid_internal_payload_does_not_write(db_session, user_factory, kind,
     user = user_factory()
     with pytest.raises(ValueError):
         notify(db_session, user.id, kind, payload=payload)
+    assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
+
+
+@pytest.mark.parametrize("event", ["teams_published", "team_changed"])
+def test_team_events_require_the_post_commit_helper(db_session, user_factory, event):
+    with pytest.raises(ValueError, match="commit_and_notify_teams"):
+        notify(db_session, user_factory().id, event, payload={"projectTitle": "P", "teamNumber": 2})
     assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
 
 
@@ -240,3 +246,96 @@ def test_notification_joins_callers_transaction(db_session, db_engine, user_fact
         raise RuntimeError("calling operation failed")
     assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
     assert movable_clock.now() == datetime(2026, 11, 24, 9, tzinfo=UTC)
+
+
+@pytest.fixture
+def saved_project(db_engine):
+    # D32 needs real commits visible to a second session. Remove only these rows.
+    with Session(db_engine, expire_on_commit=False) as setup, setup.begin():
+        owner = User(
+            email=f"{uuid4()}@medipol.edu.tr",
+            full_name="Instructor",
+            role="instructor",
+            status="active",
+            password_hash="unused",
+        )
+        student = User(
+            email=f"{uuid4()}@std.medipol.edu.tr",
+            full_name="Student",
+            role="student",
+            status="active",
+            password_hash="unused",
+        )
+        setup.add_all([owner, student])
+        setup.flush()
+        project = Project(
+            instructor_id=owner.id,
+            title="D32",
+            course_name="SE",
+            min_team_size=1,
+            max_team_size=4,
+            lock_at=clock.now(),
+        )
+        setup.add(project)
+        setup.flush()
+        config = TeamConfiguration(project_id=project.id, kind="draft", revision=1)
+        setup.add(config)
+    try:
+        yield project.id, config.id, student.id
+    finally:
+        with Session(db_engine) as cleanup, cleanup.begin():
+            cleanup.execute(delete(Project).where(Project.id == project.id))
+            cleanup.execute(delete(User).where(User.id.in_([owner.id, student.id])))
+
+
+@pytest.mark.parametrize("event", ["teams_published", "team_changed"])
+@pytest.mark.parametrize("delivery", ["ok", "failed", "empty"])
+def test_team_notification_outcome(db_engine, saved_project, delivery, event):
+    project_id, config_id, student_id = saved_project
+    recipients = {} if delivery == "empty" else {student_id: 2}
+    if delivery == "failed":
+        recipients[uuid4()] = 3  # Recipient FK fails after the first insert.
+    with Session(db_engine) as writer:
+        writer.get(TeamConfiguration, config_id).revision = 2
+        outcome = commit_and_notify_teams(
+            writer,
+            event,
+            project_id=project_id,
+            project_title="D32",
+            recipients=recipients,
+        )
+    assert outcome.model_dump(by_alias=True) == {"notificationFailed": delivery == "failed"}
+    with Session(db_engine) as reader:
+        assert reader.get(TeamConfiguration, config_id).revision == 2
+        rows = reader.scalars(
+            select(Notification).where(Notification.project_id == project_id)
+        ).all()
+        if delivery == "ok":
+            [row] = rows
+            assert (row.type, row.user_id, row.payload) == (
+                event,
+                student_id,
+                {"projectTitle": "D32", "teamNumber": 2},
+            )
+        else:
+            assert rows == []
+
+
+def test_failed_assignment_commit_creates_no_team_notification(db_engine, saved_project):
+    project_id, config_id, student_id = saved_project
+    with Session(db_engine) as writer:
+        writer.get(TeamConfiguration, config_id).revision = 0  # Violates the revision constraint.
+        with pytest.raises(IntegrityError):
+            commit_and_notify_teams(
+                writer,
+                "team_changed",
+                project_id=project_id,
+                project_title="D32",
+                recipients={student_id: 2},
+            )
+    with Session(db_engine) as reader:
+        assert reader.get(TeamConfiguration, config_id).revision == 1
+        assert (
+            reader.scalar(select(Notification.id).where(Notification.project_id == project_id))
+            is None
+        )

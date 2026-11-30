@@ -61,3 +61,11 @@ class NotificationList(BaseModel):
 
     unread_count: int
     items: list[NotificationResponse]
+
+
+class TeamNotificationOutcome(BaseModel):
+    """D32 fields included in successful SaveChangeResult and PublishResult responses."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    notification_failed: bool

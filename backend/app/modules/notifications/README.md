@@ -26,9 +26,41 @@ session. Authorization, event selection and duplicate-command/idempotency checks
 belong to the calling operation: call once per event/recipient, not again on a
 successful-command retry. Two independent calls intentionally create two messages.
 
+`notify` handles project, lock-date and teammate-request events. For the two team
+events use the D32 helper below.
+
 This helper is internal, not an HTTP endpoint for clients to send notifications.
 It accepts an existing user ID; deferred notifications for accounts not yet created
 are the caller's responsibility. `project_id` may be `None` as allowed by the API.
+
+## Team change and publication (D32 contract change)
+
+For Modify Teams flow 9a and Approve & Publish flow 8a, finish the assignment
+writes, then call `commit_and_notify_teams` while the save is pending. The helper
+commits the assignment before creating notifications in a separate transaction.
+Pass one team number per affected account. A draft edit has an empty recipient map.
+
+```python
+outcome = commit_and_notify_teams(
+    db, "team_changed", project_id=project.id, project_title=project.title,
+    recipients=team_numbers_by_user,
+)
+```
+
+Use `teams_published` for publication. A failed assignment commit raises the
+save error and creates no notifications. A failed notification batch rolls back
+all its messages. The instructor still receives HTTP 200 with the saved teams
+or publication result. Include `outcome.model_dump(by_alias=True)` in that response.
+
+| Required response field | Instructor UI |
+| --- | --- |
+| `"notificationFailed": true` | Show the saved result and tell the instructor that students could not be notified. |
+| `"notificationFailed": false` | Show the saved result. Delivery succeeded or there were no recipients. |
+
+Both `POST /projects/{projectId}/teams/changes` and `POST /projects/{projectId}/publish`
+include this field. The save response retains the existing configuration fields.
+On a replay, return the original outcome and skip notification creation. The
+teams/changes caller will use Sara's shared D33 replay helper once available.
 
 ## Payload handoff (Lina and Safa)
 
@@ -58,8 +90,7 @@ are serialized in UTC; the UI displays them in Istanbul time and translates `typ
 
 Both roles are supported. All three endpoints require an active signed-in account.
 Writes require `X-Requested-With: fetch` through the shared application guard.
-Repeated read operations preserve the first `readAt` timestamp. No HTTP contract
-or database migration changes are needed.
+Repeated read operations preserve the first `readAt` timestamp.
 
 ## Validation and dependencies
 
@@ -74,9 +105,8 @@ The test database fixture rebuilds that database's schema; do not use a real-dat
 database. Tests use the real application routes and PostgreSQL, including payloads,
 ownership, unread counts, read idempotency, auth, request guards and rollback.
 
-The notifications branch includes pending PR #12 (shared error/security wiring),
-PR #22 (database fixtures and underlying repositories) and PR #23 (API harness).
-The new `app/db/repositories/notifications.py` needs Yosr's review; it provides
+The notification API tests use the harness from PR #23.
+`app/db/repositories/notifications.py` provides
 `create`, `list_for_user`, `mark_read`, and `mark_all_read`, and contains all SQL.
 Sara should independently review the API tests for Liwa's endpoints. Handoff is
 complete after review/merge and Sara/Yosr confirming the helper works for callers.
