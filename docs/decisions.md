@@ -50,8 +50,17 @@ fill the gaps it leaves open.
 |---|---|---|---|
 | D26 | "Send a reminder" button | Not adopted: the instructor's project overview has no "Send a reminder" button. The instructor can remind students in class. Decided by Lina (UI designer) from the leader's trade-offs. | It is in neither the SRS nor the API; email is allowed only for verification and password reset (REQ-7); the students who most need a reminder often have no account yet, so an in-app reminder could not reach them. Adding it after the design freeze would change the frozen API, the NotificationType enum, tests and Part 3. |
 
+## Decided 25 Nov 2026
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D10 | Part 2 feedback | No instructor feedback on Part 2 requires changes (full grade). Part 3 section 1.2 keeps “no requirement changed” and lists the design refinements. | Nothing to apply; the draft note in 1.2 is deleted. |
+| D27 | Fonts | Self-hosted with `@fontsource` (Inter, Source Serif 4), not loaded from Google Fonts. Safa adds the dependency in a separate PR (#28); Lina then switches `tokens.css`. | No visitor IP address is sent to a third party (KVKK) (input: Lina, Safa). |
+| D28 | Project and class-list repository functions | Written by Sara in `backend/app/db/repositories/projects.py` (PR by Fri 27 Nov; Yosr reviews as folder owner). Yosr’s Mon 30 Nov item keeps the repositories for requests and configurations; notifications are in Liwa’s #24. | Sara’s `projects/` endpoints are due before Yosr’s repositories (question: Sara). |
+| D29 | Part 3 class diagram | Every object in a sequence diagram is an instance of a class in Fig 2.2: GenerationRun (entity) and the «control» classes GenerationController, TeammateRequestController and TeamModificationController are added. The React pages (boundary) are not shown, and section 2.2 says so. | Class diagram and sequence diagrams must agree (course notation). |
+
 ## Still open (see the roadmap for dates)
 
-D9 final delivery date, D10 Part 2 feedback, D13 data retention, D14 cut list,
+D9 final delivery date, D13 data retention, D14 cut list,
 D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
 instructor view.
