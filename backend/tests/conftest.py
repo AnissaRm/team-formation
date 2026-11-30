@@ -24,6 +24,12 @@ Fixtures
               To test the missing-header 403, pass headers={"X-Requested-With": ""}.
 
 The clock is reset after every test, so a test that moves it cannot leak into the next.
+
+A test that expects a constraint error directly on db_session (not through a request)
+wraps the failing statement in a savepoint, so the session stays usable afterwards:
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(Skill(name="Python")); db_session.flush()
 """
 
 from __future__ import annotations
@@ -125,15 +131,12 @@ def app(db_session: Session) -> FastAPI:
         # its own savepoint, released at the end or rolled back on any error. Rows the test
         # wrote before the request (factories that only flush) are outside that savepoint,
         # so a failed request never removes them. Not closed: the test keeps using it.
-        request_tx = db_session.begin_nested()
-        try:
+        #
+        # The context manager also rolls back a savepoint that a failed flush (for example
+        # a constraint error) has already deactivated. Checking is_active first skipped that
+        # rollback and left the session in PendingRollbackError for the rest of the test.
+        with db_session.begin_nested():
             yield db_session
-            if request_tx.is_active:
-                request_tx.commit()
-        except BaseException:
-            if request_tx.is_active:
-                request_tx.rollback()
-            raise
 
     application.dependency_overrides[app_db.get_db] = get_test_db
     return application

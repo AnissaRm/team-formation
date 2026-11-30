@@ -105,7 +105,7 @@ paths:
       tags:
       - Accounts
       summary: Log in
-      description: 'Wrong email or password -> INVALID_CREDENTIALS (same for both). Unverified -> ACCOUNT_NOT_VERIFIED.
+      description: 'Wrong email or password -> 401 INVALID_CREDENTIALS (same for both). Unverified -> 403 ACCOUNT_NOT_VERIFIED.
         Requirements: REQ-1, REQ-6.'
       parameters:
       - $ref: '#/components/parameters/XRequestedWith'
@@ -126,8 +126,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '401':
+          description: Wrong email or password (INVALID_CREDENTIALS, same for both; D23)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Account not verified yet (ACCOUNT_NOT_VERIFIED; D23)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '422':
           $ref: '#/components/responses/ValidationError'
         '429':

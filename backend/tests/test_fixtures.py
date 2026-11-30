@@ -6,7 +6,9 @@ from typing import Annotated
 
 import pytest
 from fastapi import Depends
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, install_error_handlers
@@ -94,3 +96,28 @@ def test_client_sends_the_fetch_header(api, client):
     )
     assert client.headers["X-Requested-With"] == "fetch"
     assert client.get("/api/v1/health").json() == {"status": "ok"}
+
+
+def test_constraint_error_in_a_request_leaves_the_session_usable(routed, db_session):
+    """Regression (Liwa, #22 review): a flush that hits a constraint inside a request used
+    to leave db_session in PendingRollbackError for the rest of the test."""
+    db_session.add(Skill(name=NAME))
+    db_session.flush()
+    with TestClient(
+        routed, raise_server_exceptions=False, headers={"X-Requested-With": "fetch"}
+    ) as c:
+        # Same name again: the unique name_key constraint fails inside the request.
+        assert c.post(f"/api/v1/_test/skills/{NAME}").status_code == 500
+        assert _count(db_session) == 1  # the test's own row is still there
+        assert c.post("/api/v1/_test/skills/After").status_code == 200
+    assert _count(db_session, "After") == 1
+
+
+def test_constraint_error_directly_on_the_session_inside_a_savepoint(db_session):
+    """The pattern for tests that expect an IntegrityError without a request."""
+    db_session.add(Skill(name=NAME))
+    db_session.flush()
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(Skill(name=NAME.upper()))  # same name_key, ignoring case
+        db_session.flush()
+    assert _count(db_session) == 1

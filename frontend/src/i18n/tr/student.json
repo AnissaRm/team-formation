@@ -1,0 +1,102 @@
+{
+  "home": {
+    "greeting": {
+      "morning": "Günaydın, {{name}}",
+      "afternoon": "İyi günler, {{name}}",
+      "evening": "İyi akşamlar, {{name}}"
+    },
+    "attention": {
+      "title": "İlgilenmeniz gerekenler",
+      "profileIncomplete": "{{project}} için profiliniz eksik. {{date}} tarihinden önce tamamlayın."
+    },
+    "projects": {
+      "title": "Projeleriniz",
+      "loading": "Projeleriniz yükleniyor…",
+      "lock": "Profil kilitlenme tarihi: {{date}}",
+      "open": "Projeyi aç",
+      "completeProfile": "Profili tamamla",
+      "empty": "Henüz proje yok. Bir öğretim elemanı e-posta adresinizi sınıf listesine eklediğinde burada görünür.",
+      "failed": "Projelerinizi yükleyemedik.",
+      "retry": "Tekrar dene"
+    },
+    "status": {
+      "profileComplete": "Profil tamam",
+      "profileIncomplete": "Profil eksik",
+      "requestsOpen": "İstekler açık",
+      "requestsOff": "İstekler devre dışı",
+      "requestsClosed": "İstekler kapandı",
+      "published": "Yayınlandı"
+    }
+  },
+  "profile": {
+    "back": "Ana sayfaya dön",
+    "loading": "Profiliniz yükleniyor…",
+    "loadFailed": "Profilinizi yükleyemedik.",
+    "retry": "Tekrar dene",
+    "saved": "Profil kaydedildi",
+    "saveFailed": "Profilinizi kaydedemedik. Değişiklikleriniz duruyor. Tekrar deneyin.",
+    "checkSections": "Bazı bölümlere bakmanız gerekiyor. Hiçbir şey kaydedilmedi.",
+    "header": {
+      "student": "Öğrenci",
+      "lastSaved": "son kayıt {{date}}",
+      "notSaved": "henüz kaydedilmedi"
+    },
+    "info": {
+      "onePerProject": "Bu, tüm projeler için tek profilinizdir. Her proje, profilinizi o projenin kilitlenme tarihindeki haliyle kullanır.",
+      "whoSees": "Sınıf arkadaşlarınız becerilerinizi seviyeleriyle, rollerinizi ve boş saatlerinizi görür. Deneyim cevabınızı yalnızca öğretim elemanları görür.",
+      "locks": "{{project}}: {{date}} tarihinde kilitlenir",
+      "lockedWith": "{{project}}: {{date}} tarihinde kilitlendi, {{saved}} tarihinde kaydedilen sürümü kullanır",
+      "lockedWithout": "{{project}}: {{date}} tarihinde kilitlendi, kayıtlı sürüm yok",
+      "datesFailed": "Projelerinizin kilitlenme tarihlerini yükleyemedik."
+    },
+    "skills": {
+      "title": "Beceriler",
+      "select": "Beceri seçin",
+      "selectShort": "Seçin",
+      "levelOf": "{{skill}} seviyesi",
+      "remove": "Kaldır",
+      "removeOf": "{{skill}} becerisini kaldır"
+    },
+    "levels": {
+      "beginner": "Başlangıç",
+      "intermediate": "Orta",
+      "advanced": "İleri"
+    },
+    "roles": {
+      "title": "İstediğiniz roller"
+    },
+    "experience": {
+      "title": "Daha önce bir proje ekibinde çalıştınız mı?",
+      "hint": "Bunu yalnızca öğretim elemanları görür",
+      "yes": "Evet",
+      "no": "Hayır"
+    },
+    "slots": {
+      "title": "Boş olduğunuz saatler",
+      "total": "{{count}} sa"
+    },
+    "preferences": {
+      "title": "Çalışma tercihleri",
+      "placeholder": "Örneğin: Saat 16:00'dan sonra kampüste buluşmayı tercih ederim"
+    },
+    "errors": {
+      "skills": "Seviyesiyle birlikte en az bir beceri ekleyin.",
+      "roles": "En az bir rol seçin.",
+      "experience": "Bu soruyu yanıtlayın.",
+      "slots": "En az bir boş saat işaretleyin."
+    },
+    "bar": {
+      "unsaved": "Kaydedilmemiş değişiklikleriniz var",
+      "unsavedShort": "Kaydedilmemiş değişiklikler",
+      "discard": "Vazgeç",
+      "save": "Profili kaydet",
+      "saveShort": "Kaydet"
+    },
+    "leave": {
+      "title": "Kaydetmeden çıkılsın mı?",
+      "body": "Profilinizdeki değişiklikler kaybolacak.",
+      "stay": "Kal",
+      "leave": "Çık"
+    }
+  }
+}
