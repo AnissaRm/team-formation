@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
+    # Console backend only, never in production: also append each email as one JSON line
+    # to this file, so Playwright (a separate process) can read the verification link.
+    email_outbox_file: str = ""
 
     # --- added for core/ ----------------------------------------------------
     app_env: str = "development"  # development, test or production
@@ -56,6 +59,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "SECRET_KEY must be set to at least 32 random characters in production"
             )
+        if self.is_production and self.email_outbox_file:
+            raise ValueError("EMAIL_OUTBOX_FILE is for local and CI test runs, not production")
         return self
 
     @property

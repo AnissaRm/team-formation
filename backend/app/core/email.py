@@ -3,7 +3,9 @@
 The only emails are the verification and password-reset links (REQ-3, REQ-5, REQ-7).
 EMAIL_BACKEND picks the transport:
 - console (default): logs the message and keeps it in `outbox`, so a developer can copy
-  the link from the terminal and tests can read it.
+  the link from the terminal and tests can read it. If EMAIL_OUTBOX_FILE is set, each
+  message is also appended to that file as one JSON line; the Playwright tests read the
+  verification and reset links from there. Settings refuse the file in production.
 - smtp: sends through SMTP_HOST / SMTP_PORT with STARTTLS and SMTP_USER / SMTP_PASSWORD
   (works with the provider chosen in decision D2, for example Brevo's SMTP relay).
 
@@ -14,6 +16,7 @@ The text is in English and Turkish, because at registration we don't know the la
 
 from __future__ import annotations
 
+import json
 import logging
 import smtplib
 from dataclasses import dataclass
@@ -81,6 +84,8 @@ def send_email(to: str, template: str, params: dict[str, str]) -> None:
             outbox.append(SentEmail(to, template, subject, body, dict(params)))
             del outbox[:-100]  # a dev server runs for days; keep the last 100
             log.info("Email to %s (%s):\n%s", to, template, body)
+            if settings.email_outbox_file:
+                _append_to_file(settings.email_outbox_file, outbox[-1])
     except Exception:  # see docstring
         log.exception("Sending %s to %s failed", template, to)
 
@@ -97,3 +102,9 @@ def _send_smtp(to: str, subject: str, body: str) -> None:
         if s.smtp_user:
             smtp.login(s.smtp_user, s.smtp_password)
         smtp.send_message(message)
+
+
+def _append_to_file(path: str, mail: SentEmail) -> None:
+    line = json.dumps({"to": mail.to, "template": mail.template, "params": mail.params})
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
