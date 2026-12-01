@@ -1,0 +1,113 @@
+@startuml fig3-2_find_teammates
+' Figure 3.2: Sequence Diagram for Find Teammates (Part 3, Sara Flahi)
+' Render: paste into https://www.plantuml.com/plantuml or run java -jar plantuml.jar -tpng fig3-2_find_teammates.puml
+skinparam defaultFontName "Liberation Serif"
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam monochrome false
+skinparam backgroundColor white
+skinparam ArrowColor black
+skinparam ArrowThickness 1.2
+skinparam ParticipantBorderColor black
+skinparam ParticipantBackgroundColor #E6E6E6
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor #E6E6E6
+skinparam BoundaryBorderColor black
+skinparam BoundaryBackgroundColor #E6E6E6
+skinparam ControlBorderColor black
+skinparam ControlBackgroundColor #E6E6E6
+skinparam EntityBorderColor black
+skinparam EntityBackgroundColor #E6E6E6
+skinparam SequenceLifeLineBorderColor black
+skinparam SequenceGroupBorderColor black
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor black
+skinparam StateBorderColor black
+skinparam StateBackgroundColor #F1F1F1
+skinparam StateStartColor #222222
+skinparam StateEndColor #222222
+skinparam FrameBorderColor black
+hide footbox
+mainframe **sd** Find Teammates (send and answer a request)
+
+actor "aSender\n:Student" as S
+boundary ":FindTeammatesPage" as P
+control ":TeammateRequestController" as C
+entity "aProject\n:Project" as PR
+entity ":Notification" as N
+boundary ":RequestsPage" as RP
+actor "aReceiver\n:Student" as R
+
+S -> P : selectFindTeammates(project)
+activate P
+P -> C : getRecommendations(projectId)
+activate C
+C -> PR : checkFindTeammatesOpen(sender)
+activate PR
+PR --> C : requestsOn, lockPassed,\nprofileComplete
+deactivate PR
+alt requests off, lock date passed or own profile incomplete
+  C --> P : REQUESTS_OFF / REQUESTS_CLOSED\n(read-only) / PROFILE_INCOMPLETE
+  P --> S : matching message
+else Find Teammates open
+  C -> PR : getClassmatesWithCompleteProfiles()
+  activate PR
+  PR --> C : live profiles
+  deactivate PR
+  C -> C : rankByComplementAndProjectFit()
+  C --> P : ranked classmates (name, skills with levels,\nroles, shared hours), linksUsed, maxLinks
+  P --> S : recommendations
+end
+deactivate C
+
+S -> P : sendRequest(classmate)
+P -> C : sendRequest(projectId, receiverId)
+activate C
+C -> PR : checkSendingRules(sender, receiver)
+activate PR
+PR --> C : result
+deactivate PR
+alt a sending rule is violated
+  C --> P : reason, checked in this order: REQUESTS_OFF / REQUESTS_CLOSED,\nPROFILE_INCOMPLETE, RECEIVER_PROFILE_INCOMPLETE,\nREQUEST_RESEND_NOT_ALLOWED, LINK_LIMIT_SELF, RECEIVER_FULL
+  P --> S : specific message, nothing saved
+else an open request already exists between them
+  C --> P : existing request
+  P --> S : existing request shown, nothing new saved
+else all rules satisfied
+  create entity "aRequest\n:TeammateRequest" as TR
+  C -> TR : send(sender, receiver)
+  activate TR
+  TR --> C : status = Pending
+  deactivate TR
+  C -> N : notify(receiver, RequestReceived)
+  C --> P : request, linksUsed
+  P --> S : request shown as pending,\nlink counter updated
+end
+deactivate C
+deactivate P
+
+R -> RP : openNotification()
+activate RP
+RP -> C : getRequest(requestId)
+activate C
+C --> RP : sender name, skills with levels,\nroles, shared hours
+deactivate C
+opt receiver answers before the lock date
+  R -> RP : accept() or decline()
+  RP -> C : answerRequest(requestId, answer)
+  activate C
+  alt request no longer pending
+    C --> RP : REQUEST_NOT_PENDING (current status)
+  else request pending
+    C -> TR : accept() / decline()
+    activate TR
+    TR --> C : status = Accepted / Declined
+    deactivate TR
+    C -> N : notify(sender, RequestAccepted /\nRequestDeclined)
+    C --> RP : new status
+  end
+  deactivate C
+  RP --> R : result
+end
+deactivate RP
+@enduml

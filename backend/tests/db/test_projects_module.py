@@ -91,8 +91,10 @@ def body(**over):
     return b
 
 
-def create(app, user, **over):
-    return as_user(app, user).post("/api/v1/projects", json=body(**over), headers=FETCH)
+def create(app, user, key=None, **over):
+    """POST /projects with a fresh Idempotency-Key, as the form does when it opens."""
+    headers = {**FETCH, "Idempotency-Key": str(key or uuid4())}
+    return as_user(app, user).post("/api/v1/projects", json=body(**over), headers=headers)
 
 
 # ------------------------------------------------------------------ create (REQ-30 - 37)
@@ -184,9 +186,70 @@ def test_missing_required_field_is_422(app, hoca):
     """A7: title, course, size range and lock date are required."""
     b = body()
     del b["courseName"]
-    r = as_user(app, hoca).post("/api/v1/projects", json=b, headers=FETCH)
+    headers = {**FETCH, "Idempotency-Key": str(uuid4())}
+    r = as_user(app, hoca).post("/api/v1/projects", json=b, headers=headers)
     assert r.status_code == 422
     assert r.json()["error"]["fields"] == {"courseName": "REQUIRED"}
+
+
+@pytest.mark.parametrize("field", ["title", "courseName"])
+def test_blank_name_is_a_field_error_and_saves_nothing(app, hoca, field):
+    """REQ-36 / A7: a name of only spaces counts as empty (Liwa's review of #16)."""
+    r = create(app, hoca, **{field: "   "})
+    assert r.status_code == 422
+    assert r.json() == {"error": {"code": "VALIDATION_ERROR", "fields": {field: "TOO_SHORT"}}}
+    assert as_user(app, hoca).get("/api/v1/projects").json() == []
+
+
+def test_names_are_saved_trimmed(app, hoca):
+    r = create(app, hoca, title="  SE project ", courseName=" Software Engineering  ")
+    assert r.status_code == 201
+    assert (r.json()["title"], r.json()["courseName"]) == ("SE project", "Software Engineering")
+
+
+# ------------------------------------------------------------------ Idempotency-Key (REL-2, D33)
+def test_same_key_returns_first_project_and_creates_one(app, db_session, hoca):
+    """REL-2, Create Project 13a: a retry with the same key gets the first response back."""
+    key = uuid4()
+    first = create(app, hoca, key=key)
+    again = create(app, hoca, key=key, title="Changed on retry")
+    assert first.status_code == again.status_code == 201
+    assert again.json() == first.json()
+    listed = as_user(app, hoca).get("/api/v1/projects").json()
+    assert [p["id"] for p in listed] == [first.json()["id"]]
+
+
+def test_new_key_creates_a_new_project(app, hoca):
+    a, b = create(app, hoca), create(app, hoca)
+    assert a.json()["id"] != b.json()["id"]
+    assert len(as_user(app, hoca).get("/api/v1/projects").json()) == 2
+
+
+def test_key_belongs_to_its_user(app, db_session, hoca):
+    """The same key from another instructor is a different request (key, user_id)."""
+    other = account(db_session, staff("baska"), "instructor")
+    key = uuid4()
+    mine, theirs = create(app, hoca, key=key), create(app, other, key=key)
+    assert theirs.status_code == 201 and theirs.json()["id"] != mine.json()["id"]
+
+
+def test_failed_create_does_not_use_up_the_key(app, hoca):
+    """A rejected request is not stored: fixing the form and sending again works."""
+    key = uuid4()
+    assert create(app, hoca, key=key, minTeamSize=6, maxTeamSize=5).status_code == 422
+    assert create(app, hoca, key=key).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("headers", "code"),
+    [({}, "REQUIRED"), ({"Idempotency-Key": "not-a-uuid"}, "OUT_OF_RANGE")],
+)
+def test_idempotency_key_is_required_uuid(app, hoca, headers, code):
+    """openapi IdempotencyKey: required, format uuid."""
+    r = as_user(app, hoca).post("/api/v1/projects", json=body(), headers={**FETCH, **headers})
+    assert r.status_code == 422
+    assert r.json()["error"]["fields"] == {"Idempotency-Key": code}
+    assert as_user(app, hoca).get("/api/v1/projects").json() == []
 
 
 def test_only_instructors_create(app, db_session):

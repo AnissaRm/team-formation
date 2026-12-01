@@ -1,0 +1,1312 @@
+diff --git a/backend/app/db/repositories/notifications.py b/backend/app/db/repositories/notifications.py
+new file mode 100644
+index 0000000..95a992d
+--- /dev/null
++++ b/backend/app/db/repositories/notifications.py
+@@ -0,0 +1,64 @@
++"""Notification persistence; flush only, caller owns the transaction.
++
++Added for the Nov 25 notification handoff; requires Yosr's repository review.
++"""
++
++from datetime import datetime
++from typing import Any
++from uuid import UUID
++
++from sqlalchemy import select, update
++from sqlalchemy.orm import Session
++
++from app.db.models import Notification
++
++
++def create(
++    db: Session,
++    *,
++    user_id: UUID,
++    notification_type: str,
++    project_id: UUID | None,
++    payload: dict[str, Any],
++    created_at: datetime,
++) -> Notification:
++    notification = Notification(
++        user_id=user_id,
++        type=notification_type,
++        project_id=project_id,
++        payload=payload,
++        created_at=created_at,
++    )
++    db.add(notification)
++    db.flush()
++    return notification
++
++
++def list_for_user(db: Session, user_id: UUID) -> list[Notification]:
++    return list(
++        db.scalars(
++            select(Notification)
++            .where(Notification.user_id == user_id)
++            .order_by(Notification.created_at.desc(), Notification.id.desc())
++        )
++    )
++
++
++def mark_read(db: Session, user_id: UUID, notification_id: UUID, read_at: datetime) -> bool:
++    owned = (Notification.id == notification_id, Notification.user_id == user_id)
++    updated = db.scalar(
++        update(Notification)
++        .where(*owned, Notification.read_at.is_(None))
++        .values(read_at=read_at)
++        .returning(Notification.id)
++    )
++    # An already-read notification succeeds without changing its first read time.
++    return updated is not None or db.scalar(select(Notification.id).where(*owned)) is not None
++
++
++def mark_all_read(db: Session, user_id: UUID, read_at: datetime) -> None:
++    db.execute(
++        update(Notification)
++        .where(Notification.user_id == user_id, Notification.read_at.is_(None))
++        .values(read_at=read_at)
++    )
+diff --git a/backend/app/modules/evaluation/README.md b/backend/app/modules/evaluation/README.md
+index 110204e..e2212d8 100644
+--- a/backend/app/modules/evaluation/README.md
++++ b/backend/app/modules/evaluation/README.md
+@@ -16,14 +16,79 @@ shared availability is empty. Shared hours are `met` when hours >= the minimum,
+ including a zero minimum. Unconfigured experience and roles are `not_applicable`.
+ Size violations and unmet criteria are returned as statuses, not exceptions.
+ 
+-Run the focused checks from `backend`:
++## Configuration summary (REQ-52)
++
++`service.summarize(teams, settings)` takes the member snapshots grouped by team
++for one configuration. Each entry belongs to one team. Call it once for the
++draft and once for each alternative. `required_skills` counts one result per team
++per required skill. For example, two teams and three requirements yield six
++results split among covered, weak and missing. Experience, preferred roles and
++shared hours count teams meeting the criterion out of all teams. A team meets
++preferred roles only when it meets every configured role. Disabled experience
++and empty role requirements return `None`. The incomplete-profile count spans
++all teams. An empty configuration yields zero counts for configured criteria.
++
++## Explanation keys for English and Turkish (REQ-55–57)
++
++Use `service.explanation_items(evaluation)` for the instructor's
++`TeamExplanation.items`, passing the same `evaluate_team(members, settings)`
++result as the response's evaluation. Each item contains a translation key and
++its named parameters.
++
++**Display names.** The [OpenAPI contract](../../../../docs/api/openapi.yaml)
++requires names in the same `TeamExplanation` response. For a skill item, match
++`params.skillId` to `evaluation.skills[].skillId` and read that row's `name`.
++For a role item, match `params.roleId` to `evaluation.roles.items[].roleId`
++and read its `name`. This also works for a missing skill or unmet role that
++nobody on the team lists. The Python evaluator returns IDs. When implementing
++the endpoint, the API layer must populate the names from the catalog before
++serializing the response.
++
++**Level words.** Use the same lookup as the instructor's project settings
++screen, for example `t('instructor.level.' + minLevel)`. Both locales already
++define these keys.
++
++| API `minLevel` | Translation key | English | Turkish |
++| --- | --- | --- | --- |
++| `beginner` | `instructor.level.beginner` | Beginner | Başlangıç |
++| `intermediate` | `instructor.level.intermediate` | Intermediate | Orta |
++| `advanced` | `instructor.level.advanced` | Advanced | İleri |
++
++**Instructor-only experience.** The explanation endpoint
++(`GET /projects/{projectId}/teams/{teamId}/explanation`) must authorize the
++project's owning instructor with `project_for_instructor` and check that the
++team belongs to that project before building `TeamExplanation`. A student
++receives HTTP 403 on this route. The student team endpoint
++(`GET /projects/{projectId}/my-team`) must serialize only the `MyTeam` response
++and omit experience fields, criterion results and explanation items. This is a
++server-side requirement for the endpoint implementation. This PR supplies the
++pure evaluator and explanation builder.
++
++| Exact key | Example `params` |
++| --- | --- |
++| `explanation.skill.covered` | `{"skillId":"00000000-0000-0000-0000-000000000064","minLevel":"intermediate","membersNeeded":2,"membersQualified":2,"membersWithSkill":3}` |
++| `explanation.skill.weak` | `{"skillId":"00000000-0000-0000-0000-000000000064","minLevel":"intermediate","membersNeeded":2,"membersQualified":1,"membersWithSkill":2}` |
++| `explanation.skill.missing` | `{"skillId":"00000000-0000-0000-0000-000000000064","minLevel":"intermediate","membersNeeded":2,"membersQualified":0,"membersWithSkill":0}` |
++| `explanation.experience.met` | `{"experiencedCount":1}` |
++| `explanation.experience.not_met` | `{"experiencedCount":0}` |
++| `explanation.role.met` | `{"roleId":"00000000-0000-0000-0000-0000000000c8","membersNeeded":2,"membersWithRole":2}` |
++| `explanation.role.not_met` | `{"roleId":"00000000-0000-0000-0000-0000000000c8","membersNeeded":2,"membersWithRole":1}` |
++| `explanation.sharedHours.met` | `{"hours":4,"minimum":3}` |
++| `explanation.sharedHours.not_met` | `{"hours":2,"minimum":3}` |
++| `explanation.profile.incomplete` | `{"count":1}` |
++
++Items appear in the order shown by criterion, with skills and roles in project
++order. Disabled experience and unconfigured skills or roles produce no items.
++Shared hours always include both the observed hours and the minimum. The profile
++item appears only when a team has incomplete snapshots.
++
++## Focused checks
++
++Run from `backend`:
+ 
+ ```shell
+ python -m pytest tests/unit/test_evaluation.py
+ python -m ruff check app/modules/evaluation tests/unit/test_evaluation.py
+ ```
+ 
+-HTTP endpoints, translated explanation messages, and configuration summaries
+-remain separate work. No shared API or domain types are changed here.
+-
+ Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoint list is in the roadmap's *Shared contracts* tab, section 5, and later in `docs/api/openapi.yaml`.
+diff --git a/backend/app/modules/evaluation/service.py b/backend/app/modules/evaluation/service.py
+index 30f044e..19cf7c9 100644
+--- a/backend/app/modules/evaluation/service.py
++++ b/backend/app/modules/evaluation/service.py
+@@ -1,14 +1,20 @@
+ """Pure team evaluation rules (REQ-46, REQ-55–57). Owner: Liwa."""
+ 
++from collections import Counter
+ from collections.abc import Sequence
++from typing import TypedDict
+ 
+ from app.domain.types import (
++    LEVEL_NAMES,
++    ConfigurationSummary,
+     ExperienceResult,
++    MetCount,
+     ProjectSettings,
+     RoleItemResult,
+     RolesResult,
+     SharedHoursResult,
+     SizeStatus,
++    SkillCounts,
+     SkillResult,
+     StudentInput,
+     TeamEvaluation,
+@@ -97,3 +103,68 @@ def evaluate_team(
+         ),
+         incomplete_entry_ids=tuple(member.entry_id for member in members if not member.complete),
+     )
++
++
++def summarize(
++    teams: Sequence[Sequence[StudentInput]], settings: ProjectSettings
++) -> ConfigurationSummary:
++    """Summarize a configuration of disjoint teams using the same project settings."""
++    results = [evaluate_team(members, settings) for members in teams]
++    total = len(results)
++    skills = Counter(skill.status for result in results for skill in result.skills)
++    return ConfigurationSummary(
++        required_skills=SkillCounts(skills["covered"], skills["weak"], skills["missing"]),
++        experience=MetCount(sum(r.experience.status == "met" for r in results), total)
++        if settings.experience_required else None,
++        preferred_roles=MetCount(sum(r.roles.status == "met" for r in results), total)
++        if settings.role_reqs else None,
++        shared_hours=MetCount(sum(r.shared_hours.status == "met" for r in results), total),
++        profile_incomplete_count=sum(len(r.incomplete_entry_ids) for r in results),
++    )
++
++
++class ExplanationItem(TypedDict):
++    key: str
++    params: dict[str, str | int]
++
++
++def explanation_items(evaluation: TeamEvaluation) -> list[ExplanationItem]:
++    """Build localized-message inputs for the instructor from a team's evaluation."""
++    items: list[ExplanationItem] = []
++    for skill in evaluation.skills:
++        items.append({
++            "key": f"explanation.skill.{skill.status}",
++            "params": {
++                "skillId": str(skill.skill_id),
++                "minLevel": LEVEL_NAMES[skill.min_level],
++                "membersNeeded": skill.members_needed,
++                "membersQualified": skill.members_qualified,
++                "membersWithSkill": skill.members_with_skill,
++            },
++        })
++    experience = evaluation.experience
++    if experience.status != "not_applicable":
++        items.append({
++            "key": f"explanation.experience.{experience.status}",
++            "params": {"experiencedCount": experience.experienced_count},
++        })
++    for role in evaluation.roles.items:
++        items.append({
++            "key": "explanation.role.met" if role.met else "explanation.role.not_met",
++            "params": {
++                "roleId": str(role.role_id),
++                "membersNeeded": role.members_needed,
++                "membersWithRole": role.members_with_role,
++            },
++        })
++    shared = evaluation.shared_hours
++    items.append({
++        "key": f"explanation.sharedHours.{shared.status}",
++        "params": {"hours": shared.hours, "minimum": shared.minimum},
++    })
++    if evaluation.incomplete_entry_ids:
++        items.append({
++            "key": "explanation.profile.incomplete",
++            "params": {"count": len(evaluation.incomplete_entry_ids)},
++        })
++    return items
+diff --git a/backend/app/modules/notifications/README.md b/backend/app/modules/notifications/README.md
+index d3d27a0..578e65c 100644
+--- a/backend/app/modules/notifications/README.md
++++ b/backend/app/modules/notifications/README.md
+@@ -4,4 +4,111 @@
+ 
+ In-app notifications and the notify() helper.
+ 
++## Calling the helper (Sara and Yosr)
++
++```python
++from app.modules.notifications.service import notify
++
++notification = notify(
++    db,
++    user_id=student.id,
++    notification_type="added_to_project",
++    project_id=project.id,
++    payload={"projectTitle": project.title},
++)
++```
++
++`db` is the caller's SQLAlchemy session. The helper validates the event and payload,
++creates the notification, and flushes; it never commits or sends email. A rollback
++of the calling operation also removes its notification. The returned response has
++the notification ID and timestamps. Calls for multiple recipients use the same
++session. Authorization, event selection and duplicate-command/idempotency checks
++belong to the calling operation: call once per event/recipient, not again on a
++successful-command retry. Two independent calls intentionally create two messages.
++
++`notify` handles project, lock-date and teammate-request events. For the two team
++events use the D32 helper below.
++
++This helper is internal, not an HTTP endpoint for clients to send notifications.
++It accepts an existing user ID; deferred notifications for accounts not yet created
++are the caller's responsibility. `project_id` may be `None` as allowed by the API.
++
++## Team change and publication (D32 contract change)
++
++For Modify Teams flow 9a and Approve & Publish flow 8a, finish the assignment
++writes, then call `commit_and_notify_teams` while the save is pending. The helper
++commits the assignment before creating notifications in a separate transaction.
++Pass one team number per affected account. A draft edit has an empty recipient map.
++
++```python
++outcome = commit_and_notify_teams(
++    db, "team_changed", project_id=project.id, project_title=project.title,
++    recipients=team_numbers_by_user,
++)
++```
++
++Use `teams_published` for publication. A failed assignment commit raises the
++save error and creates no notifications. A failed notification batch rolls back
++all its messages. The instructor still receives HTTP 200 with the saved teams
++or publication result. Include `outcome.model_dump(by_alias=True)` in that response.
++
++| Required response field | Instructor UI |
++| --- | --- |
++| `"notificationFailed": true` | Show the saved result and tell the instructor that students could not be notified. |
++| `"notificationFailed": false` | Show the saved result. Delivery succeeded or there were no recipients. |
++
++Both `POST /projects/{projectId}/teams/changes` and `POST /projects/{projectId}/publish`
++include this field. The save response retains the existing configuration fields.
++On a replay, return the original outcome and skip notification creation. The
++teams/changes caller will use Sara's shared D33 replay helper once available.
++
++## Payload handoff (Lina and Safa)
++
++These are the existing `NotificationPayload` fields from `docs/api/openapi.yaml`.
++All events require `projectTitle`. No translated sentence or private profile data
++is included. Unknown fields are rejected before writing to the database.
++
++| Type | Additional required payload fields |
++| --- | --- |
++| `added_to_project` | None |
++| `lock_date_changed` | `newLockAt` (timezone-aware timestamp, serialized in UTC) |
++| `request_received`, `request_accepted`, `request_declined`, `request_cancelled`, `request_expired`, `request_withdrawn` | `otherStudentName` |
++| `teams_published`, `team_changed` | `teamNumber` |
++
++Optional fields that are unused are omitted. The notification envelope still
++includes nullable `projectId` and `readAt`. Timestamps come from `core.clock` and
++are serialized in UTC; the UI displays them in Istanbul time and translates `type`.
++
++## HTTP endpoints
++
++- `GET /api/v1/notifications`: the current user's messages, newest first, with
++  `unreadCount` and `items`. Equal timestamps are ordered by ID for stability.
++- `POST /api/v1/notifications/{notificationId}/read`: mark an owned message read;
++  return empty 204. Missing and other users' IDs both return 404 `NOT_FOUND`.
++- `POST /api/v1/notifications/read-all`: mark only the current user's unread
++  messages read; return empty 204, including for an empty inbox.
++
++Both roles are supported. All three endpoints require an active signed-in account.
++Writes require `X-Requested-With: fetch` through the shared application guard.
++Repeated read operations preserve the first `readAt` timestamp.
++
++## Validation and dependencies
++
++From `backend`, with a disposable `TEST_DATABASE_URL` configured:
++
++```sh
++python -m pytest tests/api/test_notifications.py tests/api/test_harness.py -q
++python -m ruff check app/modules/notifications app/db/repositories/notifications.py tests/api
++```
++
++The test database fixture rebuilds that database's schema; do not use a real-data
++database. Tests use the real application routes and PostgreSQL, including payloads,
++ownership, unread counts, read idempotency, auth, request guards and rollback.
++
++The notification API tests use the harness from PR #23.
++`app/db/repositories/notifications.py` provides
++`create`, `list_for_user`, `mark_read`, and `mark_all_read`, and contains all SQL.
++Sara should independently review the API tests for Liwa's endpoints. Handoff is
++complete after review/merge and Sara/Yosr confirming the helper works for callers.
++
+ Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoint list is in the roadmap's *Shared contracts* tab, section 5, and later in `docs/api/openapi.yaml`.
+diff --git a/backend/app/modules/notifications/router.py b/backend/app/modules/notifications/router.py
+index 22a0f1e..a097953 100644
+--- a/backend/app/modules/notifications/router.py
++++ b/backend/app/modules/notifications/router.py
+@@ -4,6 +4,34 @@ Paths are written in full (for example "/projects/{project_id}/..."): main.py ad
+ the "/api/v1" prefix. Do not add a prefix here, several modules share "/projects".
+ """
+ 
+-from fastapi import APIRouter
++from typing import Annotated
++from uuid import UUID
++
++from fastapi import APIRouter, Path, Response
++
++from app.core.deps import DB, CurrentUser
++from app.modules.notifications import service
++from app.modules.notifications.schemas import NotificationList
+ 
+ router = APIRouter(tags=["notifications"])
++
++
++@router.get("/notifications", response_model=NotificationList)
++def list_notifications(user: CurrentUser, db: DB) -> NotificationList:
++    return service.list_notifications(db, user.id)
++
++
++@router.post("/notifications/{notificationId}/read", status_code=204)
++def mark_read(
++    notification_id: Annotated[UUID, Path(alias="notificationId")],
++    user: CurrentUser,
++    db: DB,
++) -> Response:
++    service.mark_read(db, user.id, notification_id)
++    return Response(status_code=204)
++
++
++@router.post("/notifications/read-all", status_code=204)
++def mark_all_read(user: CurrentUser, db: DB) -> Response:
++    service.mark_all_read(db, user.id)
++    return Response(status_code=204)
+diff --git a/backend/app/modules/notifications/schemas.py b/backend/app/modules/notifications/schemas.py
+index bb35f98..72197be 100644
+--- a/backend/app/modules/notifications/schemas.py
++++ b/backend/app/modules/notifications/schemas.py
+@@ -1 +1,71 @@
+ """Pydantic request and response models of the `notifications` module. Owner: Liwa."""
++
++from datetime import UTC, datetime
++from typing import Literal
++from uuid import UUID
++
++from pydantic import AwareDatetime, BaseModel, ConfigDict, field_validator, model_serializer
++from pydantic.alias_generators import to_camel
++
++NotificationType = Literal[
++    "added_to_project",
++    "lock_date_changed",
++    "request_received",
++    "request_accepted",
++    "request_declined",
++    "request_cancelled",
++    "request_expired",
++    "request_withdrawn",
++    "teams_published",
++    "team_changed",
++]
++
++
++class NotificationPayload(BaseModel):
++    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
++
++    project_title: str
++    other_student_name: str | None = None
++    new_lock_at: AwareDatetime | None = None
++    team_number: int | None = None
++
++    @field_validator("new_lock_at")
++    @classmethod
++    def utc_lock_date(cls, value: datetime | None) -> datetime | None:
++        return value.astimezone(UTC) if value is not None else None
++
++    @model_serializer(mode="wrap")
++    def omit_unused_fields(self, handler):
++        # Optional payload fields are absent, not null, in the API contract.
++        return {key: value for key, value in handler(self).items() if value is not None}
++
++
++class NotificationResponse(BaseModel):
++    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
++
++    id: UUID
++    type: NotificationType
++    project_id: UUID | None
++    payload: NotificationPayload
++    created_at: AwareDatetime
++    read_at: AwareDatetime | None
++
++    @field_validator("created_at", "read_at")
++    @classmethod
++    def utc_timestamp(cls, value: datetime | None) -> datetime | None:
++        return value.astimezone(UTC) if value is not None else None
++
++
++class NotificationList(BaseModel):
++    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
++
++    unread_count: int
++    items: list[NotificationResponse]
++
++
++class TeamNotificationOutcome(BaseModel):
++    """D32 fields included in successful SaveChangeResult and PublishResult responses."""
++
++    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
++
++    notification_failed: bool
+diff --git a/backend/app/modules/notifications/service.py b/backend/app/modules/notifications/service.py
+index 71e3d7e..32f47b2 100644
+--- a/backend/app/modules/notifications/service.py
++++ b/backend/app/modules/notifications/service.py
+@@ -1 +1,117 @@
+ """Business rules of the `notifications` module (REQ-7). Owner: Liwa."""
++
++import logging
++from collections.abc import Mapping
++from typing import Any, Literal
++from uuid import UUID
++
++from pydantic import TypeAdapter
++from sqlalchemy.orm import Session
++
++from app.core import clock
++from app.core.errors import not_found
++from app.db.repositories import notifications as repository
++from app.db.session import get_sessionmaker
++from app.modules.notifications.schemas import (
++    NotificationList,
++    NotificationPayload,
++    NotificationResponse,
++    NotificationType,
++    TeamNotificationOutcome,
++)
++
++_notification_type = TypeAdapter(NotificationType)
++_log = logging.getLogger(__name__)
++
++
++def notify(
++    db: Session,
++    user_id: UUID,
++    notification_type: NotificationType,
++    *,
++    payload: dict[str, Any],
++    project_id: UUID | None = None,
++) -> NotificationResponse:
++    """Create an in-app message in the caller's transaction; never commit or email.
++
++    The calling operation owns authorization and idempotency. Call only once per
++    event/recipient, after checking any repeated-command/idempotency key.
++    Invalid internal payloads raise ValueError before any database write.
++    """
++    if notification_type in ("teams_published", "team_changed"):
++        raise ValueError("Use commit_and_notify_teams for this event (D32)")
++    kind = _notification_type.validate_python(notification_type)
++    data = NotificationPayload.model_validate(payload)
++    required = None
++    if kind.startswith("request_"):
++        required = "other_student_name"
++    elif kind == "lock_date_changed":
++        required = "new_lock_at"
++    if required is not None and getattr(data, required) is None:
++        raise ValueError(f"{kind} requires {required}")
++    row = repository.create(
++        db,
++        user_id=user_id,
++        notification_type=kind,
++        project_id=project_id,
++        payload=data.model_dump(mode="json", by_alias=True),
++        created_at=clock.now(),
++    )
++    return NotificationResponse.model_validate(row)
++
++
++def commit_and_notify_teams(
++    db: Session,
++    notification_type: Literal["team_changed", "teams_published"],
++    *,
++    project_id: UUID,
++    project_title: str,
++    recipients: Mapping[UUID, int],
++) -> TeamNotificationOutcome:
++    """Commit the assignment first, then create the entire in-app batch (D32).
++
++    recipients maps each affected account to its team number. Only a fresh
++    successful command calls this helper. A failed assignment commit propagates.
++    """
++    if notification_type not in ("team_changed", "teams_published"):
++        raise ValueError("Only team_changed and teams_published use post-commit delivery")
++    db.commit()
++    if recipients:
++        try:
++            with get_sessionmaker().begin() as notifications_db:
++                for user_id, team_number in recipients.items():
++                    payload = NotificationPayload(
++                        project_title=project_title, team_number=team_number
++                    )
++                    if payload.team_number is None:
++                        raise ValueError("A team notification requires teamNumber")
++                    repository.create(
++                        notifications_db,
++                        user_id=user_id,
++                        notification_type=notification_type,
++                        project_id=project_id,
++                        payload=payload.model_dump(mode="json", by_alias=True),
++                        created_at=clock.now(),
++                    )
++        except Exception:
++            _log.exception(
++                "Could not create %s notifications for project %s", notification_type, project_id
++            )
++            return TeamNotificationOutcome(notification_failed=True)
++    return TeamNotificationOutcome(notification_failed=False)
++
++
++def list_notifications(db: Session, user_id: UUID) -> NotificationList:
++    items = [
++        NotificationResponse.model_validate(row) for row in repository.list_for_user(db, user_id)
++    ]
++    return NotificationList(unread_count=sum(item.read_at is None for item in items), items=items)
++
++
++def mark_read(db: Session, user_id: UUID, notification_id: UUID) -> None:
++    if not repository.mark_read(db, user_id, notification_id, clock.now()):
++        raise not_found()
++
++
++def mark_all_read(db: Session, user_id: UUID) -> None:
++    repository.mark_all_read(db, user_id, clock.now())
+diff --git a/backend/tests/api/README.md b/backend/tests/api/README.md
+index 69648c9..35b4a6d 100644
+--- a/backend/tests/api/README.md
++++ b/backend/tests/api/README.md
+@@ -1,3 +1,33 @@
+ # `tests/api` — Owner: Liwa
+ 
+ API tests of every endpoint and the security matrix (Sara reviews the tests of Liwa's own modules).
++
++## Harness
++
++Depends on Yosr's `test/db-fixture` (PR #22), which provides `db_session`,
++`app`, and `client` from `tests/conftest.py`. Factories flush without committing;
++the request sees those rows and the outer transaction rolls back after each test.
++
++- `user_factory(role="student", status="active", **overrides)` creates a unique
++  account with a real password hash. Default password: `Test-password-123`.
++- `project_factory(instructor=None, **overrides)` creates a project and, if needed,
++  its instructor owner.
++- `login_as(user)` sets a signed session cookie on `client`, replacing any previous
++  session. It does not mock auth dependencies or exercise the login endpoint.
++- `movable_clock` freezes UTC application time; use `.advance(hours=8)` or
++  `.set_now(aware_datetime)`. Time is reset during teardown.
++
++From `backend`, with `TEST_DATABASE_URL` pointing to a disposable PostgreSQL
++database whose name contains `test`, run:
++
++```sh
++python -m pytest tests/api -q
++python -m ruff check tests/api
++```
++
++The shared fixture drops and rebuilds that test database's schema. Without the
++variable, database tests skip; skips do not count as passing integration checks.
++
++`test_harness.py` uses test-only routes for session, account-status, role and expiry
++checks. Real `/auth/login` and profile API tests remain due when those endpoints
++land. This branch also needs current main's PostgreSQL CI setup before handover.
+diff --git a/backend/tests/api/conftest.py b/backend/tests/api/conftest.py
+new file mode 100644
+index 0000000..386edb9
+--- /dev/null
++++ b/backend/tests/api/conftest.py
+@@ -0,0 +1,80 @@
++"""Liwa's API harness, layered on Yosr's transaction-isolated DB fixtures."""
++
++from datetime import UTC, datetime
++from uuid import uuid4
++
++import pytest
++
++from app.core import clock, security
++from app.core.config import get_settings
++from app.db.models import Project, User
++
++
++@pytest.fixture
++def movable_clock():
++    """Freeze application time; callers may set_now() or advance()."""
++    clock.set_now(datetime(2026, 11, 24, 9, tzinfo=UTC))
++    try:
++        yield clock
++    finally:
++        clock.reset()
++
++
++@pytest.fixture
++def user_factory(db_session):
++    def create(*, role="student", status="active", password="Test-password-123", **overrides):
++        domain = "medipol.edu.tr" if role == "instructor" else "std.medipol.edu.tr"
++        values = {
++            "email": f"test-{uuid4().hex}@{domain}",
++            "full_name": "API Test User",
++            "role": role,
++            "status": status,
++            "language": "en",
++            "password_hash": security.hash_password(password),
++        }
++        values.update(overrides)
++        user = User(**values)
++        db_session.add(user)
++        db_session.flush()
++        return user
++
++    return create
++
++
++@pytest.fixture
++def project_factory(db_session, user_factory):
++    def create(*, instructor=None, **overrides):
++        instructor = instructor if instructor is not None else user_factory(role="instructor")
++        values = {
++            "instructor_id": instructor.id,
++            "title": "API Test Project",
++            "course_name": "Software Engineering",
++            "min_team_size": 3,
++            "max_team_size": 5,
++            "lock_at": datetime(2026, 12, 1, 9, tzinfo=UTC),
++        }
++        values.update(overrides)
++        project = Project(**values)
++        db_session.add(project)
++        db_session.flush()
++        return project
++
++    return create
++
++
++@pytest.fixture
++def login_as(client):
++    """Install a real signed session, without bypassing authentication dependencies.
++
++    This is setup for protected-endpoint tests, not a test of POST /auth/login.
++    """
++
++    def login(user):
++        name = get_settings().session_cookie_name
++        for cookie in list(client.cookies.jar):
++            if cookie.name == name:
++                client.cookies.jar.clear(cookie.domain, cookie.path, cookie.name)
++        client.cookies.set(name, security.create_session_token(user.id))
++        return client
++
++    return login
+diff --git a/backend/tests/api/test_harness.py b/backend/tests/api/test_harness.py
+new file mode 100644
+index 0000000..3ac36bd
+--- /dev/null
++++ b/backend/tests/api/test_harness.py
+@@ -0,0 +1,75 @@
++"""Session integration checks on test-only routes until auth endpoints land.
++
++Uses the real auth dependencies, repository, signed cookies and PostgreSQL.
++These checks do not claim coverage of the still-unimplemented login endpoint.
++"""
++
++import pytest
++
++from app.core.config import get_settings
++from app.core.deps import CurrentUser, Instructor
++from app.core.errors import AppError, install_error_handlers
++
++
++@pytest.fixture
++def auth_routes(app):
++    # The pending G1 application wiring installs these in production.
++    if AppError not in app.exception_handlers:
++        install_error_handlers(app)
++
++    @app.get("/api/v1/_test/me")
++    def me(user: CurrentUser):
++        return {"id": str(user.id), "role": user.role}
++
++    @app.get("/api/v1/_test/instructor")
++    def instructor(user: Instructor):
++        return {"id": str(user.id)}
++
++
++@pytest.fixture
++def api(auth_routes, client):
++    return client
++
++
++def test_anonymous_session_is_rejected(api):
++    response = api.get("/api/v1/_test/me")
++    assert response.status_code == 401
++    assert response.json()["error"]["code"] == "NOT_AUTHENTICATED"
++
++
++def test_session_reads_factory_user_and_switches_identity(api, user_factory, login_as):
++    first, second = user_factory(), user_factory(role="instructor")
++    for user in (first, second):
++        login_as(user)
++        response = api.get("/api/v1/_test/me")
++        assert response.status_code == 200
++        assert response.json() == {"id": str(user.id), "role": user.role}
++
++
++def test_pending_account_cannot_use_signed_session(api, user_factory, login_as):
++    login_as(user_factory(status="pending"))
++    assert api.get("/api/v1/_test/me").status_code == 401
++
++
++def test_student_cannot_access_instructor_route(api, user_factory, login_as):
++    login_as(user_factory())
++    response = api.get("/api/v1/_test/instructor")
++    assert response.status_code == 403
++    assert response.json()["error"]["code"] == "FORBIDDEN"
++
++
++def test_session_expires_at_boundary(api, user_factory, login_as, movable_clock):
++    login_as(user_factory())
++    movable_clock.advance(hours=get_settings().session_hours, seconds=-1)
++    assert api.get("/api/v1/_test/me").status_code == 200
++    movable_clock.advance(seconds=1)
++    assert api.get("/api/v1/_test/me").status_code == 401
++
++
++def test_project_factory_creates_valid_owner(db_session, project_factory):
++    from app.db.models import User
++
++    project = project_factory()
++    owner = db_session.get(User, project.instructor_id)
++    assert owner.role == "instructor"
++    assert project.min_team_size <= project.max_team_size
+diff --git a/backend/tests/api/test_notifications.py b/backend/tests/api/test_notifications.py
+new file mode 100644
+index 0000000..fec5062
+--- /dev/null
++++ b/backend/tests/api/test_notifications.py
+@@ -0,0 +1,341 @@
++"""REQ-7 notification API and helper through the real application and PostgreSQL."""
++
++from datetime import UTC, datetime
++from uuid import uuid4
++
++import pytest
++from sqlalchemy import delete, func, select
++from sqlalchemy.exc import IntegrityError
++from sqlalchemy.orm import Session
++
++from app.core import clock
++from app.db.models import Notification, Project, TeamConfiguration, User
++from app.modules.notifications.service import commit_and_notify_teams, notify
++
++ROOT = "/api/v1/notifications"
++EVENTS = [
++    ("added_to_project", {}),
++    ("lock_date_changed", {"newLockAt": "2026-12-01T12:00:00+03:00"}),
++    *[
++        (kind, {"otherStudentName": "Ayşe"})
++        for kind in (
++            "request_received",
++            "request_accepted",
++            "request_declined",
++            "request_cancelled",
++            "request_expired",
++            "request_withdrawn",
++        )
++    ],
++]
++
++
++@pytest.fixture
++def notification_factory(db_session, user_factory, movable_clock):
++    def create(user=None, *, kind="added_to_project", payload=None, project_id=None):
++        user = user if user is not None else user_factory()
++        return notify(
++            db_session,
++            user.id,
++            kind,
++            project_id=project_id,
++            payload={"projectTitle": "Software Engineering"} if payload is None else payload,
++        )
++
++    return create
++
++
++@pytest.mark.parametrize("kind,extra", EVENTS)
++def test_event_payload_round_trip(
++    client,
++    db_session,
++    user_factory,
++    project_factory,
++    login_as,
++    movable_clock,
++    kind,
++    extra,
++):
++    user = user_factory()
++    project = project_factory()
++    payload = {"projectTitle": project.title, **extra}
++    created = notify(db_session, user.id, kind, project_id=project.id, payload=payload)
++    login_as(user)
++    response = client.get(ROOT)
++    assert response.status_code == 200
++    expected = {**payload}
++    if kind == "lock_date_changed":
++        expected["newLockAt"] = "2026-12-01T09:00:00Z"
++    assert response.json() == {
++        "unreadCount": 1,
++        "items": [
++            {
++                "id": str(created.id),
++                "type": kind,
++                "projectId": str(project.id),
++                "payload": expected,
++                "createdAt": "2026-11-24T09:00:00Z",
++                "readAt": None,
++            }
++        ],
++    }
++
++
++@pytest.mark.parametrize("role", ["student", "instructor"])
++def test_empty_inbox_for_either_role(client, login_as, user_factory, role):
++    login_as(user_factory(role=role))
++    response = client.get(ROOT)
++    assert response.status_code == 200
++    assert response.json() == {"unreadCount": 0, "items": []}
++
++
++def test_list_is_private_newest_first_with_unread_count(
++    client,
++    user_factory,
++    notification_factory,
++    login_as,
++    movable_clock,
++):
++    owner, other = user_factory(), user_factory()
++    old = notification_factory(owner)
++    movable_clock.advance(minutes=1)
++    newer = notification_factory(owner)
++    notification_factory(other)
++    login_as(owner)
++    assert client.post(f"{ROOT}/{old.id}/read").status_code == 204
++    body = client.get(ROOT).json()
++    assert body["unreadCount"] == 1
++    assert [item["id"] for item in body["items"]] == [str(newer.id), str(old.id)]
++    assert body["items"][0]["projectId"] is None
++
++
++@pytest.mark.parametrize(
++    "method,path",
++    [
++        ("get", ROOT),
++        ("post", f"{ROOT}/{uuid4()}/read"),
++        ("post", f"{ROOT}/read-all"),
++    ],
++)
++@pytest.mark.parametrize("status", [None, "pending"])
++def test_endpoints_require_active_session(client, login_as, user_factory, method, path, status):
++    if status:
++        login_as(user_factory(status=status))
++    response = getattr(client, method)(path)
++    assert response.status_code == 401
++    assert response.json()["error"]["code"] == "NOT_AUTHENTICATED"
++
++
++def test_foreign_and_missing_ids_have_same_404(
++    client,
++    login_as,
++    user_factory,
++    notification_factory,
++    db_session,
++):
++    foreign = notification_factory()
++    login_as(user_factory())
++    responses = [client.post(f"{ROOT}/{key}/read") for key in (foreign.id, uuid4())]
++    assert [response.status_code for response in responses] == [404, 404]
++    assert responses[0].json() == responses[1].json() == {"error": {"code": "NOT_FOUND"}}
++    assert db_session.get(Notification, foreign.id).read_at is None
++
++
++def test_mark_one_is_idempotent(
++    client, login_as, user_factory, notification_factory, movable_clock
++):
++    user = user_factory()
++    notification = notification_factory(user)
++    login_as(user)
++    path = f"{ROOT}/{notification.id}/read"
++    first = client.post(path)
++    assert first.status_code == 204
++    assert first.content == b""
++    timestamp = client.get(ROOT).json()["items"][0]["readAt"]
++    movable_clock.advance(hours=1)
++    assert client.post(path).status_code == 204
++    body = client.get(ROOT).json()
++    assert body["unreadCount"] == 0
++    assert body["items"][0]["readAt"] == timestamp
++
++
++def test_mark_all_only_updates_own_unread_rows(
++    client,
++    login_as,
++    user_factory,
++    notification_factory,
++    movable_clock,
++    db_session,
++):
++    user = user_factory()
++    first, second = notification_factory(user), notification_factory(user)
++    foreign = notification_factory()
++    login_as(user)
++    client.post(f"{ROOT}/{first.id}/read")
++    first_read = movable_clock.now()
++    movable_clock.advance(minutes=5)
++    response = client.post(f"{ROOT}/read-all")
++    assert response.status_code == 204 and response.content == b""
++    assert db_session.get(Notification, first.id).read_at == first_read
++    assert db_session.get(Notification, second.id).read_at == movable_clock.now()
++    assert db_session.get(Notification, foreign.id).read_at is None
++    movable_clock.advance(minutes=5)
++    assert client.post(f"{ROOT}/read-all").status_code == 204
++    assert client.get(ROOT).json()["unreadCount"] == 0
++    assert db_session.get(Notification, second.id).read_at != movable_clock.now()
++
++
++@pytest.mark.parametrize("all_read", [False, True])
++def test_read_requires_fetch_header(
++    client,
++    login_as,
++    user_factory,
++    notification_factory,
++    db_session,
++    all_read,
++):
++    user = user_factory()
++    notification = notification_factory(user)
++    login_as(user)
++    suffix = "read-all" if all_read else f"{notification.id}/read"
++    response = client.post(f"{ROOT}/{suffix}", headers={"X-Requested-With": ""})
++    assert response.status_code == 403
++    assert response.json()["error"]["code"] == "FORBIDDEN"
++    assert db_session.get(Notification, notification.id).read_at is None
++
++
++def test_invalid_uuid_returns_contract_error(client, login_as, user_factory):
++    login_as(user_factory())
++    response = client.post(f"{ROOT}/not-a-uuid/read")
++    assert response.status_code == 422
++    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
++
++
++@pytest.mark.parametrize(
++    "kind,payload",
++    [
++        ("email", {"projectTitle": "P"}),
++        ("added_to_project", {}),
++        ("request_received", {"projectTitle": "P"}),
++        ("lock_date_changed", {"projectTitle": "P"}),
++        ("added_to_project", {"projectTitle": "P", "email": "private@example.com"}),
++        ("lock_date_changed", {"projectTitle": "P", "newLockAt": "2026-12-01T12:00:00"}),
++    ],
++)
++def test_invalid_internal_payload_does_not_write(db_session, user_factory, kind, payload):
++    user = user_factory()
++    with pytest.raises(ValueError):
++        notify(db_session, user.id, kind, payload=payload)
++    assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
++
++
++@pytest.mark.parametrize("event", ["teams_published", "team_changed"])
++def test_team_events_require_the_post_commit_helper(db_session, user_factory, event):
++    with pytest.raises(ValueError, match="commit_and_notify_teams"):
++        notify(db_session, user_factory().id, event, payload={"projectTitle": "P", "teamNumber": 2})
++    assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
++
++
++def test_notification_joins_callers_transaction(db_session, db_engine, user_factory, movable_clock):
++    user = user_factory()
++    with pytest.raises(RuntimeError), db_session.begin_nested():
++        created = notify(db_session, user.id, "added_to_project", payload={"projectTitle": "P"})
++        assert db_session.get(Notification, created.id) is not None
++        with db_engine.connect() as connection:
++            assert connection.scalar(select(func.count()).select_from(Notification)) == 0
++        raise RuntimeError("calling operation failed")
++    assert db_session.scalar(select(func.count()).select_from(Notification)) == 0
++    assert movable_clock.now() == datetime(2026, 11, 24, 9, tzinfo=UTC)
++
++
++@pytest.fixture
++def saved_project(db_engine):
++    # D32 needs real commits visible to a second session. Remove only these rows.
++    with Session(db_engine, expire_on_commit=False) as setup, setup.begin():
++        owner = User(
++            email=f"{uuid4()}@medipol.edu.tr",
++            full_name="Instructor",
++            role="instructor",
++            status="active",
++            password_hash="unused",
++        )
++        student = User(
++            email=f"{uuid4()}@std.medipol.edu.tr",
++            full_name="Student",
++            role="student",
++            status="active",
++            password_hash="unused",
++        )
++        setup.add_all([owner, student])
++        setup.flush()
++        project = Project(
++            instructor_id=owner.id,
++            title="D32",
++            course_name="SE",
++            min_team_size=1,
++            max_team_size=4,
++            lock_at=clock.now(),
++        )
++        setup.add(project)
++        setup.flush()
++        config = TeamConfiguration(project_id=project.id, kind="draft", revision=1)
++        setup.add(config)
++    try:
++        yield project.id, config.id, student.id
++    finally:
++        with Session(db_engine) as cleanup, cleanup.begin():
++            cleanup.execute(delete(Project).where(Project.id == project.id))
++            cleanup.execute(delete(User).where(User.id.in_([owner.id, student.id])))
++
++
++@pytest.mark.parametrize("event", ["teams_published", "team_changed"])
++@pytest.mark.parametrize("delivery", ["ok", "failed", "empty"])
++def test_team_notification_outcome(db_engine, saved_project, delivery, event):
++    project_id, config_id, student_id = saved_project
++    recipients = {} if delivery == "empty" else {student_id: 2}
++    if delivery == "failed":
++        recipients[uuid4()] = 3  # Recipient FK fails after the first insert.
++    with Session(db_engine) as writer:
++        writer.get(TeamConfiguration, config_id).revision = 2
++        outcome = commit_and_notify_teams(
++            writer,
++            event,
++            project_id=project_id,
++            project_title="D32",
++            recipients=recipients,
++        )
++    assert outcome.model_dump(by_alias=True) == {"notificationFailed": delivery == "failed"}
++    with Session(db_engine) as reader:
++        assert reader.get(TeamConfiguration, config_id).revision == 2
++        rows = reader.scalars(
++            select(Notification).where(Notification.project_id == project_id)
++        ).all()
++        if delivery == "ok":
++            [row] = rows
++            assert (row.type, row.user_id, row.payload) == (
++                event,
++                student_id,
++                {"projectTitle": "D32", "teamNumber": 2},
++            )
++        else:
++            assert rows == []
++
++
++def test_failed_assignment_commit_creates_no_team_notification(db_engine, saved_project):
++    project_id, config_id, student_id = saved_project
++    with Session(db_engine) as writer:
++        writer.get(TeamConfiguration, config_id).revision = 0  # Violates the revision constraint.
++        with pytest.raises(IntegrityError):
++            commit_and_notify_teams(
++                writer,
++                "team_changed",
++                project_id=project_id,
++                project_title="D32",
++                recipients={student_id: 2},
++            )
++    with Session(db_engine) as reader:
++        assert reader.get(TeamConfiguration, config_id).revision == 1
++        assert (
++            reader.scalar(select(Notification.id).where(Notification.project_id == project_id))
++            is None
++        )
+diff --git a/backend/tests/unit/test_evaluation.py b/backend/tests/unit/test_evaluation.py
+index 3b2cdef..a8f63e2 100644
+--- a/backend/tests/unit/test_evaluation.py
++++ b/backend/tests/unit/test_evaluation.py
+@@ -1,12 +1,21 @@
+ """REQ-46 boundaries and D5 incomplete-profile behavior. Owner: Liwa."""
+ 
++import json
+ from copy import deepcopy
+ from dataclasses import replace
+ from unittest import TestCase
+ from uuid import UUID
+ 
+-from app.domain.types import ProjectSettings, RoleReq, SkillReq, StudentInput
+-from app.modules.evaluation.service import evaluate_team
++from app.domain.types import (
++    ConfigurationSummary,
++    MetCount,
++    ProjectSettings,
++    RoleReq,
++    SkillCounts,
++    SkillReq,
++    StudentInput,
++)
++from app.modules.evaluation.service import evaluate_team, explanation_items, summarize
+ 
+ SKILL = UUID(int=100)
+ ROLE = UUID(int=200)
+@@ -17,6 +26,74 @@ def student(index=1, **kwargs):
+     return StudentInput(entry_id=UUID(int=index), complete=True, **kwargs)
+ 
+ 
++class EvaluationOutputTests(TestCase):
++    def setUp(self):
++        self.other_skill = UUID(int=101)
++        self.settings = ProjectSettings(
++            1, 5, skill_reqs=(SkillReq(SKILL, 2, 1), SkillReq(self.other_skill, 3, 1)),
++            role_reqs=(RoleReq(ROLE, 1), RoleReq(OTHER_ROLE, 1)),
++            experience_required=True, min_shared_hours=2,
++        )
++        self.first = [
++            student(1, skills={SKILL: 2, self.other_skill: 1}, roles=frozenset({ROLE}),
++                    slots=frozenset({8, 9}), has_experience=True),
++            StudentInput(UUID(int=2), complete=False),
++        ]
++        self.second = [
++            student(3, roles=frozenset({ROLE, OTHER_ROLE})),
++            StudentInput(UUID(int=4), complete=False),
++        ]
++
++    def test_summary_counts_team_skill_pairs_and_whole_team_criteria(self):
++        self.assertEqual(summarize([self.first, self.second], self.settings), ConfigurationSummary(
++            required_skills=SkillCounts(covered=1, weak=1, missing=2),
++            experience=MetCount(1, 2), preferred_roles=MetCount(1, 2),
++            shared_hours=MetCount(1, 2), profile_incomplete_count=2,
++        ))
++
++    def test_empty_configuration_and_unconfigured_criteria(self):
++        self.assertEqual(summarize([], self.settings), ConfigurationSummary(
++            SkillCounts(0, 0, 0), MetCount(0, 0), MetCount(0, 0), MetCount(0, 0), 0,
++        ))
++        settings = ProjectSettings(1, 5)
++        members = [student(has_experience=True)]
++        self.assertEqual(summarize([members], settings), ConfigurationSummary(
++            SkillCounts(0, 0, 0), None, None, MetCount(1, 1), 0,
++        ))
++        self.assertEqual(explanation_items(evaluate_team(members, settings)), [
++            {"key": "explanation.sharedHours.met", "params": {"hours": 0, "minimum": 0}},
++        ])
++
++    def test_explanation_items_give_localizable_evidence_and_name_each_unmet_role(self):
++        items = explanation_items(evaluate_team(self.first, self.settings))
++        self.assertEqual(json.loads(json.dumps(items)), [
++            {"key": "explanation.skill.covered", "params": {
++                "skillId": str(SKILL), "minLevel": "intermediate", "membersNeeded": 1,
++                "membersQualified": 1, "membersWithSkill": 1}},
++            {"key": "explanation.skill.weak", "params": {
++                "skillId": str(self.other_skill), "minLevel": "advanced", "membersNeeded": 1,
++                "membersQualified": 0, "membersWithSkill": 1}},
++            {"key": "explanation.experience.met", "params": {"experiencedCount": 1}},
++            {"key": "explanation.role.met", "params": {
++                "roleId": str(ROLE), "membersNeeded": 1, "membersWithRole": 1}},
++            {"key": "explanation.role.not_met", "params": {
++                "roleId": str(OTHER_ROLE), "membersNeeded": 1, "membersWithRole": 0}},
++            {"key": "explanation.sharedHours.met", "params": {"hours": 2, "minimum": 2}},
++            {"key": "explanation.profile.incomplete", "params": {"count": 1}},
++        ])
++        items = explanation_items(evaluate_team(self.second, self.settings))
++        self.assertEqual([item for item in items if item["key"] == "explanation.skill.missing"], [
++            {"key": "explanation.skill.missing", "params": {
++                "skillId": str(skill_id), "minLevel": level, "membersNeeded": 1,
++                "membersQualified": 0, "membersWithSkill": 0}}
++            for skill_id, level in [(SKILL, "intermediate"), (self.other_skill, "advanced")]
++        ])
++        self.assertIn({"key": "explanation.experience.not_met",
++                       "params": {"experiencedCount": 0}}, items)
++        self.assertIn({"key": "explanation.sharedHours.not_met",
++                       "params": {"hours": 0, "minimum": 2}}, items)
++
++
+ class EvaluateTeamTests(TestCase):
+     def test_skill_levels_and_member_thresholds(self):
+         settings = ProjectSettings(1, 5, skill_reqs=(SkillReq(SKILL, 2, 2),))
+diff --git a/docs/api/openapi.yaml b/docs/api/openapi.yaml
+index 7456211..01ee3ba 100644
+--- a/docs/api/openapi.yaml
++++ b/docs/api/openapi.yaml
+@@ -1067,11 +1067,11 @@ paths:
+               $ref: '#/components/schemas/SaveChangeRequest'
+       responses:
+         '200':
+-          description: Saved configuration with revision + 1
++          description: Saved configuration with revision + 1, including the post-commit notification outcome (D32).
+           content:
+             application/json:
+               schema:
+-                $ref: '#/components/schemas/Configuration'
++                $ref: '#/components/schemas/SaveChangeResult'
+         '401':
+           $ref: '#/components/responses/Unauthorized'
+         '403':
+@@ -3105,9 +3105,24 @@ components:
+           default: false
+       required:
+       - baseRevision
++    NotificationFailed:
++      type: boolean
++      description: D32. True if the post-commit notification batch failed. The assignment is saved.
++        False if notifications succeeded or none were needed. On true, show the Instructor a warning.
++    SaveChangeResult:
++      allOf:
++      - $ref: '#/components/schemas/Configuration'
++      - type: object
++        properties:
++          notificationFailed:
++            $ref: '#/components/schemas/NotificationFailed'
++        required:
++        - notificationFailed
+     PublishResult:
+       type: object
+       properties:
++        notificationFailed:
++          $ref: '#/components/schemas/NotificationFailed'
+         projectId:
+           type: string
+           format: uuid
+@@ -3120,4 +3135,5 @@ components:
+       required:
+       - projectId
+       - state
+-      - publishedAt
+\ No newline at end of file
++      - publishedAt
++      - notificationFailed
