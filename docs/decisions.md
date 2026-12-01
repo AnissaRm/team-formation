@@ -59,6 +59,15 @@ fill the gaps it leaves open.
 | D28 | Project and class-list repository functions | Written by Sara in `backend/app/db/repositories/projects.py` (PR by Fri 27 Nov; Yosr reviews as folder owner). Yosr’s Mon 30 Nov item keeps the repositories for requests and configurations; notifications are in Liwa’s #24. | Sara’s `projects/` endpoints are due before Yosr’s repositories (question: Sara). |
 | D29 | Part 3 class diagram | Every object in a sequence diagram is an instance of a class in Fig 2.2: GenerationRun (entity) and the «control» classes GenerationController, TeammateRequestController and TeamModificationController are added. The React pages (boundary) are not shown, and section 2.2 says so. | Class diagram and sequence diagrams must agree (course notation). |
 
+## Decided 30 Nov 2026 (posted in the group; objections until Tue 1 Dec, 19:30)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D30 | Self-calls in sequence diagrams | The self-calls `buildAndSolveModel()` (Fig 3.1) and `rankByComplementAndProjectFit()` (Fig 3.2) are not added to Fig 2.2. Part 3 section 3.1 says in one sentence that they are internal steps of the controller. | They are internal steps, not operations that another object calls, and Fig 2.2 stays as reviewed for the hand-in (input: Sara, Lina). |
+| D31 | TeamModificationController in Part 3 | Operations `getTeams(projectId)`, `previewChange(operation, baseRevision)` and `saveChange(operation, baseRevision, acknowledgeWarnings, idempotencyKey)`. The project ID comes from the URL; the key comes from the `Idempotency-Key` header (REL-2). | Matches the API (`POST /projects/{id}/teams/changes/preview` and `POST /projects/{id}/teams/changes`) and Fig 3.3 (input: Lina, Liwa, Safa). |
+| D32 | Notification failure after a team change | `team_changed` and `teams_published` notifications are created after the change is committed. If creating them fails, the change stays and the response carries `notificationFailed: true`, so the Instructor is warned. All other notifications stay in the same transaction as their change (roadmap Shared contracts section 8). Contract change in #24: the response of `POST /projects/{id}/teams/changes` (`SaveChangeResult`) and `PublishResult` both carry `notificationFailed`. Sara applies it to publish. | SRS Modify Teams 9a and Approve & Publish 8a keep the change when the notification fails (question: Liwa). |
+| D33 | Idempotency-Key replay helper | One shared helper in `backend/app/db/repositories/idempotency.py`, written by Sara (needed first in #16 for `POST /projects`), reviewed by Yosr as folder owner, reused by Liwa for `POST /projects/{id}/teams/changes`. Refinement (Yosr, 1 Dec): after the notify step, teams/changes calls the helper's `save()` again to store `notificationFailed`, so a replay with the same key returns the first full response. Publish has no key; it is safe to repeat through its state checks. | REL-2: a repeated key from the same user within 24 hours returns the first response; one helper keeps both endpoints identical (question: Sara). |
+
 ## Still open (see the roadmap for dates)
 
 D9 final delivery date, D13 data retention, D14 cut list,
