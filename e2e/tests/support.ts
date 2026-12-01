@@ -16,20 +16,16 @@ export function uniqueEmail(domain: 'std.medipol.edu.tr' | 'medipol.edu.tr', tag
 /**
  * The verification link of an address.
  * Mock: the mock server accepts the token "valid".
- * Stack: read from the development email log (EMAIL_BACKEND=console). E2E_EMAIL_LOG_URL is the
- * test-only endpoint that lists sent emails; it is added with Yosr's auth module.
+ * Stack: not decided yet. There are no test-only endpoints (agreed 24 Nov), so the way to read
+ * the link (for example the console email backend writing to a file, outside production only)
+ * is to be agreed with Yosr. Until then E2E-1 runs on the mock in CI and is checked once by hand
+ * on the server (test plan §2).
  */
-export async function verificationLink(page: Page, email: string): Promise<string> {
+export async function verificationLink(_page: Page, email: string): Promise<string> {
   if (target === 'mock') return '/verify?token=valid';
-  const logUrl = process.env.E2E_EMAIL_LOG_URL;
-  if (!logUrl)
-    throw new Error('E2E_EMAIL_LOG_URL is needed to read verification links on the stack');
-  const response = await page.request.get(logUrl, { params: { to: email } });
-  expect(response.ok()).toBeTruthy();
-  const body = await response.text();
-  const match = /\/verify\?token=[\w.-]+/.exec(body);
-  if (!match) throw new Error(`No verification link for ${email} in the email log`);
-  return match[0];
+  throw new Error(
+    `No agreed way yet to read the verification link of ${email} on the stack (see e2e/README.md)`,
+  );
 }
 
 export async function logIn(page: Page, email: string, password = PASSWORD) {

@@ -20,7 +20,7 @@ npx playwright install chromium
 npx playwright test
 ```
 
-`npx playwright test` starts the front end with the mock server by itself (port 5174, logged out).
+`npx playwright test` (mock is the default target) starts the front end with the mock server by itself (port 5174, logged out).
 Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright show-report` after a failure.
 
 ## Targets
@@ -29,8 +29,12 @@ Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright sho
   token `valid`. The mock forgets everything on a page reload, so "cannot log in before verifying"
   is only checked on the stack.
 - `E2E_TARGET=stack`: a running stack at `E2E_BASE_URL` (back end + test database + built front end).
-  Also needs `E2E_EMAIL_LOG_URL` (test-only list of sent emails) and `E2E_PASSWORD`
-  (`SEED_DEMO_PASSWORD`). Switch CI to this once auth and profiles run on the test server.
+  Also needs `E2E_PASSWORD` (`SEED_DEMO_PASSWORD`). Runs one scenario at a time, because the
+  runs share the seeded accounts. Switch CI to this once auth and profiles run on the test server.
+- Verification links on the stack: not decided. There are no test-only endpoints (agreed 24 Nov);
+  one option is the console email backend writing to a file that Playwright reads, outside
+  production only. To be agreed with Yosr before it is built. Until then E2E-1 runs on the mock
+  in CI and is checked once by hand on the server.
 
 CI: `.github/workflows/e2e.yml` runs the suite on every pull request that touches `frontend/`,
 `e2e/` or the contract.
