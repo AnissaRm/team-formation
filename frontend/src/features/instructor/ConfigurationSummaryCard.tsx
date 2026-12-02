@@ -29,18 +29,18 @@ export function ConfigurationSummaryCard({ summary, title }: ConfigurationSummar
   if (summary.experience) {
     rows.push({
       label: t('explanation.summary.experience'),
-      value: t('explanation.summary.teamsMet', summary.experience),
+      value: t('explanation.summary.teamsMet', { ...summary.experience }),
     });
   }
   if (summary.preferredRoles) {
     rows.push({
       label: t('explanation.summary.preferredRoles'),
-      value: t('explanation.summary.teamsMet', summary.preferredRoles),
+      value: t('explanation.summary.teamsMet', { ...summary.preferredRoles }),
     });
   }
   rows.push({
     label: t('explanation.summary.sharedHours'),
-    value: t('explanation.summary.teamsMet', summary.sharedHours),
+    value: t('explanation.summary.teamsMet', { ...summary.sharedHours }),
   });
 
   return (
