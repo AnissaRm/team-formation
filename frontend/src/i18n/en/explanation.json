@@ -1,0 +1,44 @@
+{
+  "title": "How this team meets the requirements",
+  "empty": "This project has no team requirements to explain.",
+  "unknownSkill": "Skill no longer in the list",
+  "unknownRole": "Role no longer in the list",
+  "label": {
+    "experience": "Experience",
+    "sharedHours": "Shared hours",
+    "profile": "Profiles"
+  },
+  "skill": {
+    "covered": "Needs {{membersNeeded}} at {{level}} or higher. The team has {{membersQualified}}.",
+    "weak": "Needs {{membersNeeded}} at {{level}} or higher. The team has {{membersQualified}} at that level and {{membersWithSkill}} at any level.",
+    "missing": "Needs {{membersNeeded}} at {{level}} or higher. Nobody in the team lists this skill."
+  },
+  "experience": {
+    "met_one": "{{count}} member has worked on a project before.",
+    "met_other": "{{count}} members have worked on a project before.",
+    "not_met": "Nobody in the team has worked on a project before."
+  },
+  "role": {
+    "met": "Needs {{membersNeeded}}. {{membersWithRole}} chose this role.",
+    "not_met": "Needs {{membersNeeded}}, but only {{membersWithRole}} chose this role."
+  },
+  "sharedHours": {
+    "met": "Free together {{hours}} h a week. The minimum is {{minimum}} h.",
+    "not_met": "Free together only {{hours}} h a week. The minimum is {{minimum}} h."
+  },
+  "profile": {
+    "incomplete_one": "{{count}} member saved no profile before the lock and counts toward team size only.",
+    "incomplete_other": "{{count}} members saved no profile before the lock and count toward team size only."
+  },
+  "summary": {
+    "title": "Configuration summary",
+    "requiredSkills": "Required skills",
+    "skillCounts": "{{covered}} covered · {{weak}} weak · {{missing}} missing",
+    "experience": "Experience",
+    "preferredRoles": "Preferred roles",
+    "sharedHours": "Shared hours",
+    "teamsMet": "{{met}} of {{total}} teams met",
+    "incomplete_one": "{{count}} student saved no profile before the lock.",
+    "incomplete_other": "{{count}} students saved no profile before the lock."
+  }
+}

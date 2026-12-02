@@ -1,0 +1,44 @@
+{
+  "title": "Takım gereksinimleri nasıl karşılıyor",
+  "empty": "Bu projede açıklanacak bir takım gereksinimi yok.",
+  "unknownSkill": "Beceri artık listede yok",
+  "unknownRole": "Rol artık listede yok",
+  "label": {
+    "experience": "Deneyim",
+    "sharedHours": "Ortak saatler",
+    "profile": "Profiller"
+  },
+  "skill": {
+    "covered": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda {{membersQualified}} kişi var.",
+    "weak": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda bu seviyede {{membersQualified}}, herhangi bir seviyede {{membersWithSkill}} kişi var.",
+    "missing": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda bu beceriyi belirten kimse yok."
+  },
+  "experience": {
+    "met_one": "{{count}} üye daha önce bir projede çalıştı.",
+    "met_other": "{{count}} üye daha önce bir projede çalıştı.",
+    "not_met": "Takımda daha önce bir projede çalışmış kimse yok."
+  },
+  "role": {
+    "met": "{{membersNeeded}} kişi gerekiyor. Bu rolü {{membersWithRole}} kişi seçti.",
+    "not_met": "{{membersNeeded}} kişi gerekiyor, ancak bu rolü yalnızca {{membersWithRole}} kişi seçti."
+  },
+  "sharedHours": {
+    "met": "Haftada {{hours}} saat birlikte boşlar. En az {{minimum}} saat gerekiyor.",
+    "not_met": "Haftada yalnızca {{hours}} saat birlikte boşlar. En az {{minimum}} saat gerekiyor."
+  },
+  "profile": {
+    "incomplete_one": "{{count}} üye kilitlenmeden önce profil kaydetmedi, yalnızca takım büyüklüğüne sayılıyor.",
+    "incomplete_other": "{{count}} üye kilitlenmeden önce profil kaydetmedi, yalnızca takım büyüklüğüne sayılıyor."
+  },
+  "summary": {
+    "title": "Yapılandırma özeti",
+    "requiredSkills": "Gerekli beceriler",
+    "skillCounts": "{{covered}} karşılandı · {{weak}} zayıf · {{missing}} eksik",
+    "experience": "Deneyim",
+    "preferredRoles": "Tercih edilen roller",
+    "sharedHours": "Ortak saatler",
+    "teamsMet": "{{total}} takımdan {{met}} tanesi karşılıyor",
+    "incomplete_one": "{{count}} öğrenci kilitlenmeden önce profil kaydetmedi.",
+    "incomplete_other": "{{count}} öğrenci kilitlenmeden önce profil kaydetmedi."
+  }
+}
