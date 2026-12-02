@@ -18,7 +18,7 @@
   "experience": {
     "met_one": "{{count}} member has worked on a project before.",
     "met_other": "{{count}} members have worked on a project before.",
-    "not_met": "Nobody in the team has worked on a project before."
+    "not_met": "No complete profile reports previous project experience."
   },
   "role": {
     "met": "Needs {{membersNeeded}}. {{membersWithRole}} chose this role.",
@@ -29,8 +29,8 @@
     "not_met": "Free together only {{hours}} h a week. The minimum is {{minimum}} h."
   },
   "profile": {
-    "incomplete_one": "{{count}} member saved no profile before the lock and counts toward team size only.",
-    "incomplete_other": "{{count}} members saved no profile before the lock and count toward team size only."
+    "incomplete_one": "{{count}} member had no complete profile at the lock.",
+    "incomplete_other": "{{count}} members had no complete profile at the lock."
   },
   "summary": {
     "title": "Configuration summary",
@@ -40,7 +40,7 @@
     "preferredRoles": "Preferred roles",
     "sharedHours": "Shared hours",
     "teamsMet": "{{met}} of {{total}} teams met",
-    "incomplete_one": "{{count}} student saved no profile before the lock.",
-    "incomplete_other": "{{count}} students saved no profile before the lock."
+    "incomplete_one": "{{count}} student had no complete profile at the lock.",
+    "incomplete_other": "{{count}} students had no complete profile at the lock."
   }
 }

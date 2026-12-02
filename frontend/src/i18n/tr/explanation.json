@@ -18,7 +18,7 @@
   "experience": {
     "met_one": "{{count}} üye daha önce bir projede çalıştı.",
     "met_other": "{{count}} üye daha önce bir projede çalıştı.",
-    "not_met": "Takımda daha önce bir projede çalışmış kimse yok."
+    "not_met": "Tamamlanmış profillerin hiçbirinde önceki proje deneyimi belirtilmemiş."
   },
   "role": {
     "met": "{{membersNeeded}} kişi gerekiyor. Bu rolü {{membersWithRole}} kişi seçti.",
@@ -29,8 +29,8 @@
     "not_met": "Haftada yalnızca {{hours}} saat birlikte boşlar. En az {{minimum}} saat gerekiyor."
   },
   "profile": {
-    "incomplete_one": "{{count}} üye kilitlenmeden önce profil kaydetmedi, yalnızca takım büyüklüğüne sayılıyor.",
-    "incomplete_other": "{{count}} üye kilitlenmeden önce profil kaydetmedi, yalnızca takım büyüklüğüne sayılıyor."
+    "incomplete_one": "Kilit anında {{count}} üyenin tamamlanmış profili yoktu.",
+    "incomplete_other": "Kilit anında {{count}} üyenin tamamlanmış profili yoktu."
   },
   "summary": {
     "title": "Yapılandırma özeti",
@@ -40,7 +40,7 @@
     "preferredRoles": "Tercih edilen roller",
     "sharedHours": "Ortak saatler",
     "teamsMet": "{{total}} takımdan {{met}} tanesi karşılıyor",
-    "incomplete_one": "{{count}} öğrenci kilitlenmeden önce profil kaydetmedi.",
-    "incomplete_other": "{{count}} öğrenci kilitlenmeden önce profil kaydetmedi."
+    "incomplete_one": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu.",
+    "incomplete_other": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu."
   }
 }

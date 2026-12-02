@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { setLanguage } from '../../i18n';
+import { i18n, setLanguage } from '../../i18n';
 import { resources } from '../../i18n/resources';
 import { renderUi } from '../../test/renderUi';
 import { ConfigurationSummaryCard } from './ConfigurationSummaryCard';
-import type { ConfigurationSummary, ExplanationItem, ExplanationNames } from './explanation';
+import {
+  explanationLines,
+  type ConfigurationSummary,
+  type ExplanationItem,
+  type ExplanationNames,
+} from './explanation';
 import { TeamExplanationList } from './TeamExplanationList';
 
 const PYTHON = '00000000-0000-0000-0000-000000000064';
@@ -89,7 +94,7 @@ describe('TeamExplanationList', () => {
   it('shows each item with its name, status and parameters, in the server order', () => {
     renderUi(<TeamExplanationList items={items} evaluation={evaluation} />);
     const rows = screen.getAllByRole('listitem');
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent('Required skill · Python');
     expect(rows[0]).toHaveTextContent('Weak');
     expect(rows[0]).toHaveTextContent(
@@ -101,7 +106,8 @@ describe('TeamExplanationList', () => {
     expect(rows[3]).toHaveTextContent('Preferred role · Tester');
     expect(rows[3]).toHaveTextContent('Needs 2, but only 1 chose this role.');
     expect(within(rows[4]).getByText('2 h of 3')).toBeInTheDocument();
-    expect(rows[5]).toHaveTextContent('1 member saved no profile before the lock');
+    // Frame 26: the incomplete profile is a marker beside the student, not a row here.
+    expect(screen.queryByText(/complete profile/)).not.toBeInTheDocument();
   });
 
   it('leaves out experience when the server sends no experience item', () => {
@@ -138,6 +144,22 @@ describe('TeamExplanationList', () => {
   });
 });
 
+describe('explanationLines', () => {
+  it('still translates the incomplete-profile key and the unmet experience key', () => {
+    const lines = explanationLines(
+      [
+        { key: 'explanation.experience.not_met', params: { experiencedCount: 0 } },
+        { key: 'explanation.profile.incomplete', params: { count: 2 } },
+      ],
+      evaluation,
+      i18n.t,
+    );
+    expect(lines[0].text).toBe('No complete profile reports previous project experience.');
+    expect(lines[1].text).toBe('2 members had no complete profile at the lock.');
+    expect(lines[1].status).toBeUndefined();
+  });
+});
+
 describe('ConfigurationSummaryCard', () => {
   it('shows a count per configured criterion and no combined score', () => {
     renderUi(<ConfigurationSummaryCard summary={summary} />);
@@ -145,7 +167,7 @@ describe('ConfigurationSummaryCard', () => {
     expect(screen.getByText('1 of 2 teams met')).toBeInTheDocument();
     expect(screen.getByText('2 of 2 teams met')).toBeInTheDocument();
     expect(screen.queryByText('Experience')).not.toBeInTheDocument();
-    expect(screen.getByText('1 student saved no profile before the lock.')).toBeInTheDocument();
+    expect(screen.getByText('1 student had no complete profile at the lock.')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 });
