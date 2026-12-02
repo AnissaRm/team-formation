@@ -70,7 +70,7 @@ export function explanationLines(
         return {
           id,
           status,
-          label: name ?? t('explanation.unknownSkill'),
+          label: t('explanation.label.skill', { name: name ?? t('explanation.unknownSkill') }),
           text: t(item.key, { ...params, level: t(`instructor.level.${String(params.minLevel)}`) }),
         };
       }
@@ -79,7 +79,7 @@ export function explanationLines(
         return {
           id,
           status,
-          label: name ?? t('explanation.unknownRole'),
+          label: t('explanation.label.role', { name: name ?? t('explanation.unknownRole') }),
           text: t(item.key, params),
         };
       }

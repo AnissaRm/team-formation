@@ -90,15 +90,15 @@ describe('TeamExplanationList', () => {
     renderUi(<TeamExplanationList items={items} evaluation={evaluation} />);
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(6);
-    expect(rows[0]).toHaveTextContent('Python');
+    expect(rows[0]).toHaveTextContent('Required skill · Python');
     expect(rows[0]).toHaveTextContent('Weak');
     expect(rows[0]).toHaveTextContent(
       'Needs 2 at Intermediate or higher. The team has 1 at that level and 2 at any level.',
     );
-    expect(rows[1]).toHaveTextContent('Docker');
+    expect(rows[1]).toHaveTextContent('Required skill · Docker');
     expect(rows[1]).toHaveTextContent('Missing');
     expect(rows[2]).toHaveTextContent('1 member has worked on a project before.');
-    expect(rows[3]).toHaveTextContent('Tester');
+    expect(rows[3]).toHaveTextContent('Preferred role · Tester');
     expect(rows[3]).toHaveTextContent('Needs 2, but only 1 chose this role.');
     expect(within(rows[4]).getByText('2 h of 3')).toBeInTheDocument();
     expect(rows[5]).toHaveTextContent('1 member saved no profile before the lock');
@@ -121,7 +121,7 @@ describe('TeamExplanationList', () => {
         evaluation={{ skills: [], roles: { items: [] } }}
       />,
     );
-    expect(screen.getByText('Skill no longer in the list')).toBeInTheDocument();
+    expect(screen.getByText('Required skill · Skill no longer in the list')).toBeInTheDocument();
   });
 
   it('speaks Turkish', async () => {

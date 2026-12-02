@@ -4,6 +4,8 @@
   "unknownSkill": "Skill no longer in the list",
   "unknownRole": "Role no longer in the list",
   "label": {
+    "skill": "Required skill · {{name}}",
+    "role": "Preferred role · {{name}}",
     "experience": "Experience",
     "sharedHours": "Shared hours",
     "profile": "Profiles"

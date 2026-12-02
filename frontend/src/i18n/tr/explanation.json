@@ -4,6 +4,8 @@
   "unknownSkill": "Beceri artık listede yok",
   "unknownRole": "Rol artık listede yok",
   "label": {
+    "skill": "Gerekli beceri · {{name}}",
+    "role": "Tercih edilen rol · {{name}}",
     "experience": "Deneyim",
     "sharedHours": "Ortak saatler",
     "profile": "Profiller"
