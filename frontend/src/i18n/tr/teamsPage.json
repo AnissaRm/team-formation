@@ -70,5 +70,6 @@
     "generating": "Takımlar oluşturuluyor. İlerlemeyi proje sayfasından takip edin.",
     "action": "Proje sayfasına git"
   },
-  "publishedNotice": "Takımlar yayınlandı. Sınıf listesindeki her öğrenci bildirim aldı ve artık takımını görebiliyor."
+  "publishedNotice": "Takımlar yayınlandı. Sınıf listesindeki her öğrenci bildirim aldı ve artık takımını görebiliyor.",
+  "replacedNotice": "{{label}} artık taslak. Önceki taslağın yerini aldı."
 }

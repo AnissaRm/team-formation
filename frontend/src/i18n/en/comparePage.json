@@ -1,0 +1,40 @@
+{
+  "subtitle": "Same students and settings. Each criterion on its own; no overall score.",
+  "generate": "Generate two new options",
+  "notStarted": "The options were not generated",
+  "running": "Generating two options… The current draft stays as it is.",
+  "failed": "No new options",
+  "dismiss": "OK",
+  "published": "The teams are published, so alternatives are no longer available. Later changes go through Modify teams.",
+  "noDraft": "There is no draft to compare yet. Generate teams on the project page first.",
+  "none": "No options yet. Generate two new options to compare them with the current draft.",
+  "table": "Current draft and options, criterion by criterion",
+  "draft": "Current draft",
+  "optionA": "Option A",
+  "optionB": "Option B",
+  "rows": {
+    "requiredSkills": "Required skills",
+    "experience": "Experience met",
+    "preferredRoles": "Preferred roles met",
+    "sharedHours": "Shared hours met"
+  },
+  "noChange": "no change",
+  "more_one": "+{{count}} team",
+  "more_other": "+{{count}} teams",
+  "fewer_one": "−{{count}} team",
+  "fewer_other": "−{{count}} teams",
+  "viewTeams": "View teams",
+  "hideTeams": "Hide teams",
+  "viewTeamsOf": "View teams of {{label}}",
+  "teamsOf": "Teams of {{label}}",
+  "keep": "Keep current draft",
+  "use": "Use this configuration",
+  "useOf": "Use {{label}}",
+  "replaceNote": "Using an option replaces the current draft, including manual edits. You'll be asked to confirm.",
+  "confirm": {
+    "title": "Use {{label}} as the draft?",
+    "body": "It replaces the current draft, including any manual edits. This can't be undone.",
+    "replace": "Replace the draft",
+    "cancel": "Cancel"
+  }
+}

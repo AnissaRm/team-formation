@@ -451,3 +451,59 @@ section.ek-panel > .ek-panel-title:first-child {
     border-top: 1px solid var(--color-border-default);
   }
 }
+
+/* Compare alternatives (Figma frame 25) */
+.ek-compare-scroll {
+  overflow-x: auto;
+}
+
+.ek-compare {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+}
+
+.ek-compare th,
+.ek-compare td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ek-compare thead th {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.ek-compare tbody th {
+  font-weight: 500;
+  color: var(--color-text-muted);
+  width: 14rem;
+}
+
+.ek-compare [data-draft] {
+  background: var(--color-action-tint);
+}
+
+.ek-compare-value {
+  font-weight: 600;
+}
+
+.ek-compare-delta {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-compare-delta[data-sign='1'] {
+  color: var(--color-status-positive-text, inherit);
+}
+
+.ek-compare-delta[data-sign='-1'] {
+  color: var(--color-status-negative-text, inherit);
+}
