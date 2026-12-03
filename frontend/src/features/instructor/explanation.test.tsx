@@ -15,6 +15,7 @@ import { TeamExplanationList } from './TeamExplanationList';
 const PYTHON = '00000000-0000-0000-0000-000000000064';
 const DOCKER = '00000000-0000-0000-0000-000000000065';
 const TESTER = '00000000-0000-0000-0000-0000000000c8';
+const LEADER = '00000000-0000-0000-0000-0000000000c9';
 
 // The example params of backend/app/modules/evaluation/README.md.
 const items: ExplanationItem[] = [
@@ -65,16 +66,25 @@ const summary: ConfigurationSummary = {
 
 type Tree = { [key: string]: string | Tree };
 const ALL_KEYS = [
-  'skill.covered',
-  'skill.weak',
+  'skill.covered_one',
+  'skill.covered_other',
+  'skill.weak_one',
+  'skill.weak_other',
+  'skill.weak_none_one',
+  'skill.weak_none_other',
   'skill.missing',
   'experience.met_one',
   'experience.met_other',
   'experience.not_met',
-  'role.met',
-  'role.not_met',
-  'sharedHours.met',
-  'sharedHours.not_met',
+  'role.met_one',
+  'role.met_other',
+  'role.not_met_zero',
+  'role.not_met_one',
+  'role.not_met_other',
+  'sharedHours.met_one',
+  'sharedHours.met_other',
+  'sharedHours.not_met_one',
+  'sharedHours.not_met_other',
   'profile.incomplete_one',
   'profile.incomplete_other',
 ];
@@ -98,14 +108,18 @@ describe('TeamExplanationList', () => {
     expect(rows[0]).toHaveTextContent('Required skill · Python');
     expect(rows[0]).toHaveTextContent('Weak');
     expect(rows[0]).toHaveTextContent(
-      'Needs 2 at Intermediate or higher. The team has 1 at that level and 2 at any level.',
+      'Python needs 2 people at Intermediate. 2 list it, but only 1 at that level.',
     );
     expect(rows[1]).toHaveTextContent('Required skill · Docker');
     expect(rows[1]).toHaveTextContent('Missing');
-    expect(rows[2]).toHaveTextContent('1 member has worked on a project before.');
+    expect(rows[1]).toHaveTextContent('Docker needs 1 person at Advanced. Nobody lists it.');
+    expect(rows[2]).toHaveTextContent('1 member has previous project experience.');
     expect(rows[3]).toHaveTextContent('Preferred role · Tester');
-    expect(rows[3]).toHaveTextContent('Needs 2, but only 1 chose this role.');
+    expect(rows[3]).toHaveTextContent('Tester needs 2 members. Only 1 member prefers this role.');
     expect(within(rows[4]).getByText('2 h of 3')).toBeInTheDocument();
+    expect(rows[4]).toHaveTextContent(
+      'The team shares 2 hours per week; the project minimum is 3.',
+    );
     // Frame 26: the incomplete profile is a marker beside the student, not a row here.
     expect(screen.queryByText(/complete profile/)).not.toBeInTheDocument();
   });
@@ -135,11 +149,13 @@ describe('TeamExplanationList', () => {
     renderUi(<TeamExplanationList items={items} evaluation={evaluation} />);
     expect(
       screen.getByText(
-        'Orta veya üzeri seviyede 2 kişi gerekiyor. Takımda bu seviyede 1, herhangi bir seviyede 2 kişi var.',
+        'Python için seviyesi en az Orta olan 2 kişi gerekiyor. 2 kişi bu beceriyi belirtiyor, ancak yalnızca 1 kişi bu seviyede.',
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Haftada yalnızca 2 saat birlikte boşlar. En az 3 saat gerekiyor.'),
+      screen.getByText(
+        'Takımın haftada 2 saat ortak zamanı var; proje için en az 3 saat gerekiyor.',
+      ),
     ).toBeInTheDocument();
   });
 });
@@ -160,12 +176,41 @@ describe('explanationLines', () => {
   });
 });
 
+describe('frame 26 wording', () => {
+  it('matches the frame for a weak skill nobody qualifies for and a role nobody prefers', () => {
+    const lines = explanationLines(
+      [
+        {
+          key: 'explanation.skill.weak',
+          params: {
+            skillId: PYTHON,
+            minLevel: 'intermediate',
+            membersNeeded: 2,
+            membersQualified: 0,
+            membersWithSkill: 1,
+          },
+        },
+        {
+          key: 'explanation.role.not_met',
+          params: { roleId: LEADER, membersNeeded: 1, membersWithRole: 0 },
+        },
+      ],
+      { ...evaluation, roles: { items: [{ roleId: LEADER, name: 'Team Leader' }] } },
+      i18n.t,
+    );
+    expect(lines[0].text).toBe(
+      'Python needs 2 people at Intermediate. 1 lists it, but none qualify.',
+    );
+    expect(lines[1].text).toBe('Team Leader needs 1 member. No member prefers this role.');
+  });
+});
+
 describe('ConfigurationSummaryCard', () => {
   it('shows a count per configured criterion and no combined score', () => {
     renderUi(<ConfigurationSummaryCard summary={summary} />);
-    expect(screen.getByText('4 covered · 1 weak · 1 missing')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 teams met')).toBeInTheDocument();
-    expect(screen.getByText('2 of 2 teams met')).toBeInTheDocument();
+    expect(screen.getByText('4 Covered / 1 Weak / 1 Missing')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 teams Met')).toBeInTheDocument();
+    expect(screen.getByText('2 of 2 teams Met')).toBeInTheDocument();
     expect(screen.queryByText('Experience')).not.toBeInTheDocument();
     expect(screen.getByText('1 student had no complete profile at the lock.')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();

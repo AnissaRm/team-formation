@@ -11,22 +11,31 @@
     "profile": "Profiller"
   },
   "skill": {
-    "covered": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda {{membersQualified}} kişi var.",
-    "weak": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda bu seviyede {{membersQualified}}, herhangi bir seviyede {{membersWithSkill}} kişi var.",
-    "missing": "{{level}} veya üzeri seviyede {{membersNeeded}} kişi gerekiyor. Takımda bu beceriyi belirten kimse yok."
+    "covered_one": "Bu seviyede {{count}} üye var.",
+    "covered_other": "Bu seviyede {{count}} üye var.",
+    "weak_one": "{{count}} kişi bu beceriyi belirtiyor ve bu seviyede.",
+    "weak_other": "{{count}} kişi bu beceriyi belirtiyor, ancak yalnızca {{membersQualified}} kişi bu seviyede.",
+    "weak_none_one": "{{count}} kişi bu beceriyi belirtiyor, ancak hiçbiri bu seviyede değil.",
+    "weak_none_other": "{{count}} kişi bu beceriyi belirtiyor, ancak hiçbiri bu seviyede değil.",
+    "missing": "Kimse bu beceriyi belirtmiyor."
   },
   "experience": {
-    "met_one": "{{count}} üye daha önce bir projede çalıştı.",
-    "met_other": "{{count}} üye daha önce bir projede çalıştı.",
+    "met_one": "{{count}} üyenin önceki proje deneyimi var.",
+    "met_other": "{{count}} üyenin önceki proje deneyimi var.",
     "not_met": "Tamamlanmış profillerin hiçbirinde önceki proje deneyimi belirtilmemiş."
   },
   "role": {
-    "met": "{{membersNeeded}} kişi gerekiyor. Bu rolü {{membersWithRole}} kişi seçti.",
-    "not_met": "{{membersNeeded}} kişi gerekiyor, ancak bu rolü yalnızca {{membersWithRole}} kişi seçti."
+    "met_one": "Bu rolü {{count}} üye tercih ediyor.",
+    "met_other": "Bu rolü {{count}} üye tercih ediyor.",
+    "not_met_zero": "Bu rolü tercih eden üye yok.",
+    "not_met_one": "Bu rolü yalnızca {{count}} üye tercih ediyor.",
+    "not_met_other": "Bu rolü yalnızca {{count}} üye tercih ediyor."
   },
   "sharedHours": {
-    "met": "Haftada {{hours}} saat birlikte boşlar. En az {{minimum}} saat gerekiyor.",
-    "not_met": "Haftada yalnızca {{hours}} saat birlikte boşlar. En az {{minimum}} saat gerekiyor."
+    "met_one": "Takımın haftada {{count}} saat ortak zamanı var; proje için en az {{minimum}} saat gerekiyor.",
+    "met_other": "Takımın haftada {{count}} saat ortak zamanı var; proje için en az {{minimum}} saat gerekiyor.",
+    "not_met_one": "Takımın haftada {{count}} saat ortak zamanı var; proje için en az {{minimum}} saat gerekiyor.",
+    "not_met_other": "Takımın haftada {{count}} saat ortak zamanı var; proje için en az {{minimum}} saat gerekiyor."
   },
   "profile": {
     "incomplete_one": "Kilit anında {{count}} üyenin tamamlanmış profili yoktu.",
@@ -35,12 +44,18 @@
   "summary": {
     "title": "Yapılandırma özeti",
     "requiredSkills": "Gerekli beceriler",
-    "skillCounts": "{{covered}} karşılandı · {{weak}} zayıf · {{missing}} eksik",
+    "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
     "experience": "Deneyim",
     "preferredRoles": "Tercih edilen roller",
     "sharedHours": "Ortak saatler",
-    "teamsMet": "{{total}} takımdan {{met}} tanesi karşılıyor",
+    "teamsMet": "{{total}} takımdan {{met}} tanesi Karşılandı",
     "incomplete_one": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu.",
     "incomplete_other": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu."
+  },
+  "need": {
+    "skill_one": "{{skill}} için seviyesi en az {{level}} olan {{count}} kişi gerekiyor.",
+    "skill_other": "{{skill}} için seviyesi en az {{level}} olan {{count}} kişi gerekiyor.",
+    "role_one": "{{role}} için {{count}} üye gerekiyor.",
+    "role_other": "{{role}} için {{count}} üye gerekiyor."
   }
 }

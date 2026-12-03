@@ -66,21 +66,40 @@ export function explanationLines(
 
     switch (criterion) {
       case 'skill': {
-        const name = names.skills.find((skill) => skill.skillId === params.skillId)?.name;
+        const name =
+          names.skills.find((skill) => skill.skillId === params.skillId)?.name ??
+          t('explanation.unknownSkill');
+        const level = t(`instructor.level.${String(params.minLevel)}`);
+        const qualified = num(params.membersQualified);
+        const need = t('explanation.need.skill', {
+          skill: name,
+          level,
+          count: num(params.membersNeeded),
+        });
+        // Covered counts who qualifies; weak and missing count who lists the skill at all.
+        const have = t(item.key, {
+          ...params,
+          count: outcome === 'covered' ? qualified : num(params.membersWithSkill),
+          context: outcome === 'weak' && qualified === 0 ? 'none' : undefined,
+        });
         return {
           id,
           status,
-          label: t('explanation.label.skill', { name: name ?? t('explanation.unknownSkill') }),
-          text: t(item.key, { ...params, level: t(`instructor.level.${String(params.minLevel)}`) }),
+          label: t('explanation.label.skill', { name }),
+          text: `${need} ${have}`,
         };
       }
       case 'role': {
-        const name = names.roles.items.find((role) => role.roleId === params.roleId)?.name;
+        const name =
+          names.roles.items.find((role) => role.roleId === params.roleId)?.name ??
+          t('explanation.unknownRole');
+        const need = t('explanation.need.role', { role: name, count: num(params.membersNeeded) });
+        const have = t(item.key, { ...params, count: num(params.membersWithRole) });
         return {
           id,
           status,
-          label: t('explanation.label.role', { name: name ?? t('explanation.unknownRole') }),
-          text: t(item.key, params),
+          label: t('explanation.label.role', { name }),
+          text: `${need} ${have}`,
         };
       }
       case 'experience':
@@ -96,7 +115,7 @@ export function explanationLines(
           status,
           label: t('explanation.label.sharedHours'),
           hours: { have: num(params.hours), need: num(params.minimum) },
-          text: t(item.key, params),
+          text: t(item.key, { ...params, count: num(params.hours) }),
         };
       default:
         // explanation.profile.incomplete, and any key added later: shown as a plain note.

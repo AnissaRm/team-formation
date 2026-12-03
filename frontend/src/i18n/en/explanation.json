@@ -11,22 +11,31 @@
     "profile": "Profiles"
   },
   "skill": {
-    "covered": "Needs {{membersNeeded}} at {{level}} or higher. The team has {{membersQualified}}.",
-    "weak": "Needs {{membersNeeded}} at {{level}} or higher. The team has {{membersQualified}} at that level and {{membersWithSkill}} at any level.",
-    "missing": "Needs {{membersNeeded}} at {{level}} or higher. Nobody in the team lists this skill."
+    "covered_one": "{{count}} member qualifies.",
+    "covered_other": "{{count}} members qualify.",
+    "weak_one": "{{count}} lists it and qualifies.",
+    "weak_other": "{{count}} list it, but only {{membersQualified}} at that level.",
+    "weak_none_one": "{{count}} lists it, but none qualify.",
+    "weak_none_other": "{{count}} list it, but none qualify.",
+    "missing": "Nobody lists it."
   },
   "experience": {
-    "met_one": "{{count}} member has worked on a project before.",
-    "met_other": "{{count}} members have worked on a project before.",
+    "met_one": "{{count}} member has previous project experience.",
+    "met_other": "{{count}} members have previous project experience.",
     "not_met": "No complete profile reports previous project experience."
   },
   "role": {
-    "met": "Needs {{membersNeeded}}. {{membersWithRole}} chose this role.",
-    "not_met": "Needs {{membersNeeded}}, but only {{membersWithRole}} chose this role."
+    "met_one": "{{count}} member prefers this role.",
+    "met_other": "{{count}} members prefer this role.",
+    "not_met_zero": "No member prefers this role.",
+    "not_met_one": "Only {{count}} member prefers this role.",
+    "not_met_other": "Only {{count}} members prefer this role."
   },
   "sharedHours": {
-    "met": "Free together {{hours}} h a week. The minimum is {{minimum}} h.",
-    "not_met": "Free together only {{hours}} h a week. The minimum is {{minimum}} h."
+    "met_one": "The team shares {{count}} hour per week; the project minimum is {{minimum}}.",
+    "met_other": "The team shares {{count}} hours per week; the project minimum is {{minimum}}.",
+    "not_met_one": "The team shares {{count}} hour per week; the project minimum is {{minimum}}.",
+    "not_met_other": "The team shares {{count}} hours per week; the project minimum is {{minimum}}."
   },
   "profile": {
     "incomplete_one": "{{count}} member had no complete profile at the lock.",
@@ -35,12 +44,18 @@
   "summary": {
     "title": "Configuration summary",
     "requiredSkills": "Required skills",
-    "skillCounts": "{{covered}} covered · {{weak}} weak · {{missing}} missing",
+    "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
     "experience": "Experience",
     "preferredRoles": "Preferred roles",
     "sharedHours": "Shared hours",
-    "teamsMet": "{{met}} of {{total}} teams met",
+    "teamsMet": "{{met}} of {{total}} teams Met",
     "incomplete_one": "{{count}} student had no complete profile at the lock.",
     "incomplete_other": "{{count}} students had no complete profile at the lock."
+  },
+  "need": {
+    "skill_one": "{{skill}} needs {{count}} person at {{level}}.",
+    "skill_other": "{{skill}} needs {{count}} people at {{level}}.",
+    "role_one": "{{role}} needs {{count}} member.",
+    "role_other": "{{role}} needs {{count}} members."
   }
 }
