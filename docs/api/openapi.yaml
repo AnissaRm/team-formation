@@ -1067,11 +1067,11 @@ paths:
               $ref: '#/components/schemas/SaveChangeRequest'
       responses:
         '200':
-          description: Saved configuration with revision + 1
+          description: Saved configuration with revision + 1, including the post-commit notification outcome (D32).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Configuration'
+                $ref: '#/components/schemas/SaveChangeResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3105,9 +3105,24 @@ components:
           default: false
       required:
       - baseRevision
+    NotificationFailed:
+      type: boolean
+      description: D32. True if the post-commit notification batch failed. The assignment is saved.
+        False if notifications succeeded or none were needed. On true, show the Instructor a warning.
+    SaveChangeResult:
+      allOf:
+      - $ref: '#/components/schemas/Configuration'
+      - type: object
+        properties:
+          notificationFailed:
+            $ref: '#/components/schemas/NotificationFailed'
+        required:
+        - notificationFailed
     PublishResult:
       type: object
       properties:
+        notificationFailed:
+          $ref: '#/components/schemas/NotificationFailed'
         projectId:
           type: string
           format: uuid
@@ -3121,3 +3136,4 @@ components:
       - projectId
       - state
       - publishedAt
+      - notificationFailed
