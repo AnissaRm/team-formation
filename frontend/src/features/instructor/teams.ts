@@ -10,6 +10,16 @@ export type Configuration = Schemas['Configuration'];
 export type Team = Schemas['Team'];
 export type TeamMember = Schemas['TeamMember'];
 
+/**
+ * The screens this page links to. A button shows only once its page is built, so nobody
+ * lands on a placeholder (review note on #54). Turn one on in the PR that adds the page.
+ */
+export const linkedScreens = {
+  compare: false, // REQ-51 – 54
+  modify: false, // REQ-58 – 62
+  teamDetails: false, // REQ-55 – 57
+} as const;
+
 export const teamsKey = (projectId: string) => ['projects', projectId, 'teams'] as const;
 
 export function useTeams(projectId: string) {

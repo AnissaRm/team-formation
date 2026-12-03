@@ -133,6 +133,7 @@ export function refreshConfiguration(projectId: string) {
     evaluation: evaluate(project, team.members, i),
   }));
   config.summary = summarize(project, config.teams);
+  config.revision += 1; // D34: every change to a configuration is revision + 1
 }
 
 /** A draft that places every student on the class list in exactly one team (REQ-44, 45). */
@@ -156,7 +157,8 @@ export function buildConfiguration(projectId: string): Schemas['Configuration'] 
   return {
     configurationId: nextId(),
     kind: 'draft',
-    revision: 1,
+    // D34: a new draft replaces the old one as its next revision, the first is 1.
+    revision: (db.configurations[projectId]?.revision ?? 0) + 1,
     teams,
     summary: summarize(project, teams),
     unplacedEntries: [],
