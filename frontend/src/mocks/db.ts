@@ -109,6 +109,8 @@ export interface MockDb {
   runPolls: number;
   /** Draft or published teams by project id (src/mocks/teams.ts). */
   configurations: Record<string, Schemas['Configuration']>;
+  /** Notification id -> the only address that sees it. Seeded notifications have none: everyone sees them. */
+  notificationRecipients: Record<string, string>;
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -211,6 +213,7 @@ export function createMockDb(role: MockRole): MockDb {
     runs: {},
     runPolls: 3,
     configurations: {},
+    notificationRecipients: {},
     profile: emptyProfile(),
   };
 }
