@@ -2,6 +2,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
+import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
 
 type Schemas = components['schemas'];
@@ -338,4 +339,7 @@ export const handlers: HttpHandler[] = [
 
   // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
   ...projectHandlers,
+
+  // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
+  ...generationHandlers,
 ];

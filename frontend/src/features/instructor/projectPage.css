@@ -1,0 +1,155 @@
+/* Project page and Edit Project (Safa). Tokens from src/components/tokens.css; header after Figma frame 23. */
+
+.ek-project-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.ek-project-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.ek-project-title {
+  margin: 0;
+  font: var(--type-title);
+}
+
+.ek-project-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7.5rem, auto);
+  margin: 0;
+}
+
+.ek-project-stats > div {
+  padding: var(--space-4);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.ek-project-stats dt {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-project-stats dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+}
+
+/* 360 px (USE-2): the numbers go under the title, two per row. */
+@media (max-width: 48em) {
+  .ek-project-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ek-project-stats {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ek-project-stats > div {
+    border-left: 0;
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* Generate Teams: one row per criterion, name left and Low / Normal / High right. */
+.ek-importance {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-importance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-importance-name {
+  font-weight: 500;
+}
+
+@media (max-width: 36em) {
+  .ek-importance-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A running generation: spinner, title with the elapsed seconds, and the explanation. */
+.ek-run {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-status-info-bg);
+  border-left: 4px solid var(--color-status-info-edge);
+  font: var(--type-small);
+}
+
+.ek-run p {
+  margin: 0;
+}
+
+.ek-run-title {
+  font-weight: 600;
+}
+
+.ek-run-elapsed {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ek-suggestions {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+/* Settings summary: label column and value column, stacked on a phone. */
+.ek-settings-list {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font: var(--type-small);
+}
+
+.ek-settings-list dt {
+  color: var(--color-text-muted);
+}
+
+.ek-settings-list dd {
+  margin: 0;
+}
+
+@media (max-width: 36em) {
+  .ek-settings-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .ek-settings-list dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.ek-importance legend {
+  padding: 0;
+}

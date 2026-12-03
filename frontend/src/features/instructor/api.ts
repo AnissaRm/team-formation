@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { client, unwrap, type Schemas } from '../../api';
+import { client, unwrap, unwrapEmpty, type Schemas } from '../../api';
 
 // Server data of the instructor screens. Query keys are shared so a save can refetch them (REL-3).
 
@@ -50,6 +50,45 @@ export function uploadClassListCsv(projectId: string, file: File) {
       params: { path: { projectId } },
       body: { file: file.name },
       bodySerializer: () => form,
+    }),
+  );
+}
+
+// --- Project page, Edit Project, class list (REQ-31, REQ-38 – 40) ----------------------------
+
+export const classListKey = (id: string) => ['projects', id, 'class-list'] as const;
+
+/**
+ * GET /projects/{id} as its owner sees it. With pollEveryMs it is fetched again at that interval
+ * while the project is generating (a run started elsewhere, or before a reload).
+ */
+export function useInstructorProject(projectId: string, pollEveryMs: number | false = false) {
+  return useQuery({
+    queryKey: projectKey(projectId),
+    queryFn: () => fetchInstructorProject(projectId),
+    refetchInterval: (query) =>
+      pollEveryMs !== false && query.state.data?.state === 'generating' ? pollEveryMs : false,
+  });
+}
+
+export function useClassList(projectId: string) {
+  return useQuery({
+    queryKey: classListKey(projectId),
+    queryFn: () =>
+      unwrap(client.GET('/projects/{projectId}/class-list', { params: { path: { projectId } } })),
+  });
+}
+
+/** PATCH /projects/{id}: only the fields that changed (contract: ProjectUpdate). */
+export function updateProject(projectId: string, body: Schemas['ProjectUpdate']) {
+  return unwrap(client.PATCH('/projects/{projectId}', { params: { path: { projectId } }, body }));
+}
+
+/** DELETE .../class-list/{entryId}: the student's teammate requests are withdrawn (REQ-40). */
+export function removeStudent(projectId: string, entryId: string) {
+  return unwrapEmpty(
+    client.DELETE('/projects/{projectId}/class-list/{entryId}', {
+      params: { path: { projectId, entryId } },
     }),
   );
 }

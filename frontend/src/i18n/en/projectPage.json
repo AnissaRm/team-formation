@@ -1,0 +1,131 @@
+{
+  "back": "All projects",
+  "saved": "Settings saved.",
+  "stats": {
+    "label": "Project at a glance",
+    "students": "Students",
+    "completeProfiles": "Complete profiles",
+    "completeOf": "{{complete}} of {{total}}",
+    "teamSize": "Team size",
+    "teamSizeValue": "{{min}} to {{max}}",
+    "lock": "Profile lock"
+  },
+  "generate": {
+    "title": "Generate teams",
+    "intro": "Choose how much each criterion matters. Every student is placed in exactly one team, and teams that miss a criterion are highlighted, never left out.",
+    "notYet": "Teams can be generated after the profile lock date: {{date}}.",
+    "published": "Teams are published. From now on they can only be changed in Modify teams.",
+    "viewTeams": "View teams",
+    "reviewDraft": "Review draft teams",
+    "draftExists": "A draft is ready. Students cannot see it yet.",
+    "importance": "Importance",
+    "criteria": {
+      "requiredSkills": "Required skills",
+      "experience": "Experience",
+      "preferredRoles": "Preferred roles",
+      "sharedHours": "Shared hours"
+    },
+    "levels": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High"
+    },
+    "experienceOff": "Not used: this project does not require an experienced member.",
+    "submit": "Generate teams",
+    "regenerate": "Generate again",
+    "confirm": {
+      "title": "Replace the current draft?",
+      "body": "Generating again replaces the current draft, including any manual changes.",
+      "submit": "Replace draft and generate",
+      "cancel": "Keep current draft"
+    },
+    "running": {
+      "title": "Generating teams…",
+      "body": "This can take up to a minute. You can leave this page: the draft is saved when it is ready.",
+      "elapsed": "{{seconds}} s",
+      "slow": "This is taking longer than usual. The page keeps checking.",
+      "otherTab": "Teams are being generated for this project. The page updates when the draft is ready."
+    },
+    "pollError": "Progress could not be checked. The page keeps trying.",
+    "failed": "Teams were not generated",
+    "notStarted": "Generation did not start",
+    "suggestions": "Team size ranges that work for this class list:",
+    "suggestion": "{{min}} to {{max}}",
+    "changeTeamSize": "Change team size"
+  },
+  "classList": {
+    "title": "Class list",
+    "count_one": "{{count}} student",
+    "count_other": "{{count}} students",
+    "add": "Add students",
+    "addHint": "Paste one or more @std.medipol.edu.tr addresses, separated by new lines, commas or spaces. Each student is notified.",
+    "csv": "Or upload a CSV file",
+    "submit": "Add students",
+    "nothingToAdd": "Enter at least one address or choose a CSV file.",
+    "afterDraft": "Students added now are not in the current draft. They appear as unplaced until you place them or generate again.",
+    "published": "Teams are published, so students can no longer be added or removed.",
+    "empty": "No students yet. Add their addresses above so they can see the project.",
+    "table": "Students on the class list",
+    "email": "Email",
+    "name": "Name",
+    "account": "Account",
+    "profile": "Profile",
+    "actions": "Actions",
+    "registered": "Registered",
+    "notRegistered": "No account yet",
+    "profileStatus": {
+      "complete": "Complete",
+      "incomplete": "Incomplete",
+      "none": "No profile"
+    },
+    "remove": "Remove",
+    "removeLabel": "Remove {{email}}",
+    "confirmRemove": {
+      "title": "Remove {{email}}?",
+      "body": "The student no longer sees the project. Their teammate requests are withdrawn and they are notified.",
+      "submit": "Remove student",
+      "cancel": "Cancel"
+    },
+    "removed": "{{email}} was removed from the class list."
+  },
+  "settings": {
+    "title": "Settings",
+    "edit": "Edit settings",
+    "lockAt": "Profile lock date",
+    "istanbul": "{{date}} (Istanbul time)",
+    "skills": "Required skills",
+    "skillLine_one": "{{name}}: {{level}} or higher, {{count}} member per team",
+    "skillLine_other": "{{name}}: {{level}} or higher, {{count}} members per team",
+    "roles": "Preferred roles",
+    "roleLine_one": "{{name}}: {{count}} member per team",
+    "roleLine_other": "{{name}}: {{count}} members per team",
+    "none": "None",
+    "experience": "Experienced member",
+    "experienceOn": "At least one per team",
+    "experienceOff": "Not required",
+    "sharedHours": "Shared meeting hours",
+    "sharedHoursValue_one": "At least {{count}} hour per week",
+    "sharedHoursValue_other": "At least {{count}} hours per week",
+    "noMinimum": "No minimum",
+    "requests": "Teammate requests",
+    "requestsOn": "On, up to {{max}} per student",
+    "requestsOff": "Off"
+  },
+  "edit": {
+    "title": "Edit settings",
+    "intro": "Only the fields marked * are required. Changes apply until teams are published.",
+    "details": "Project details",
+    "teamSize": "Team size",
+    "requests": "Teammate requests",
+    "lock": "Profile lock date",
+    "lockPassed": "The profile lock date has passed, so it can no longer be changed.",
+    "lockNotify": "Students on the class list are notified when the lock date changes.",
+    "requestsOffWarning": "Turning requests off withdraws every request, pending and accepted. The students concerned are notified.",
+    "maxLinksWarning": "Lowering the maximum withdraws the pending requests of students above it. Accepted links are kept. The students concerned are notified.",
+    "published": "Teams are published, so the settings can no longer be changed.",
+    "nothingChanged": "Nothing has changed yet.",
+    "notSaved": "The settings were not saved",
+    "submit": "Save changes",
+    "cancel": "Cancel"
+  }
+}

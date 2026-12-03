@@ -65,6 +65,7 @@ describe('role routing', () => {
   });
 
   it('renders every route of the route table for the right role', async () => {
+    const SEEDED_PROJECT = '00000000-0000-4000-8000-000000000901';
     const student = [
       ['/student', 'Your projects'],
       ['/student/profile', 'Demo Student'],
@@ -79,8 +80,9 @@ describe('role routing', () => {
     const instructor = [
       ['/instructor', 'Projects'],
       ['/instructor/projects/new', 'Create project'],
-      ['/instructor/projects/p1/edit', 'Create or edit project'],
-      ['/instructor/projects/p1', 'Project'],
+      // The project page and Edit Project load a real (seeded) project.
+      [`/instructor/projects/${SEEDED_PROJECT}/edit`, 'Edit settings'],
+      [`/instructor/projects/${SEEDED_PROJECT}`, 'Software Engineering Term Project'],
       ['/instructor/projects/p1/teams', 'Draft teams'],
       ['/instructor/projects/p1/teams/compare', 'Compare alternatives'],
       ['/instructor/projects/p1/teams/modify', 'Modify teams'],

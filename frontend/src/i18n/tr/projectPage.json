@@ -1,0 +1,131 @@
+{
+  "back": "Tüm projeler",
+  "saved": "Ayarlar kaydedildi.",
+  "stats": {
+    "label": "Projeye genel bakış",
+    "students": "Öğrenciler",
+    "completeProfiles": "Tamamlanmış profiller",
+    "completeOf": "{{total}} öğrenciden {{complete}}",
+    "teamSize": "Takım boyutu",
+    "teamSizeValue": "{{min}} – {{max}}",
+    "lock": "Profil kilidi"
+  },
+  "generate": {
+    "title": "Takımları oluştur",
+    "intro": "Her ölçütün ne kadar önemli olduğunu seçin. Her öğrenci tam olarak bir takıma yerleştirilir; bir ölçütü karşılamayan takımlar dışarıda bırakılmaz, vurgulanır.",
+    "notYet": "Takımlar profil kilitleme tarihinden sonra oluşturulabilir: {{date}}.",
+    "published": "Takımlar yayınlandı. Bundan sonra yalnızca Takımları düzenle ile değiştirilebilir.",
+    "viewTeams": "Takımları görüntüle",
+    "reviewDraft": "Taslak takımları incele",
+    "draftExists": "Bir taslak hazır. Öğrenciler henüz göremez.",
+    "importance": "Önem",
+    "criteria": {
+      "requiredSkills": "Gerekli beceriler",
+      "experience": "Deneyim",
+      "preferredRoles": "Tercih edilen roller",
+      "sharedHours": "Ortak saatler"
+    },
+    "levels": {
+      "low": "Düşük",
+      "normal": "Normal",
+      "high": "Yüksek"
+    },
+    "experienceOff": "Kullanılmıyor: bu proje deneyimli bir üye gerektirmiyor.",
+    "submit": "Takımları oluştur",
+    "regenerate": "Yeniden oluştur",
+    "confirm": {
+      "title": "Mevcut taslak değiştirilsin mi?",
+      "body": "Yeniden oluşturmak, elle yapılan değişiklikler dahil mevcut taslağın yerini alır.",
+      "submit": "Taslağı değiştir ve oluştur",
+      "cancel": "Mevcut taslağı koru"
+    },
+    "running": {
+      "title": "Takımlar oluşturuluyor…",
+      "body": "Bu işlem bir dakika kadar sürebilir. Bu sayfadan ayrılabilirsiniz: taslak hazır olduğunda kaydedilir.",
+      "elapsed": "{{seconds}} sn",
+      "slow": "Bu işlem her zamankinden uzun sürüyor. Sayfa kontrol etmeye devam ediyor.",
+      "otherTab": "Bu proje için takımlar oluşturuluyor. Taslak hazır olduğunda sayfa güncellenir."
+    },
+    "pollError": "İlerleme kontrol edilemedi. Sayfa denemeye devam ediyor.",
+    "failed": "Takımlar oluşturulamadı",
+    "notStarted": "Oluşturma başlamadı",
+    "suggestions": "Bu sınıf listesi için uygun takım boyutu aralıkları:",
+    "suggestion": "{{min}} – {{max}}",
+    "changeTeamSize": "Takım boyutunu değiştir"
+  },
+  "classList": {
+    "title": "Sınıf listesi",
+    "count_one": "{{count}} öğrenci",
+    "count_other": "{{count}} öğrenci",
+    "add": "Öğrenci ekle",
+    "addHint": "Bir veya daha fazla @std.medipol.edu.tr adresini yeni satır, virgül veya boşlukla ayırarak yapıştırın. Her öğrenciye bildirim gönderilir.",
+    "csv": "Veya bir CSV dosyası yükleyin",
+    "submit": "Öğrencileri ekle",
+    "nothingToAdd": "En az bir adres girin veya bir CSV dosyası seçin.",
+    "afterDraft": "Şimdi eklenen öğrenciler mevcut taslakta yer almaz. Siz yerleştirene veya yeniden oluşturana kadar yerleştirilmemiş olarak görünürler.",
+    "published": "Takımlar yayınlandığı için artık öğrenci eklenemez veya çıkarılamaz.",
+    "empty": "Henüz öğrenci yok. Projeyi görebilmeleri için adreslerini yukarıdan ekleyin.",
+    "table": "Sınıf listesindeki öğrenciler",
+    "email": "E-posta",
+    "name": "Ad",
+    "account": "Hesap",
+    "profile": "Profil",
+    "actions": "İşlemler",
+    "registered": "Kayıtlı",
+    "notRegistered": "Henüz hesap yok",
+    "profileStatus": {
+      "complete": "Tamamlandı",
+      "incomplete": "Eksik",
+      "none": "Profil yok"
+    },
+    "remove": "Çıkar",
+    "removeLabel": "{{email}} adresini çıkar",
+    "confirmRemove": {
+      "title": "{{email}} çıkarılsın mı?",
+      "body": "Öğrenci projeyi artık görmez. Takım arkadaşı istekleri geri çekilir ve kendisine bildirim gönderilir.",
+      "submit": "Öğrenciyi çıkar",
+      "cancel": "Vazgeç"
+    },
+    "removed": "{{email}} sınıf listesinden çıkarıldı."
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "edit": "Ayarları düzenle",
+    "lockAt": "Profil kilitleme tarihi",
+    "istanbul": "{{date}} (İstanbul saati)",
+    "skills": "Gerekli beceriler",
+    "skillLine_one": "{{name}}: {{level}} veya üstü, takım başına {{count}} üye",
+    "skillLine_other": "{{name}}: {{level}} veya üstü, takım başına {{count}} üye",
+    "roles": "Tercih edilen roller",
+    "roleLine_one": "{{name}}: takım başına {{count}} üye",
+    "roleLine_other": "{{name}}: takım başına {{count}} üye",
+    "none": "Yok",
+    "experience": "Deneyimli üye",
+    "experienceOn": "Her takımda en az bir",
+    "experienceOff": "Gerekli değil",
+    "sharedHours": "Ortak toplantı saatleri",
+    "sharedHoursValue_one": "Haftada en az {{count}} saat",
+    "sharedHoursValue_other": "Haftada en az {{count}} saat",
+    "noMinimum": "Alt sınır yok",
+    "requests": "Takım arkadaşı istekleri",
+    "requestsOn": "Açık, öğrenci başına en fazla {{max}}",
+    "requestsOff": "Kapalı"
+  },
+  "edit": {
+    "title": "Ayarları düzenle",
+    "intro": "Yalnızca * ile işaretli alanlar zorunludur. Değişiklikler takımlar yayınlanana kadar uygulanır.",
+    "details": "Proje bilgileri",
+    "teamSize": "Takım boyutu",
+    "requests": "Takım arkadaşı istekleri",
+    "lock": "Profil kilitleme tarihi",
+    "lockPassed": "Profil kilitleme tarihi geçtiği için artık değiştirilemez.",
+    "lockNotify": "Kilitleme tarihi değiştiğinde sınıf listesindeki öğrencilere bildirim gönderilir.",
+    "requestsOffWarning": "İstekleri kapatmak, bekleyen ve kabul edilmiş tüm istekleri geri çeker. İlgili öğrencilere bildirim gönderilir.",
+    "maxLinksWarning": "Üst sınırı düşürmek, sınırın üzerindeki öğrencilerin bekleyen isteklerini geri çeker. Kabul edilmiş bağlantılar korunur. İlgili öğrencilere bildirim gönderilir.",
+    "published": "Takımlar yayınlandığı için ayarlar artık değiştirilemez.",
+    "nothingChanged": "Henüz bir değişiklik yok.",
+    "notSaved": "Ayarlar kaydedilmedi",
+    "submit": "Değişiklikleri kaydet",
+    "cancel": "Vazgeç"
+  }
+}

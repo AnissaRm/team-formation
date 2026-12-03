@@ -79,6 +79,16 @@ function seedProjects(): MockProject[] {
   ];
 }
 
+/** One generation run (GET /generation-runs/{runId}) and how the mock will end it. */
+export interface MockRun {
+  run: Schemas['GenerationRun'];
+  /** Polls still answered "running" before the run ends. */
+  pollsLeft: number;
+  outcome: 'succeeded' | 'failed';
+  /** Project state to return to when the run fails (the draft is kept, REQ-48). */
+  previousState: Schemas['ProjectState'];
+}
+
 export interface MockDb {
   session: Schemas['User'] | null;
   skills: Schemas['Skill'][];
@@ -93,6 +103,10 @@ export interface MockDb {
   classLists: Record<string, Schemas['ClassListEntry'][]>;
   /** Idempotency-Key of POST /projects -> id of the project it created (REL-2). */
   createdByKey: Record<string, string>;
+  /** Generation runs by id (src/mocks/generation.ts). */
+  runs: Record<string, MockRun>;
+  /** How many polls a new run answers "running" before it ends. */
+  runPolls: number;
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -180,6 +194,8 @@ export function createMockDb(role: MockRole): MockDb {
     projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
     classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
     createdByKey: {},
+    runs: {},
+    runPolls: 3,
     profile: emptyProfile(),
   };
 }
