@@ -10,7 +10,8 @@ has passed, pending requests are expired before anything is read or changed (REQ
 
 Ranking (REQ-16): "how well they complement the Student and fit the project
 requirements, using current profiles. Experience may be used for ranking but shall never
-be shown". The points are in rank_score(); the score itself is never returned.
+be shown". rank_score() is the roadmap's formula (Back-End tab, Find Teammates); the
+score itself is never returned.
 """
 
 from __future__ import annotations
@@ -47,14 +48,16 @@ from app.modules.requests.schemas import (
 
 LEVEL = {"beginner": 1, "intermediate": 2, "advanced": 3}
 
-# Ranking points (REQ-16). Project fit counts most, and filling a gap the student has
-# counts more than repeating a strength they already bring (complement).
-FILLS_MY_GAP = 6  # meets a required skill / preferred role the student does not
-ALSO_MEETS = 2  # meets it, but the student already does too
-HAS_IT_BELOW_LEVEL = 1  # has a required skill, below the minimum level
-OTHER_NEW_SKILL = 1  # any other skill the student does not have
-HOURS_MET = 4  # shared hours reach the project minimum (or 1 hour when there is none)
-EXPERIENCE_COMPLEMENT = 3  # experience required, the student has none and they do
+# Ranking (REQ-16), the formula of the roadmap's Back-End tab (Sara, Find Teammates):
+#   3 x required skills the candidate meets at the minimum level and the caller does not
+# + 2 x project roles the candidate prefers and the caller does not
+# + 1 x min(shared slots with the caller, project minimum shared hours)
+# + 1 if the project requires experience and exactly one of the two has it
+# Higher first, ties by name. The score itself is never returned.
+SKILL_POINTS = 3
+ROLE_POINTS = 2
+HOUR_POINTS = 1
+EXPERIENCE_POINTS = 1
 
 
 # ------------------------------------------------------------------ live profiles
@@ -126,34 +129,26 @@ def _meets(person: Person, skill_id: UUID, min_level: str) -> bool:
 
 def rank_score(me: Person, other: Person, req: Requirements) -> int:
     """How well `other` complements `me` and fits the project (REQ-16). Never returned."""
-    score = 0
-    for skill_id, min_level in req.skills:
-        if _meets(other, skill_id, min_level):
-            score += ALSO_MEETS if _meets(me, skill_id, min_level) else FILLS_MY_GAP
-        elif skill_id in other.skills:
-            score += HAS_IT_BELOW_LEVEL
-    required = {skill_id for skill_id, _ in req.skills}
-    score += OTHER_NEW_SKILL * len(other.skills.keys() - me.skills.keys() - required)
-    for role_id in req.roles:
-        if role_id in other.roles:
-            score += ALSO_MEETS if role_id in me.roles else FILLS_MY_GAP
-    if len(me.slots & other.slots) >= max(req.min_shared_hours, 1):
-        score += HOURS_MET
-    if req.experience_required and not me.has_experience and other.has_experience:
-        score += EXPERIENCE_COMPLEMENT
-    return score
+    skills = sum(
+        _meets(other, skill_id, level) and not _meets(me, skill_id, level)
+        for skill_id, level in req.skills
+    )
+    roles = sum(role_id in other.roles and role_id not in me.roles for role_id in req.roles)
+    hours = min(len(me.slots & other.slots), req.min_shared_hours)
+    experience = req.experience_required and me.has_experience != other.has_experience
+    return (
+        SKILL_POINTS * skills
+        + ROLE_POINTS * roles
+        + HOUR_POINTS * hours
+        + EXPERIENCE_POINTS * experience
+    )
 
 
 def rank(me: Person, others: Iterable[Person], req: Requirements) -> list[Person]:
-    """Best first. Ties: more shared hours, then name, then id, so the order is stable."""
+    """Best first; ties by name (then id, so the order never changes between calls)."""
     return sorted(
         others,
-        key=lambda o: (
-            -rank_score(me, o, req),
-            -len(me.slots & o.slots),
-            o.full_name.casefold(),
-            str(o.student_id),
-        ),
+        key=lambda o: (-rank_score(me, o, req), o.full_name.casefold(), str(o.student_id)),
     )
 
 
