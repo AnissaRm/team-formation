@@ -1,0 +1,47 @@
+{
+  "subtitle": "Select a student, then another team to move them, or a student in another team to swap them. You can also drag. Nothing is saved until you save.",
+  "subtitlePublished": "The teams are published. Students in the teams you change are notified after you save.",
+  "exit": "Exit without saving",
+  "noDraft": "There are no teams to edit yet. Generate teams on the project page first.",
+  "teams": "Teams",
+  "members_one": "{{count}} member",
+  "members_other": "{{count}} members",
+  "hint": "{{name}} is selected. Choose a team to move them to, or a student in another team to swap them with.",
+  "hintPlace": "{{name}} is selected. Choose the team to place them in.",
+  "moveHere": "Move {{name}} to Team {{number}}",
+  "placeHere": "Place {{name}} in Team {{number}}",
+  "previewing": "Checking the change",
+  "unplaced": {
+    "title_one": "{{names}} isn't in a team yet.",
+    "title_other": "{{names}} aren't in a team yet.",
+    "body_one": "Place them in a team before publishing.",
+    "body_other": "Place them in teams before publishing."
+  },
+  "criteria": {
+    "size": "Team size",
+    "requiredSkills": "Required skills",
+    "experience": "Experience",
+    "preferredRoles": "Preferred roles",
+    "sharedHours": "Shared hours"
+  },
+  "preview": {
+    "move": "If you move {{name}} to Team {{number}}",
+    "place": "If you place {{name}} in Team {{number}}",
+    "swap": "If you swap {{a}} and {{b}}",
+    "notSaved": "Preview, not saved",
+    "team": "Team {{number}} after the change",
+    "size_one": "{{before}} → {{count}} member",
+    "size_other": "{{before}} → {{count}} members",
+    "tooSmall": "Too small",
+    "tooBig": "Too big",
+    "stillUnplaced_one": "Still not in a team: {{names}}",
+    "stillUnplaced_other": "Still not in a team ({{count}}): {{names}}",
+    "acknowledge": "I've reviewed the warnings and want to save this change.",
+    "undo": "Undo",
+    "save": "Save change"
+  },
+  "saved": "Change saved. The draft is still hidden from students.",
+  "savedPublished": "Change saved. The students in the changed teams were notified.",
+  "notSaved": "The change was not saved",
+  "noPreview": "This change can't be previewed"
+}

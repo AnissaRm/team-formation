@@ -20,6 +20,7 @@ import { RoleRedirect } from './RoleRedirect';
 import { CreateProjectPage, DashboardPage } from '../features/instructor';
 import { EditProjectPage } from '../features/instructor/EditProjectPage';
 import { ProjectPage } from '../features/instructor/ProjectPage';
+import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
 
@@ -96,10 +97,7 @@ export const routes: RouteObject[] = [
                     path: 'projects/:id/teams/compare',
                     element: placeholder('compare', 'Safa', 'REQ-51 – 54'),
                   },
-                  {
-                    path: 'projects/:id/teams/modify',
-                    element: placeholder('modifyTeams', 'Safa', 'REQ-58 – 62'),
-                  },
+                  { path: 'projects/:id/teams/modify', element: <ModifyTeamsPage /> },
                   {
                     path: 'projects/:id/teams/:teamId',
                     element: placeholder('explanation', 'Safa', 'REQ-55 – 57'),

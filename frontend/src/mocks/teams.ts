@@ -103,6 +103,19 @@ function evaluate(
   };
 }
 
+/**
+ * A team's evaluation after Modify Teams changed its members. The made-up statuses shift with the
+ * members, so a preview shows a visible difference; the size status is always the real one.
+ */
+export function evaluateTeam(
+  project: Schemas['ProjectInstructorView'],
+  teamNumber: number,
+  members: Schemas['TeamMember'][],
+): Schemas['TeamEvaluation'] {
+  const seed = members.reduce((n, m) => n + m.email.length, 0);
+  return evaluate(project, members, teamNumber - 1 + seed);
+}
+
 /** service.summarize(): skills per team and requirement, the rest per team (REQ-52). */
 export function summarize(
   project: Schemas['ProjectInstructorView'],
