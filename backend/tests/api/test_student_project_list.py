@@ -1,6 +1,7 @@
 """Register / Log In flows 13a and 13b (REQ-6)."""
 
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +16,7 @@ from app.db.repositories import projects
 @pytest.fixture
 def student(db_session):
     account = User(
-        email="list@std.medipol.edu.tr",
+        email=f"list-{uuid4().hex}@std.medipol.edu.tr",
         full_name="List Student",
         password_hash="unused",
         role="student",
@@ -41,7 +42,7 @@ def test_register_login_13a_no_projects(api):
 
 def test_register_login_13b_project_list_retry(api, student, db_session, monkeypatch):
     instructor = User(
-        email="list@medipol.edu.tr",
+        email=f"list-{uuid4().hex}@medipol.edu.tr",
         full_name="Instructor",
         password_hash="unused",
         role="instructor",
@@ -74,4 +75,6 @@ def test_register_login_13b_project_list_retry(api, student, db_session, monkeyp
     assert failed.json() == {"error": {"code": "INTERNAL_ERROR"}}
     retry = api.get("/api/v1/projects")
     assert retry.status_code == 200
-    assert [item["id"] for item in retry.json()] == [str(project.id)]
+    item, = retry.json()
+    assert item["id"] == str(project.id)
+    assert item["title"] == "Engineering"
