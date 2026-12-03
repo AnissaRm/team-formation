@@ -1,14 +1,20 @@
 """Pure team evaluation rules (REQ-46, REQ-55–57). Owner: Liwa."""
 
+from collections import Counter
 from collections.abc import Sequence
+from typing import TypedDict
 
 from app.domain.types import (
+    LEVEL_NAMES,
+    ConfigurationSummary,
     ExperienceResult,
+    MetCount,
     ProjectSettings,
     RoleItemResult,
     RolesResult,
     SharedHoursResult,
     SizeStatus,
+    SkillCounts,
     SkillResult,
     StudentInput,
     TeamEvaluation,
@@ -97,3 +103,68 @@ def evaluate_team(
         ),
         incomplete_entry_ids=tuple(member.entry_id for member in members if not member.complete),
     )
+
+
+def summarize(
+    teams: Sequence[Sequence[StudentInput]], settings: ProjectSettings
+) -> ConfigurationSummary:
+    """Summarize a configuration of disjoint teams using the same project settings."""
+    results = [evaluate_team(members, settings) for members in teams]
+    total = len(results)
+    skills = Counter(skill.status for result in results for skill in result.skills)
+    return ConfigurationSummary(
+        required_skills=SkillCounts(skills["covered"], skills["weak"], skills["missing"]),
+        experience=MetCount(sum(r.experience.status == "met" for r in results), total)
+        if settings.experience_required else None,
+        preferred_roles=MetCount(sum(r.roles.status == "met" for r in results), total)
+        if settings.role_reqs else None,
+        shared_hours=MetCount(sum(r.shared_hours.status == "met" for r in results), total),
+        profile_incomplete_count=sum(len(r.incomplete_entry_ids) for r in results),
+    )
+
+
+class ExplanationItem(TypedDict):
+    key: str
+    params: dict[str, str | int]
+
+
+def explanation_items(evaluation: TeamEvaluation) -> list[ExplanationItem]:
+    """Build localized-message inputs for the instructor from a team's evaluation."""
+    items: list[ExplanationItem] = []
+    for skill in evaluation.skills:
+        items.append({
+            "key": f"explanation.skill.{skill.status}",
+            "params": {
+                "skillId": str(skill.skill_id),
+                "minLevel": LEVEL_NAMES[skill.min_level],
+                "membersNeeded": skill.members_needed,
+                "membersQualified": skill.members_qualified,
+                "membersWithSkill": skill.members_with_skill,
+            },
+        })
+    experience = evaluation.experience
+    if experience.status != "not_applicable":
+        items.append({
+            "key": f"explanation.experience.{experience.status}",
+            "params": {"experiencedCount": experience.experienced_count},
+        })
+    for role in evaluation.roles.items:
+        items.append({
+            "key": "explanation.role.met" if role.met else "explanation.role.not_met",
+            "params": {
+                "roleId": str(role.role_id),
+                "membersNeeded": role.members_needed,
+                "membersWithRole": role.members_with_role,
+            },
+        })
+    shared = evaluation.shared_hours
+    items.append({
+        "key": f"explanation.sharedHours.{shared.status}",
+        "params": {"hours": shared.hours, "minimum": shared.minimum},
+    })
+    if evaluation.incomplete_entry_ids:
+        items.append({
+            "key": "explanation.profile.incomplete",
+            "params": {"count": len(evaluation.incomplete_entry_ids)},
+        })
+    return items

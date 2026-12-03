@@ -6,13 +6,15 @@ models of create, read and the class list (Sprint 2).
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 Level = Literal["beginner", "intermediate", "advanced"]
+# Trimmed before the length check, so "   " is a field error (TOO_SHORT), never a blank name.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Importance = Literal["low", "normal", "high"]
 ProjectState = Literal["open", "locked", "generating", "drafted", "published"]
 FindTeammatesState = Literal["off", "open", "read_only"]
@@ -43,8 +45,8 @@ class ProjectCreate(CamelModel):
     """openapi: ProjectCreate. Only title, course name, team-size range and lock date are
     required (decision A7); the requirement sections may stay empty / off / 0."""
 
-    title: str = Field(min_length=1)
-    course_name: str = Field(min_length=1)
+    title: Name
+    course_name: Name
     description: str = ""
     min_team_size: int = Field(ge=1)
     max_team_size: int = Field(ge=1)
@@ -61,8 +63,8 @@ class ProjectCreate(CamelModel):
 class ProjectUpdate(CamelModel):
     """openapi: ProjectUpdate. Only the fields to change are sent (REQ-38, 40)."""
 
-    title: str | None = Field(default=None, min_length=1)
-    course_name: str | None = Field(default=None, min_length=1)
+    title: Name | None = None
+    course_name: Name | None = None
     description: str | None = None
     min_team_size: int | None = Field(default=None, ge=1)
     max_team_size: int | None = Field(default=None, ge=1)

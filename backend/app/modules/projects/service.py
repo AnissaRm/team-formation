@@ -342,8 +342,8 @@ def create_project(
         db,
         instructor_id=instructor.id,
         data=NewProject(
-            title=body.title.strip(),
-            course_name=body.course_name.strip(),
+            title=body.title,
+            course_name=body.course_name,
             description=body.description.strip() or None,
             min_team_size=body.min_team_size,
             max_team_size=body.max_team_size,

@@ -13,11 +13,13 @@ Access follows core.deps (SEC-2): 401 not logged in, 403 wrong role, 404 not you
 """
 
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.core.deps import DB, CurrentUser, Instructor, project_for_instructor, project_for_member
 from app.db.models import Project
+from app.db.repositories import idempotency
 from app.modules.projects import service
 from app.modules.projects.schemas import (
     AddStudentsRequest,
@@ -51,12 +53,17 @@ def create_project(
     body: ProjectCreate,
     user: Instructor,
     db: DB,
-    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-) -> ProjectInstructorView:
-    # Idempotency-Key is accepted as in openapi; replaying a stored response needs the shared
-    # helper on idempotency_keys (to be agreed with Anissa), not a copy in each module.
+    idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> ProjectInstructorView | Response:
+    """REL-2 / Create Project 13a: the same Idempotency-Key returns the first response, and
+    the key and the project are saved in one transaction (D33)."""
+    stored = idempotency.begin(db, user_id=user.id, key=idempotency_key)
+    if stored is not None:
+        return stored.as_response()
     project = service.create_project(db, user, body)
-    return service.instructor_view(db, project)
+    view = service.instructor_view(db, project)
+    idempotency.save(db, user_id=user.id, key=idempotency_key, status_code=201, body=view)
+    return view
 
 
 @router.get(
