@@ -48,6 +48,7 @@
     },
     "pollError": "Progress could not be checked. The page keeps trying.",
     "failed": "Teams were not generated",
+    "failedTeamSize": "The class list cannot be split into teams of the chosen size. Change the team size range, then generate again.",
     "notStarted": "Generation did not start",
     "suggestions": "Team size ranges that work for this class list:",
     "suggestion": "{{min}} to {{max}}",

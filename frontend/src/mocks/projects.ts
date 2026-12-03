@@ -67,7 +67,11 @@ export function addToClassList(projectId: string, emails: string[]): Schemas['Ad
     });
     db.notificationRecipients[notificationId] = email;
     // Added after generation: in no team until placed (state machine, REQ-63).
-    db.configurations[projectId]?.unplacedEntries.push(asTeamMember(entry));
+    const config = db.configurations[projectId];
+    if (config) {
+      config.unplacedEntries.push(asTeamMember(entry));
+      config.revision += 1; // D34
+    }
     result.added += 1;
   }
   const detail = db.projectDetails[projectId];

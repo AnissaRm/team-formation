@@ -34,6 +34,7 @@ import {
   useTeams,
   type Configuration,
   type Team,
+  linkedScreens,
 } from './teams';
 import { Notice } from './ui';
 import './instructor.css';
@@ -197,9 +198,11 @@ function ConfigurationView({
         </div>
         {!published && (
           <Group gap="sm">
-            <ButtonLink to={`${base}/teams/compare`} kind="secondary">
-              {t('teamsPage.actions.compare')}
-            </ButtonLink>
+            {linkedScreens.compare && (
+              <ButtonLink to={`${base}/teams/compare`} kind="secondary">
+                {t('teamsPage.actions.compare')}
+              </ButtonLink>
+            )}
             <ButtonLink to={base} kind="secondary">
               {t('teamsPage.actions.regenerate')}
             </ButtonLink>
@@ -217,11 +220,13 @@ function ConfigurationView({
               names: unplacedEntries.map((m) => m.fullName ?? m.email).join(', '),
             })}
           </p>
-          <Group>
-            <ButtonLink to={`${base}/teams/modify`} kind="secondary" size="sm">
-              {t('teamsPage.unplaced.action', { count: unplacedEntries.length })}
-            </ButtonLink>
-          </Group>
+          {linkedScreens.modify && (
+            <Group>
+              <ButtonLink to={`${base}/teams/modify`} kind="secondary" size="sm">
+                {t('teamsPage.unplaced.action', { count: unplacedEntries.length })}
+              </ButtonLink>
+            </Group>
+          )}
         </Notice>
       )}
 
@@ -292,9 +297,11 @@ function ConfigurationView({
           <Text size="sm" c="dimmed">
             {t('teamsPage.count', { count: teams.length })}
           </Text>
-          <ButtonLink to={`${base}/teams/modify`} kind="secondary">
-            {t(published ? 'teamsPage.actions.modify' : 'teamsPage.actions.edit')}
-          </ButtonLink>
+          {linkedScreens.modify && (
+            <ButtonLink to={`${base}/teams/modify`} kind="secondary">
+              {t(published ? 'teamsPage.actions.modify' : 'teamsPage.actions.edit')}
+            </ButtonLink>
+          )}
         </Group>
       </div>
     </Stack>
@@ -334,9 +341,15 @@ function TeamRow({
   return (
     <Table.Tr data-tone={rowTone(team) ?? undefined} className="ek-team-row">
       <Table.Td>
-        <Anchor component={Link} to={to} fw={600} aria-label={t('teamsPage.details', { title })}>
-          {title}
-        </Anchor>
+        {linkedScreens.teamDetails ? (
+          <Anchor component={Link} to={to} fw={600} aria-label={t('teamsPage.details', { title })}>
+            {title}
+          </Anchor>
+        ) : (
+          <Text fw={600} size="sm">
+            {title}
+          </Text>
+        )}
         {e.sizeStatus !== 'ok' && (
           <Text size="xs" c="dimmed">
             {t(`teamsPage.size.${e.sizeStatus}`, { count: e.size })}

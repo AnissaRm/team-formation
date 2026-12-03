@@ -140,17 +140,13 @@ describe('Teams, draft (Figma frame 23)', () => {
       ),
     ).toBeInTheDocument();
 
-    expect(within(rows[0]).getByRole('link', { name: 'Team 1 details' })).toHaveAttribute(
+    // Compare, Modify and Team details are not built yet: no button leads to a placeholder.
+    expect(within(rows[0]).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Compare alternatives' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Edit teams' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Regenerate' })).toHaveAttribute(
       'href',
-      `/instructor/projects/${LOCKED}/teams/team-1`,
-    );
-    expect(screen.getByRole('link', { name: 'Compare alternatives' })).toHaveAttribute(
-      'href',
-      `/instructor/projects/${LOCKED}/teams/compare`,
-    );
-    expect(screen.getByRole('link', { name: 'Edit teams' })).toHaveAttribute(
-      'href',
-      `/instructor/projects/${LOCKED}/teams/modify`,
+      `/instructor/projects/${LOCKED}`,
     );
   });
 
@@ -164,10 +160,7 @@ describe('Teams, draft (Figma frame 23)', () => {
         /Kenza Messaoudi was added after the draft was generated and isn't in a team\./,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Place student' })).toHaveAttribute(
-      'href',
-      `/instructor/projects/${LOCKED}/teams/modify`,
-    );
+    expect(screen.queryByRole('link', { name: 'Place student' })).not.toBeInTheDocument();
   });
 
   it('shows the published teams without Compare or Regenerate', async () => {
@@ -176,7 +169,7 @@ describe('Teams, draft (Figma frame 23)', () => {
     expect(await screen.findByText('Published · students can see their team')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Compare alternatives' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Regenerate' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modify teams' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Modify teams' })).not.toBeInTheDocument();
   });
 
   it('points to the project page when there are no teams yet (NO_DRAFT)', async () => {

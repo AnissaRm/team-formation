@@ -141,7 +141,23 @@ function GenerateForm({
     <Stack gap="md">
       {failure !== undefined && (
         <Notice tone="negative" title={t('projectPage.generate.failed')}>
-          <p>{errorMessage(failure)}</p>
+          {hasErrorCode(failure, 'TEAM_SIZE_NOT_POSSIBLE') ? (
+            // A failed run carries only the code, no details: its own sentence, no numbers.
+            <>
+              <p>{t('projectPage.generate.failedTeamSize')}</p>
+              <Group>
+                <ButtonLink
+                  to={`/instructor/projects/${project.id}/edit`}
+                  kind="secondary"
+                  size="sm"
+                >
+                  {t('projectPage.generate.changeTeamSize')}
+                </ButtonLink>
+              </Group>
+            </>
+          ) : (
+            <p>{errorMessage(failure)}</p>
+          )}
         </Notice>
       )}
       {hasDraft && (

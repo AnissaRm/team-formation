@@ -178,6 +178,38 @@ describe('Project page', () => {
     expect(within(generateSection()).getByRole('button', { name: 'Generate teams' })).toBeEnabled();
   });
 
+  it('explains a run that failed with TEAM_SIZE_NOT_POSSIBLE and links to the settings', async () => {
+    const user = userEvent.setup();
+    // The run starts, then fails with the code only: a failed run has no details to fill in.
+    server.use(
+      http.get(url('/generation-runs/:runId'), ({ params }) =>
+        HttpResponse.json({
+          id: String(params.runId),
+          projectId: LOCKED,
+          status: 'failed',
+          errorCode: 'TEAM_SIZE_NOT_POSSIBLE',
+          startedAt: new Date().toISOString(),
+          finishedAt: new Date().toISOString(),
+        }),
+      ),
+    );
+    openPage(LOCKED);
+    await screen.findByRole('heading', { name: 'Databases Group Assignment', level: 1 });
+    await user.click(within(generateSection()).getByRole('button', { name: 'Generate teams' }));
+
+    expect(await screen.findByText('Teams were not generated')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The class list cannot be split into teams of the chosen size. Change the team size range, then generate again.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/undefined|\{\{/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change team size' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${LOCKED}/edit`,
+    );
+  });
+
   it('names the team sizes that work when the class list cannot be split (6a, D4)', async () => {
     const user = userEvent.setup();
     openPage(LOCKED);
