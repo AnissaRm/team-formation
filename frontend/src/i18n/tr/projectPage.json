@@ -48,6 +48,7 @@
     },
     "pollError": "İlerleme kontrol edilemedi. Sayfa denemeye devam ediyor.",
     "failed": "Takımlar oluşturulamadı",
+    "failedTeamSize": "Sınıf listesi seçilen boyutta takımlara bölünemiyor. Takım boyutu aralığını değiştirip yeniden oluşturun.",
     "notStarted": "Oluşturma başlamadı",
     "suggestions": "Bu sınıf listesi için uygun takım boyutu aralıkları:",
     "suggestion": "{{min}} – {{max}}",
