@@ -10,7 +10,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { errorMessage, hasErrorCode, type Schemas } from '../../api';
 import { QueryBoundary } from '../../app/QueryBoundary';
 import {
@@ -42,6 +42,11 @@ import './projectPage.css';
 
 type Project = Schemas['ProjectInstructorView'];
 
+/** Sent by Approve & Publish after a successful publication. */
+export interface TeamsPageState {
+  published?: boolean;
+}
+
 const KIND: Record<CriterionStatus, StatusKind> = {
   covered: 'positive',
   met: 'positive',
@@ -64,6 +69,7 @@ function TeamsView({ project }: { project: Project }) {
   const { t } = useTranslation();
   const teams = useTeams(project.id);
   const projectPath = `/instructor/projects/${project.id}`;
+  const justPublished = (useLocation().state as TeamsPageState | null)?.published === true;
 
   let body;
   if (teams.isPending) {
@@ -109,12 +115,17 @@ function TeamsView({ project }: { project: Project }) {
         ← {project.title}
       </Anchor>
       <TeamsHeader project={project} configuration={teams.data} />
+      {justPublished && (
+        <Notice tone="positive">
+          <p>{t('teamsPage.publishedNotice')}</p>
+        </Notice>
+      )}
       {body}
     </Stack>
   );
 }
 
-function TeamsHeader({
+export function TeamsHeader({
   project,
   configuration,
 }: {
@@ -163,7 +174,11 @@ function TeamsHeader({
         {configuration && (
           <div>
             <dt>{t(published ? 'teamsPage.stats.published' : 'teamsPage.stats.draft')}</dt>
-            <dd>{formatDateTime(configuration.createdAt)}</dd>
+            <dd>
+              {formatDateTime(
+                published && project.publishedAt ? project.publishedAt : configuration.createdAt,
+              )}
+            </dd>
           </div>
         )}
       </dl>
@@ -206,6 +221,7 @@ function ConfigurationView({
             <ButtonLink to={base} kind="secondary">
               {t('teamsPage.actions.regenerate')}
             </ButtonLink>
+            <ButtonLink to={`${base}/teams/publish`}>{t('teamsPage.actions.publish')}</ButtonLink>
           </Group>
         )}
       </Group>

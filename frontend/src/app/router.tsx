@@ -20,6 +20,7 @@ import { RoleRedirect } from './RoleRedirect';
 import { CreateProjectPage, DashboardPage } from '../features/instructor';
 import { EditProjectPage } from '../features/instructor/EditProjectPage';
 import { ProjectPage } from '../features/instructor/ProjectPage';
+import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
@@ -90,6 +91,7 @@ export const routes: RouteObject[] = [
                   { path: 'projects/:id/edit', element: <EditProjectPage /> },
                   { path: 'projects/:id', element: <ProjectPage /> },
                   { path: 'projects/:id/teams', element: <TeamsPage /> },
+                  { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   {
                     path: 'projects/:id/teams/compare',
                     element: placeholder('compare', 'Safa', 'REQ-51 – 54'),

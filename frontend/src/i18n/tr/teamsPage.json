@@ -19,7 +19,8 @@
     "compare": "Alternatifleri karşılaştır",
     "regenerate": "Yeniden oluştur",
     "edit": "Takımları düzenle",
-    "modify": "Takımları değiştir"
+    "modify": "Takımları değiştir",
+    "publish": "Onayla ve yayınla"
   },
   "unplaced": {
     "title": "Yayınlama engellendi.",
@@ -68,5 +69,6 @@
     "body": "Takımları proje sayfasında oluşturun. Taslak, öğrencilerden gizli olarak burada görünür.",
     "generating": "Takımlar oluşturuluyor. İlerlemeyi proje sayfasından takip edin.",
     "action": "Proje sayfasına git"
-  }
+  },
+  "publishedNotice": "Takımlar yayınlandı. Sınıf listesindeki her öğrenci bildirim aldı ve artık takımını görebiliyor."
 }

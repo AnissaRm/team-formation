@@ -19,7 +19,8 @@
     "compare": "Compare alternatives",
     "regenerate": "Regenerate",
     "edit": "Edit teams",
-    "modify": "Modify teams"
+    "modify": "Modify teams",
+    "publish": "Approve and publish"
   },
   "unplaced": {
     "title": "Publishing is blocked.",
@@ -68,5 +69,6 @@
     "body": "Generate teams on the project page. The draft appears here, hidden from students.",
     "generating": "Teams are being generated. Follow the progress on the project page.",
     "action": "Go to the project page"
-  }
+  },
+  "publishedNotice": "Teams are published. Every student on the class list got a notification and can now see their team."
 }
