@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { db, nextId } from './db';
+import { buildConfiguration } from './teams';
 
 type Schemas = components['schemas'];
 
@@ -130,6 +131,7 @@ export const generationHandlers: HttpHandler[] = [
       if (entry.pollsLeft > 0) entry.pollsLeft -= 1;
       else if (entry.outcome === 'succeeded') {
         entry.run = { ...entry.run, status: 'succeeded', finishedAt: now() };
+        db.configurations[entry.run.projectId] = buildConfiguration(entry.run.projectId);
         setState(entry.run.projectId, 'drafted');
       } else {
         // 8b: the settings and any earlier draft stay as they were.
