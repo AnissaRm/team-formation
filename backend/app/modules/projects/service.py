@@ -9,6 +9,8 @@ Still to come (Sprint 3): PATCH rules by state, removing a student, CSV upload; 
 student added after the lock date once Yosr's snapshot_for_new_entry is merged.
 """
 
+import csv
+import io
 import re
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
@@ -18,12 +20,18 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.core.errors import AppError
+from app.core.errors import AppError, not_found
 from app.db.models import Project, User
 from app.db.repositories import catalog as catalog_repo
+from app.db.repositories import lock as lock_repo
 from app.db.repositories import profiles as profile_repo
 from app.db.repositories import projects as project_repo
+from app.db.repositories import teammate_requests as request_repo
+from app.db.repositories import users as user_repo
 from app.db.repositories.projects import NewProject, RoleReqData, SkillReqData
+from app.db.repositories.teammate_requests import ChangedRequest
+from app.modules.notifications.service import notify
+from app.modules.profiles.lock_job import ensure_locked, snapshot_for_new_entry
 from app.modules.projects.schemas import (
     AddStudentsResult,
     ClassListEntry,
@@ -33,6 +41,7 @@ from app.modules.projects.schemas import (
     ProjectCreate,
     ProjectInstructorView,
     ProjectStudentView,
+    ProjectUpdate,
     RoleRequirement,
     RoleRequirementInput,
     SkillRequirement,
@@ -372,21 +381,256 @@ def add_students(db: Session, project: Project, emails: Iterable[str]) -> AddStu
 
     Only @std.medipol.edu.tr addresses are added, each once; addresses already on the
     list, or repeated in the paste, count as duplicates. After publishing the class list is
-    frozen (D24): 409 PROJECT_PUBLISHED.
+    frozen: 409 PROJECT_PUBLISHED. A student added after the lock date gets a snapshot of
+    their profile at that moment (REQ-12, Create Project flow 15a).
     """
+    ensure_locked(db, project)
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
     valid, invalid = split_emails(emails)
     added = project_repo.add_class_list_entries(db, project.id, valid)
+    for entry in added:
+        snapshot_for_new_entry(db, entry)
     _notify_added_to_project(db, project, added)
     return AddStudentsResult(added=len(added), duplicates=len(valid) - len(added), invalid=invalid)
 
 
-def _notify_added_to_project(db: Session, project: Project, entries: Sequence) -> None:
-    """REQ-39 / D5: an in-app "added_to_project" notice for each added student who already
-    has an account (students without one get it at verification, D11).
+MAX_CSV_BYTES = 1_000_000  # a class list is a few kilobytes; anything far larger is not one
 
-    Waiting for Liwa's notify() (#24): this is the one place where it will be called.
-    A student added after the lock date also needs Yosr's snapshot_for_new_entry (Wed 2 Dec).
+
+def read_csv_emails(data: bytes) -> list[str]:
+    """The addresses of an uploaded class-list file (REQ-31, Create Project flow 4a).
+
+    The column named "email" (any case) if the first row has one, otherwise the first
+    column. Comma, semicolon (Excel with Turkish settings) and tab are all read. Anything
+    that is not a readable text table raises 422 CSV_UNREADABLE.
     """
-    return None
+    unreadable = AppError("CSV_UNREADABLE", 422)
+    if not data or len(data) > MAX_CSV_BYTES:
+        raise unreadable
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise unreadable from None
+    if "\x00" in text:
+        raise unreadable
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel  # one column: no delimiter to find
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in r)]
+    except csv.Error:
+        raise unreadable from None
+    if not rows:
+        raise unreadable
+    header = [cell.strip().lower() for cell in rows[0]]
+    if "email" in header:
+        column, rows = header.index("email"), rows[1:]
+    else:
+        column = 0
+    return [row[column] if len(row) > column else "" for row in rows]
+
+
+def add_students_from_csv(db: Session, project: Project, data: bytes) -> AddStudentsResult:
+    """POST /projects/{id}/class-list/csv: the same rules and result as a paste (REQ-31)."""
+    return add_students(db, project, read_csv_emails(data))
+
+
+def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
+    """DELETE /projects/{id}/class-list/{entryId} (REQ-38, REQ-40, flow 15a).
+
+    Until publication. All of the student's pending and accepted requests are withdrawn
+    and the classmates on the other side are notified. The removed student is not: the
+    project is no longer theirs to open.
+    """
+    ensure_locked(db, project)
+    entry = project_repo.get_entry(db, project.id, entry_id)
+    if entry is None:
+        raise not_found()
+    if project.published_at is not None:
+        raise AppError("PROJECT_PUBLISHED", 409)
+    if entry.student_id is not None:
+        changed = request_repo.withdraw_for_student(db, project.id, entry.student_id, clock.now())
+        _notify_withdrawn(db, project, changed, skip={entry.student_id})
+    project_repo.remove_entry(db, entry)
+
+
+def _notify_added_to_project(db: Session, project: Project, entries: Sequence) -> None:
+    """REQ-39: an in-app added_to_project notice for each added student who already has an
+    account. Students without one get it when they verify (link_new_account, D11)."""
+    for entry in entries:
+        if entry.student_id is not None:
+            notify(
+                db,
+                entry.student_id,
+                "added_to_project",
+                project_id=project.id,
+                payload={"projectTitle": project.title},
+            )
+
+
+def _notify_withdrawn(
+    db: Session, project: Project, changed: Sequence[ChangedRequest], skip=frozenset()
+) -> None:
+    """REQ-40: both students of each withdrawn request are told, each with the other's
+    name (contract section 8: request_withdrawn needs otherStudentName)."""
+    names = lock_repo.full_names(db, {i for c in changed for i in (c.sender_id, c.receiver_id)})
+    for c in changed:
+        for student_id, other_id in ((c.sender_id, c.receiver_id), (c.receiver_id, c.sender_id)):
+            if student_id in skip:
+                continue
+            notify(
+                db,
+                student_id,
+                "request_withdrawn",
+                project_id=project.id,
+                payload={
+                    "projectTitle": project.title,
+                    "otherStudentName": names.get(other_id, ""),
+                },
+            )
+
+
+def link_new_account(db: Session, user: User) -> list[UUID]:
+    """D11: called by Yosr's verify step once a student account is active. Links every
+    class-list entry with this address to the account (REQ-32) and sends added_to_project
+    for each of those projects (REQ-39). Returns the project ids. Does not commit."""
+    project_ids = user_repo.link_class_list_entries(db, user)
+    for project_id in project_ids:
+        project = project_repo.get_by_id(db, project_id)
+        if project is not None:
+            notify(
+                db,
+                user.id,
+                "added_to_project",
+                project_id=project.id,
+                payload={"projectTitle": project.title},
+            )
+    return project_ids
+
+
+# ------------------------------------------------------------------ edit (REQ-38 - 40)
+_COLUMN = {  # ProjectUpdate field -> its error key and column
+    "title": "title",
+    "course_name": "courseName",
+    "description": "description",
+    "min_team_size": "minTeamSize",
+    "max_team_size": "maxTeamSize",
+    "experience_required": "experienceRequired",
+    "min_shared_hours": "minSharedHours",
+    "requests_enabled": "requestsEnabled",
+    "lock_at": "lockAt",
+    "skill_requirements": "skillRequirements",
+    "role_requirements": "roleRequirements",
+}
+
+
+def update_project(
+    db: Session, project: Project, body: ProjectUpdate, now: datetime | None = None
+) -> Project:
+    """PATCH /projects/{id}: only the fields sent change (REQ-36, REQ-38 - 40, flow 15a).
+
+    - After publication nothing changes: 409 PROJECT_PUBLISHED.
+    - The lock date changes only before it has passed (409 LOCK_DATE_PASSED) and only to a
+      future date (422 lockAt IN_PAST). Every other setting may change until publication.
+    - The result is checked like a new project (REQ-36), every problem at once (422).
+    - Requests turned off: every pending and accepted request is withdrawn. Maximum
+      lowered: the pending requests of every student above it are withdrawn, accepted
+      links stay (D12). Both students of each request are notified (REQ-40).
+    - Lock date changed: every registered student on the class list is notified (REQ-39).
+    """
+    now = now or clock.now()
+    ensure_locked(db, project)
+    if project.published_at is not None:
+        raise AppError("PROJECT_PUBLISHED", 409)
+    sent = body.model_fields_set
+    lock_changes = (
+        "lock_at" in sent and body.lock_at is not None and body.lock_at != project.lock_at
+    )
+    if lock_changes and (project.locked_at is not None or project.lock_at <= now):
+        raise AppError("LOCK_DATE_PASSED", 409)
+
+    problems = {
+        _COLUMN[name]: REQUIRED for name in sent if name in _COLUMN and getattr(body, name) is None
+    }
+    if problems:
+        raise AppError("VALIDATION_ERROR", 422, fields=problems)
+
+    def value(name):
+        return getattr(body, name) if name in sent else getattr(project, name)
+
+    skills = (
+        body.skill_requirements
+        if "skill_requirements" in sent
+        else [
+            SkillRequirementInput(
+                skill_id=r.skill_id, min_level=r.min_level, members_needed=r.members_needed
+            )
+            for r in project_repo.skill_reqs(db, project.id)
+        ]
+    )
+    roles = (
+        body.role_requirements
+        if "role_requirements" in sent
+        else [
+            RoleRequirementInput(role_id=r.role_id, members_needed=r.members_needed)
+            for r in project_repo.role_reqs(db, project.id)
+        ]
+    )
+    requests_on = value("requests_enabled")
+    max_links = value("max_links") if requests_on else None
+    problems = validate_settings(
+        SettingsToCheck(
+            min_team_size=value("min_team_size"),
+            max_team_size=value("max_team_size"),
+            skill_requirements=skills,
+            role_requirements=roles,
+            requests_enabled=requests_on,
+            max_links=max_links,
+            lock_at=value("lock_at"),
+        ),
+        known_skill_ids=catalog_repo.existing_skill_ids(db, [r.skill_id for r in skills]),
+        known_role_ids=catalog_repo.existing_role_ids(db, [r.role_id for r in roles]),
+        check_lock_at=lock_changes,
+        now=now,
+    )
+    if problems:
+        raise AppError("VALIDATION_ERROR", 422, fields=problems)
+
+    was_on, old_max = project.requests_enabled, project.max_links
+    changes = {
+        name: getattr(body, name)
+        for name in sent
+        if name in project_repo.SETTING_COLUMNS and name not in ("description", "max_links")
+    }
+    if "description" in sent:
+        changes["description"] = body.description.strip() or None
+    changes["max_links"] = max_links
+    project_repo.update_settings(db, project, changes)
+    if "skill_requirements" in sent:
+        project_repo.replace_skill_reqs(
+            db,
+            project.id,
+            [SkillReqData(r.skill_id, r.min_level, r.members_needed) for r in skills],
+        )
+    if "role_requirements" in sent:
+        project_repo.replace_role_reqs(
+            db, project.id, [RoleReqData(r.role_id, r.members_needed) for r in roles]
+        )
+
+    if was_on and not requests_on:  # REQ-40, Find Teammates is off: nothing is kept
+        _notify_withdrawn(db, project, request_repo.withdraw_all(db, project.id, now))
+    elif was_on and old_max is not None and max_links < old_max:  # REQ-40, D12
+        over = request_repo.students_over_limit(db, project.id, max_links)
+        _notify_withdrawn(db, project, request_repo.withdraw_pending_of(db, project.id, over, now))
+    if lock_changes:  # REQ-39
+        for student_id in project_repo.registered_student_ids(db, project.id):
+            notify(
+                db,
+                student_id,
+                "lock_date_changed",
+                project_id=project.id,
+                payload={"projectTitle": project.title, "newLockAt": project.lock_at},
+            )
+    return project
