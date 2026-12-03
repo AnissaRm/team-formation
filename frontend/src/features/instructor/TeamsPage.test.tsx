@@ -6,7 +6,7 @@ import { db } from '../../mocks/db';
 import { buildConfiguration } from '../../mocks/teams';
 import { renderApp } from '../../test/utils';
 import { generationPolling } from './generation';
-import { rowTone, skillsStatus, teamsWithSkillsCovered } from './teams';
+import { hasSkillCounts, rowTone, skillsStatus } from './teams';
 
 // 902 is locked, 60 students, teams of 4 – 5, two required skills, two roles, 3 shared hours.
 const LOCKED = '00000000-0000-4000-8000-000000000902';
@@ -113,7 +113,7 @@ describe('Teams, draft (Figma frame 23)', () => {
     expect(screen.getByText('26 Nov 2026, 10:12')).toBeInTheDocument();
 
     const tiles = screen.getByRole('list', { name: 'Teams meeting each criterion' });
-    expect(within(tiles).getByText('1 of 2 covered')).toBeInTheDocument();
+    expect(within(tiles).getByText('3 Covered / 1 Weak / 0 Missing')).toBeInTheDocument();
     expect(within(tiles).getAllByText('1 of 2 met')).toHaveLength(2);
     // experience is not required here: no tile and no column (REQ-46 b)
     expect(within(tiles).queryByText('Experience')).not.toBeInTheDocument();
@@ -219,7 +219,8 @@ describe('teams helpers', () => {
     expect(skillsStatus(weak)).toBe('weak');
     expect(rowTone(ok)).toBeNull();
     expect(rowTone(weak)).toBe('negative');
-    expect(teamsWithSkillsCovered([ok, weak])).toBe(1);
+    expect(hasSkillCounts({ covered: 3, weak: 1, missing: 0 })).toBe(true);
+    expect(hasSkillCounts({ covered: 0, weak: 0, missing: 0 })).toBe(false);
     expect(skillsStatus({ ...ok, evaluation: { ...ok.evaluation, skills: [] } })).toBeNull();
   });
 });

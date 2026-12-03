@@ -32,7 +32,7 @@
   "incomplete_other": "{{count}} students saved no profile before the lock. They are placed in teams and marked ⚠.",
   "summary": {
     "label": "Teams meeting each criterion",
-    "covered": "{{met}} of {{total}} covered",
+    "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
     "met": "{{met}} of {{total}} met",
     "notSet": "Not set for this project"
   },

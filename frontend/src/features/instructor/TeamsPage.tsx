@@ -30,7 +30,7 @@ import {
   shortName,
   sizeRange,
   skillsStatus,
-  teamsWithSkillsCovered,
+  hasSkillCounts,
   useTeams,
   type Configuration,
   type Team,
@@ -241,11 +241,9 @@ function ConfigurationView({
         <SummaryTile
           label={t('teamsPage.criteria.requiredSkills')}
           value={
-            teams.some((team) => team.evaluation.skills.length > 0)
-              ? t('teamsPage.summary.covered', {
-                  met: teamsWithSkillsCovered(teams),
-                  total: teams.length,
-                })
+            // The API's counts per team and required skill, in the SRS format (as on #48).
+            hasSkillCounts(summary.requiredSkills)
+              ? t('teamsPage.summary.skillCounts', summary.requiredSkills)
               : null
           }
         />
