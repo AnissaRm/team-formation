@@ -52,9 +52,9 @@ export function metStatus(
   return status === 'met' ? 'met' : 'notMet';
 }
 
-/** Figma frame 23's first card: teams in which every required skill is covered. */
-export function teamsWithSkillsCovered(teams: readonly Team[]): number {
-  return teams.filter((team) => skillsStatus(team) === 'covered').length;
+/** False when the project requires no skills: the tile then says "Not set for this project". */
+export function hasSkillCounts(counts: Schemas['ConfigurationSummary']['requiredSkills']): boolean {
+  return counts.covered + counts.weak + counts.missing > 0;
 }
 
 /** "of 4" or "of 4–5", from the actual team sizes. */

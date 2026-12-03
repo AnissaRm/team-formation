@@ -32,7 +32,7 @@
   "incomplete_other": "{{count}} öğrenci kilitlemeden önce profil kaydetmedi. Takımlara yerleştirildi ve ⚠ ile işaretlendi.",
   "summary": {
     "label": "Her ölçütü karşılayan takımlar",
-    "covered": "{{total}} takımdan {{met}} karşılıyor",
+    "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
     "met": "{{total}} takımdan {{met}} karşılıyor",
     "notSet": "Bu projede belirlenmedi"
   },
