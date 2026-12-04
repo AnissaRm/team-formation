@@ -29,12 +29,12 @@
     "action_one": "Place student",
     "action_other": "Place students"
   },
-  "incomplete_one": "{{count}} student saved no profile before the lock. They are placed in a team and marked ⚠.",
-  "incomplete_other": "{{count}} students saved no profile before the lock. They are placed in teams and marked ⚠.",
+  "incomplete_one": "{{count}} student saved no profile before the lock. They are placed in a team and marked \"profile incomplete\".",
+  "incomplete_other": "{{count}} students saved no profile before the lock. They are placed in teams and marked \"profile incomplete\".",
   "summary": {
     "label": "Teams meeting each criterion",
     "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
-    "met": "{{met}} of {{total}} met",
+    "met": "{{met}} of {{total}} teams Met",
     "notSet": "Not set for this project"
   },
   "criteria": {
@@ -56,6 +56,7 @@
   "details": "{{title}} details",
   "profileIncomplete": "profile incomplete",
   "hours": "{{count}} h",
+  "hoursOf": "{{count}} h of {{minimum}}",
   "size": {
     "below_min_one": "{{count}} member, below the minimum",
     "below_min_other": "{{count}} members, below the minimum",

@@ -1,4 +1,4 @@
-import { Anchor, Center, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Center, Checkbox, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { TFunction } from 'i18next';
@@ -125,6 +125,7 @@ function CheckView({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [acknowledged, setAcknowledged] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const teamsPath = `/instructor/projects/${project.id}/teams`;
   const hasWarnings = check.warnings.length > 0;
 
@@ -138,6 +139,7 @@ function CheckView({
       void navigate(teamsPath, { state });
     },
     onError: (error) => {
+      setConfirming(false); // the reason shows on the page
       // 6c and the server's own checks: reload what is current; the instructor reviews again.
       if (
         hasErrorCode(error, 'STALE_REVISION') ||
@@ -208,11 +210,32 @@ function CheckView({
           <ButtonLink to={teamsPath} kind="ghost">
             {t('publishPage.cancel')}
           </ButtonLink>
-          <Button onClick={() => publish.mutate()} disabled={!canSend} loading={publish.isPending}>
+          <Button onClick={() => setConfirming(true)} disabled={!canSend || publish.isPending}>
             {t('publishPage.publish')}
           </Button>
         </Group>
       </div>
+
+      {/* Publishing can't be undone: one more confirmation (review on #59). */}
+      <Modal
+        opened={confirming}
+        onClose={() => !publish.isPending && setConfirming(false)}
+        title={t('publishPage.confirm.title', { count: check.teams.length })}
+      >
+        <p className="ek-confirm-text">{t('publishPage.confirm.body')}</p>
+        <Group justify="flex-end" gap="sm">
+          <Button
+            kind="secondary"
+            onClick={() => setConfirming(false)}
+            disabled={publish.isPending}
+          >
+            {t('publishPage.confirm.cancel')}
+          </Button>
+          <Button onClick={() => publish.mutate()} loading={publish.isPending}>
+            {t('publishPage.confirm.publish')}
+          </Button>
+        </Group>
+      </Modal>
     </Stack>
   );
 }

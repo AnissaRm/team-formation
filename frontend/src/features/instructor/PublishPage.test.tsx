@@ -108,6 +108,13 @@ function openPublish(config?: Schemas['Configuration'], path = '/teams/publish')
 
 const publishButton = () => screen.getByRole('button', { name: 'Publish teams' });
 
+/** Publish teams, then Publish in the confirmation dialog (publishing can't be undone). */
+async function publishAndConfirm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(publishButton());
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+}
+
 describe('Approve & Publish (design Figure 4.9)', () => {
   it('opens from the draft, needs the warnings acknowledged, publishes once and notifies every student', async () => {
     const user = userEvent.setup();
@@ -147,7 +154,21 @@ describe('Approve & Publish (design Figure 4.9)', () => {
       }),
     );
     expect(publishButton()).toBeEnabled();
+
+    // a confirmation first: Cancel publishes nothing
     await user.click(publishButton());
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Publish 2 teams?')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "Every student is notified and sees their team. This can't be undone.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(db.projectDetails[LOCKED].state).toBe('drafted');
+
+    await publishAndConfirm(user);
 
     expect(
       await screen.findByText(
@@ -183,7 +204,7 @@ describe('Approve & Publish (design Figure 4.9)', () => {
       await screen.findByText('No warnings. Every team meets every criterion.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    await user.click(publishButton());
+    await publishAndConfirm(user);
     await screen.findByText(/Teams are published\./);
     expect(bodies).toEqual([{ baseRevision: 4, acknowledgeWarnings: false }]);
     server.events.removeAllListeners();
@@ -240,7 +261,7 @@ describe('Approve & Publish (design Figure 4.9)', () => {
     // someone else changes the draft after the page loaded (revision 4 -> 5)
     db.configurations[LOCKED].revision = 5;
     await user.click(box);
-    await user.click(publishButton());
+    await publishAndConfirm(user);
 
     expect(
       await screen.findByText(
@@ -251,7 +272,7 @@ describe('Approve & Publish (design Figure 4.9)', () => {
     await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
 
     await user.click(screen.getByRole('checkbox'));
-    await user.click(publishButton());
+    await publishAndConfirm(user);
     await screen.findByText(/Teams are published\./);
     expect(db.projectDetails[LOCKED].state).toBe('published');
   });
@@ -264,7 +285,8 @@ describe('Approve & Publish (design Figure 4.9)', () => {
       ),
     );
     openPublish(draft(false));
-    await user.click(await screen.findByRole('button', { name: 'Publish teams' }));
+    await screen.findByRole('button', { name: 'Publish teams' });
+    await publishAndConfirm(user);
     expect(await screen.findByText('Teams were not published')).toBeInTheDocument();
     expect(db.projectDetails[LOCKED].state).toBe('drafted');
     expect(publishButton()).toBeEnabled(); // the instructor can confirm again

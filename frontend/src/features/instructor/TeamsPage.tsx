@@ -402,6 +402,10 @@ function TeamRow({
             {t(`teamsPage.size.${e.sizeStatus}`, { count: e.size })}
           </Text>
         )}
+        {/* Phone: the members move under the team name so the statuses stay on screen. */}
+        <Text size="xs" c="dimmed" className="ek-members-inline">
+          {team.members.map(shortName).join(', ')}
+        </Text>
       </Table.Td>
       <Table.Td>
         <Group gap="xs" wrap="nowrap">
@@ -412,15 +416,16 @@ function TeamRow({
               </span>
             ))}
           </span>
-          <span>
+          <span className="ek-member-names">
             {team.members.map((m, i) => (
               <span key={m.entryId}>
                 {i > 0 && ', '}
                 {shortName(m)}
                 {m.profileIncomplete && (
+                  // REQ-45: the fixed label as a pill, never a symbol on its own.
                   <>
-                    <span aria-hidden="true"> ⚠</span>
-                    <VisuallyHidden> ({t('teamsPage.profileIncomplete')})</VisuallyHidden>
+                    <VisuallyHidden>:</VisuallyHidden>{' '}
+                    <StatusBadge kind="caution" label={t('teamsPage.profileIncomplete')} />
                   </>
                 )}
               </span>
@@ -450,11 +455,11 @@ function TeamRow({
         </Table.Td>
       )}
       <Table.Td>
-        <StatusBadge
-          kind={hours ? KIND[hours] : 'neutral'}
-          label={t('teamsPage.hours', { count: e.sharedHours.hours })}
-        />
-        {hours && <VisuallyHidden> ({t(`components.criterion.${hours}`)})</VisuallyHidden>}
+        {/* The status label in the pill; the hours as the detail ("5 h of 3"). */}
+        {hours && <StatusBadge kind={KIND[hours]} label={t(`components.criterion.${hours}`)} />}
+        <Text size="xs" c="dimmed" className="ek-hours-detail">
+          {t('teamsPage.hoursOf', { count: e.sharedHours.hours, minimum: e.sharedHours.minimum })}
+        </Text>
       </Table.Td>
     </Table.Tr>
   );

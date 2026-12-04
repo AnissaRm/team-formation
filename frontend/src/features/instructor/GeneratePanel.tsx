@@ -118,8 +118,9 @@ function GenerateForm({
       void queryClient.invalidateQueries({ queryKey: projectKey(project.id), exact: true });
     },
     onError: (error) => {
-      // The server knows about a draft this page did not: ask first (5a).
-      if (hasErrorCode(error, 'DRAFT_EXISTS')) setConfirming(true);
+      // The server knows about a draft this page did not: ask first (5a). Any other answer
+      // closes the question, so only the reason (and "Change team size") stays on screen.
+      setConfirming(hasErrorCode(error, 'DRAFT_EXISTS'));
       // The state changed elsewhere (lock date, publication, another run): show the new state.
       if (
         hasErrorCode(error, 'GENERATION_RUNNING') ||
