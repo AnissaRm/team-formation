@@ -350,12 +350,11 @@ function MemberButton({
       <span className="ek-avatar" aria-hidden="true">
         {initialsOf(member.fullName ?? member.email, currentLanguage())}
       </span>
-      <span className="ek-member-name">
-        {name}
-        {member.profileIncomplete && (
-          <span className="ek-member-flag"> ⚠ {t('teamsPage.profileIncomplete')}</span>
-        )}
-      </span>
+      <span className="ek-member-name">{name}</span>
+      {member.profileIncomplete && (
+        // The fixed label as a pill (icon + label), as on the Teams draft (review on #61).
+        <StatusBadge kind="caution" label={t('teamsPage.profileIncomplete')} />
+      )}
     </button>
   );
 }

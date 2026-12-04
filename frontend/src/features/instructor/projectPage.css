@@ -432,9 +432,9 @@ section.ek-panel > .ek-panel-title:first-child {
   margin-left: 0;
 }
 
-.ek-member-flag {
-  color: var(--color-text-muted);
-  font-size: 0.85em;
+.ek-member-button .ek-status {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .ek-drop-here {

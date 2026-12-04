@@ -269,6 +269,15 @@ describe('Modify Teams (design Figure 4.8)', () => {
     expect(new Set(sent.map((n) => n.payload.teamNumber))).toEqual(new Set([1, 2]));
   });
 
+  it('marks a student without a profile with the "profile incomplete" pill (review on #61)', async () => {
+    const config = draft();
+    config.teams[0].members[1] = member(1, { fullName: null, profileIncomplete: true });
+    openModify(config);
+    const button = await screen.findByRole('button', { name: /s1@std\.medipol\.edu\.tr/ });
+    expect(within(button).getByText('profile incomplete')).toBeInTheDocument();
+    expect(button.textContent).not.toContain('⚠');
+  });
+
   it('says so when there are no teams to edit (2a)', async () => {
     openModify();
     expect(
