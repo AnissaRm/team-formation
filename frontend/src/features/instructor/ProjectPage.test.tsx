@@ -142,6 +142,21 @@ describe('Project page', () => {
     expect(bodies[0].confirmReplace).toBe(true);
   });
 
+  it('closes the replace question when the replaced run cannot start (review on #53)', async () => {
+    const user = userEvent.setup();
+    openPage(LOCKED);
+    db.projectDetails[LOCKED].state = 'drafted';
+    db.projectDetails[LOCKED].minTeamSize = 7;
+    db.projectDetails[LOCKED].maxTeamSize = 7; // 60 students cannot form teams of 7
+    await screen.findByRole('heading', { name: 'Databases Group Assignment', level: 1 });
+    await user.click(within(generateSection()).getByRole('button', { name: 'Generate again' }));
+    await user.click(screen.getByRole('button', { name: 'Replace draft and generate' }));
+
+    expect(await screen.findByText('Generation did not start')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change team size' })).toBeInTheDocument();
+    expect(screen.queryByText('Replace the current draft?')).not.toBeInTheDocument();
+  });
+
   it('asks for confirmation when the server reports a draft this page did not know about', async () => {
     const user = userEvent.setup();
     server.use(

@@ -207,6 +207,48 @@
   border-top: 1px solid var(--color-border-default);
 }
 
+/* Teams table: profile incomplete pill, hours detail, phone layout (review on #54) */
+.ek-member-names .ek-status {
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.ek-hours-detail {
+  margin-top: 2px;
+}
+
+.ek-members-inline {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  /* Team and statuses stay on screen; members move under the team name. */
+  .ek-teams-table .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0 !important;
+  }
+
+  .ek-teams-table thead th:nth-child(2),
+  .ek-team-row > td:nth-child(2) {
+    display: none;
+  }
+
+  .ek-members-inline {
+    display: block;
+  }
+
+  .ek-teams-table th,
+  .ek-teams-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .ek-teams-table .ek-status {
+    gap: 3px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}
+
 .ek-avatars {
   display: inline-flex;
 }
@@ -288,6 +330,10 @@ section.ek-panel > .ek-panel-title:first-child {
 .ek-check-title {
   margin: 0;
   font-weight: 600;
+}
+
+.ek-confirm-text {
+  margin: 0 0 var(--space-4);
 }
 
 .ek-warnings-none {
