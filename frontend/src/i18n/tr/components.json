@@ -19,6 +19,11 @@
     "notMet": "Karşılanmadı",
     "hoursOf": "{{need}} saatin {{have}} saati"
   },
+  "grid": {
+    "summary": "Haftada {{count}} saat boş: {{ranges}}.",
+    "summaryNone": "İşaretli boş saat yok.",
+    "summaryShared": "Ekiple ortak, {{count}} saat: {{ranges}}."
+  },
   "gallery": {
     "title": "Bileşen galerisi",
     "intro": "Örnek verilerle tüm ortak bileşenler. Yalnızca geliştirme için.",
@@ -48,6 +53,8 @@
     "levelIntermediate": "Orta",
     "levelBeginner": "Başlangıç",
     "gridReadOnly": "AvailabilityGrid · salt okunur (ortak saatler)",
-    "gridLabel": "Ortak saatler"
+    "gridLabel": "Ortak saatler",
+    "gridHighlight": "AvailabilityGrid · ortak saatler vurgulu, salt okunur",
+    "gridLabelHighlight": "Boş saatleriniz"
   }
 }

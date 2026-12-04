@@ -19,6 +19,11 @@
     "notMet": "Not met",
     "hoursOf": "{{have}} h of {{need}}"
   },
+  "grid": {
+    "summary": "Free {{count}} h a week: {{ranges}}.",
+    "summaryNone": "No free hours marked.",
+    "summaryShared": "Shared with the team, {{count}} h: {{ranges}}."
+  },
   "gallery": {
     "title": "Component gallery",
     "intro": "Every shared component with sample data. Development only.",
@@ -48,6 +53,8 @@
     "levelIntermediate": "Intermediate",
     "levelBeginner": "Beginner",
     "gridReadOnly": "AvailabilityGrid · read-only (shared hours)",
-    "gridLabel": "Shared hours"
+    "gridLabel": "Shared hours",
+    "gridHighlight": "AvailabilityGrid · read-only with shared hours highlighted",
+    "gridLabelHighlight": "Your free hours"
   }
 }

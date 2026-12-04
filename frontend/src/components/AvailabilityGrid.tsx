@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { currentLanguage, type AppLanguage } from '../i18n';
 import { GRID_DAYS, GRID_HOURS, dayOf, hourOf, normalizeSlots, slotOf } from './availability';
+import { slotsToRanges } from './slotRanges';
 
 const LOCALES: Record<AppLanguage, string> = { en: 'en-GB', tr: 'tr-TR' };
 // 23 Nov 2026 is a Monday: day 0 of the grid.
@@ -16,6 +19,8 @@ export interface AvailabilityGridProps {
   onChange?: (slots: number[]) => void;
   /** Read-only: shows the slots, nothing can be changed (e.g. a teammate's shared hours). */
   readOnly?: boolean;
+  /** Read-only only: hours to mark as shared (e.g. the hours the whole team is free). */
+  highlight?: readonly number[];
   /** Accessible name of the grid, already translated. */
   label: string;
   /** The hour total under the grid, already translated, e.g. (11) => "11 h". */
@@ -30,11 +35,15 @@ export function AvailabilityGrid({
   value,
   onChange,
   readOnly,
+  highlight,
   label,
   totalLabel,
 }: AvailabilityGridProps) {
+  const { t } = useTranslation();
   const language = currentLanguage();
+  const summaryId = useId();
   const selected = new Set(value);
+  const shared = new Set(readOnly ? normalizeSlots(highlight ?? []) : []);
   const [focus, setFocus] = useState(() => value[0] ?? slotOf(0, 8));
   const cells = useRef(new Map<number, HTMLButtonElement>());
   const drag = useRef<{ mode: 'add' | 'remove'; slots: Set<number> } | null>(null);
@@ -103,6 +112,7 @@ export function AvailabilityGrid({
         role="grid"
         aria-label={label}
         aria-readonly={readOnly || undefined}
+        aria-describedby={readOnly ? summaryId : undefined}
         data-readonly={readOnly || undefined}
       >
         <div role="row" className="ek-grid-row">
@@ -126,6 +136,7 @@ export function AvailabilityGrid({
             {GRID_DAYS.map((day) => {
               const slot = slotOf(day, hour);
               const on = selected.has(slot);
+              const isShared = shared.has(slot);
               const name = `${dayName(day, 'long', language)} ${time(hour)}`;
               return (
                 <span
@@ -135,6 +146,7 @@ export function AvailabilityGrid({
                   aria-selected={on}
                   className="ek-grid-cell"
                   data-on={on || undefined}
+                  data-shared={isShared || undefined}
                 >
                   {readOnly ? (
                     <span className="ek-grid-mark" />
@@ -162,9 +174,40 @@ export function AvailabilityGrid({
           </div>
         ))}
       </div>
-      <p className="ek-grid-total" aria-live="polite">
+      <p className="ek-grid-total" aria-live={readOnly ? undefined : 'polite'}>
         {totalLabel(value.length)}
       </p>
+      {readOnly && (
+        <p id={summaryId} className="ek-sr-only">
+          {gridSummary(value, shared, language, t)}
+        </p>
+      )}
     </div>
   );
+}
+
+/** "Mon 10–12, Wed 14–15" (short day names, whole hours; D3 slots are one hour long). */
+function shortRanges(slots: readonly number[], language: AppLanguage): string {
+  return slotsToRanges(normalizeSlots(slots), language)
+    .map((r) => `${dayName(r.day, 'short', language)} ${r.startHour}–${r.endHour}`)
+    .join(', ');
+}
+
+/** The screen-reader summary of a read-only grid, e.g. "Free 6 h a week: Mon 10–12, Wed 14–18." */
+function gridSummary(
+  value: readonly number[],
+  shared: ReadonlySet<number>,
+  language: AppLanguage,
+  t: TFunction,
+): string {
+  const slots = normalizeSlots(value);
+  const free = slots.length
+    ? t('components.grid.summary', { count: slots.length, ranges: shortRanges(slots, language) })
+    : t('components.grid.summaryNone');
+  if (!shared.size) return free;
+  const sharedSlots = [...shared];
+  return `${free} ${t('components.grid.summaryShared', {
+    count: sharedSlots.length,
+    ranges: shortRanges(sharedSlots, language),
+  })}`;
 }
