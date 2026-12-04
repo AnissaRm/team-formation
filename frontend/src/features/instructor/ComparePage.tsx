@@ -1,4 +1,5 @@
 import { Anchor, Center, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -233,6 +234,7 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
       isDraft: false,
     })),
   ];
+  const phone = useMediaQuery('(max-width: 40em)');
   const labelOf = (id: string) => columns.find((c) => c.id === id)?.label ?? '';
 
   const select = useMutation({
@@ -247,6 +249,36 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
     },
   });
 
+  type Column = (typeof columns)[number];
+  const actions = (c: Column) => (
+    <Stack gap={8} align="flex-start">
+      <Anchor
+        component="button"
+        type="button"
+        size="sm"
+        aria-expanded={viewing === c.id}
+        aria-label={t('comparePage.viewTeamsOf', { label: c.label })}
+        onClick={() => setViewing(viewing === c.id ? null : c.id)}
+      >
+        {t(viewing === c.id ? 'comparePage.hideTeams' : 'comparePage.viewTeams')}
+      </Anchor>
+      {c.isDraft ? (
+        <ButtonLink to={`/instructor/projects/${project.id}/teams`} kind="secondary" size="sm">
+          {t('comparePage.keep')}
+        </ButtonLink>
+      ) : (
+        <Button
+          size="sm"
+          aria-label={t('comparePage.useOf', { label: c.label })}
+          onClick={() => setConfirming(c.id)}
+          disabled={select.isPending}
+        >
+          {t('comparePage.use')}
+        </Button>
+      )}
+    </Stack>
+  );
+
   return (
     <Stack gap="md">
       {data.alternatives.length === 0 && (
@@ -254,75 +286,77 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
           <p>{t('comparePage.none')}</p>
         </Notice>
       )}
-      <div className="ek-teams-table">
-        <div className="ek-compare-scroll">
-          <table className="ek-compare" aria-label={t('comparePage.table')}>
-            <thead>
-              <tr>
-                <td />
-                {columns.map((c) => (
-                  <th key={c.id} scope="col" data-draft={c.isDraft || undefined}>
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row}>
-                  <th scope="row">{t(`comparePage.rows.${row}`)}</th>
-                  {columns.map((c) => (
-                    <td key={c.id} data-draft={c.isDraft || undefined}>
+      {phone ? (
+        // Phone: one block per configuration with its rows, so they compare without scrolling.
+        <div className="ek-compare-stack">
+          {columns.map((c) => (
+            <section
+              key={c.id}
+              className="ek-panel ek-compare-block"
+              data-draft={c.isDraft || undefined}
+              aria-label={c.label}
+            >
+              <h3 className="ek-panel-title">{c.label}</h3>
+              <dl className="ek-compare-rows">
+                {rows.map((row) => (
+                  <div key={row}>
+                    <dt>{t(`comparePage.rows.${row}`)}</dt>
+                    <dd>
                       <Cell
                         row={row}
                         summary={c.summary}
                         draft={c.isDraft ? null : draft.summary}
                       />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="ek-compare-block-actions">{actions(c)}</div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="ek-teams-table">
+          <div className="ek-compare-scroll">
+            <table className="ek-compare" aria-label={t('comparePage.table')}>
+              <thead>
+                <tr>
+                  <td />
+                  {columns.map((c) => (
+                    <th key={c.id} scope="col" data-draft={c.isDraft || undefined}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row}>
+                    <th scope="row">{t(`comparePage.rows.${row}`)}</th>
+                    {columns.map((c) => (
+                      <td key={c.id} data-draft={c.isDraft || undefined}>
+                        <Cell
+                          row={row}
+                          summary={c.summary}
+                          draft={c.isDraft ? null : draft.summary}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <tr>
+                  <td />
+                  {columns.map((c) => (
+                    <td key={c.id} data-draft={c.isDraft || undefined}>
+                      {actions(c)}
                     </td>
                   ))}
                 </tr>
-              ))}
-              <tr>
-                <td />
-                {columns.map((c) => (
-                  <td key={c.id} data-draft={c.isDraft || undefined}>
-                    <Stack gap={8} align="flex-start">
-                      <Anchor
-                        component="button"
-                        type="button"
-                        size="sm"
-                        aria-expanded={viewing === c.id}
-                        aria-label={t('comparePage.viewTeamsOf', { label: c.label })}
-                        onClick={() => setViewing(viewing === c.id ? null : c.id)}
-                      >
-                        {t(viewing === c.id ? 'comparePage.hideTeams' : 'comparePage.viewTeams')}
-                      </Anchor>
-                      {c.isDraft ? (
-                        <ButtonLink
-                          to={`/instructor/projects/${project.id}/teams`}
-                          kind="secondary"
-                          size="sm"
-                        >
-                          {t('comparePage.keep')}
-                        </ButtonLink>
-                      ) : (
-                        <Button
-                          size="sm"
-                          aria-label={t('comparePage.useOf', { label: c.label })}
-                          onClick={() => setConfirming(c.id)}
-                          disabled={select.isPending}
-                        >
-                          {t('comparePage.use')}
-                        </Button>
-                      )}
-                    </Stack>
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
       <Text size="sm" c="dimmed">
         {t('comparePage.replaceNote')}
       </Text>

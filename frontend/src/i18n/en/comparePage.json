@@ -14,9 +14,9 @@
   "optionB": "Option B",
   "rows": {
     "requiredSkills": "Required skills",
-    "experience": "Experience met",
-    "preferredRoles": "Preferred roles met",
-    "sharedHours": "Shared hours met"
+    "experience": "Experience",
+    "preferredRoles": "Preferred roles",
+    "sharedHours": "Shared hours"
   },
   "noChange": "no change",
   "more_one": "+{{count}} team",

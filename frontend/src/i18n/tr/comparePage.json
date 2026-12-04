@@ -14,9 +14,9 @@
   "optionB": "Seçenek B",
   "rows": {
     "requiredSkills": "Gerekli beceriler",
-    "experience": "Deneyim karşılanan",
-    "preferredRoles": "Tercih edilen roller karşılanan",
-    "sharedHours": "Ortak saatler karşılanan"
+    "experience": "Deneyim",
+    "preferredRoles": "Tercih edilen roller",
+    "sharedHours": "Ortak saatler"
   },
   "noChange": "değişiklik yok",
   "more_one": "+{{count}} takım",

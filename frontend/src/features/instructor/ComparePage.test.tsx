@@ -61,8 +61,8 @@ describe('Compare alternatives (Figma frame 25)', () => {
     expect(within(table).getByRole('columnheader', { name: 'Option A' })).toBeInTheDocument();
     const skills = within(table).getByRole('row', { name: /Required skills/ });
     expect(within(skills).getAllByText(/\d+ Covered \/ \d+ Weak \/ \d+ Missing/)).toHaveLength(3);
-    const hours = within(table).getByRole('row', { name: /Shared hours met/ });
-    expect(within(hours).getAllByText(/\d+ of 12 met/)).toHaveLength(3);
+    const hours = within(table).getByRole('row', { name: /Shared hours/ });
+    expect(within(hours).getAllByText(/\d+ of 12 teams Met/)).toHaveLength(3);
     expect(within(hours).getAllByText(/no change|[+−]\d+ teams?/)).toHaveLength(2);
     // one row per criterion, no combined score row
     expect(within(table).getAllByRole('row')).toHaveLength(5); // header, 3 criteria (no experience), actions
@@ -73,6 +73,32 @@ describe('Compare alternatives (Figma frame 25)', () => {
     for (const option of db.alternatives[LOCKED]) {
       expect(entryIds(option.teams)).toEqual(entryIds(draft.teams));
     }
+  });
+
+  it('stacks the options on a phone so they compare without scrolling sideways (review on #62)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width'),
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+    openCompare();
+    await user.click(await screen.findByRole('button', { name: 'Generate two new options' }));
+    const optionB = await screen.findByRole('region', { name: 'Option B' }, { timeout: 3000 });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Current draft' })).toBeInTheDocument();
+    expect(within(optionB).getByText('Shared hours')).toBeInTheDocument();
+    expect(within(optionB).getAllByText(/\d+ of 12 teams Met/)).toHaveLength(2); // roles, hours
+    expect(within(optionB).getByRole('button', { name: 'Use Option B' })).toBeInTheDocument();
+    vi.mocked(window.matchMedia).mockRestore();
   });
 
   it('opens the teams of one option (step 6)', async () => {

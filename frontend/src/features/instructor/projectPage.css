@@ -553,3 +553,41 @@ section.ek-panel > .ek-panel-title:first-child {
 .ek-compare-delta[data-sign='-1'] {
   color: var(--color-status-negative-text, inherit);
 }
+
+/* Compare on phone: one block per configuration (review on #62) */
+.ek-compare-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ek-compare-block[data-draft] {
+  background: var(--color-action-tint);
+}
+
+.ek-compare-rows {
+  margin: 0;
+  padding: 0 var(--space-4);
+}
+
+.ek-compare-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-compare-rows dt {
+  color: var(--color-text-muted);
+}
+
+.ek-compare-rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+.ek-compare-block-actions {
+  padding: var(--space-3) var(--space-4);
+}
