@@ -332,6 +332,10 @@ section.ek-panel > .ek-panel-title:first-child {
   font-weight: 600;
 }
 
+.ek-confirm-text {
+  margin: 0 0 var(--space-4);
+}
+
 .ek-warnings-none {
   padding: var(--space-3) var(--space-4);
 }

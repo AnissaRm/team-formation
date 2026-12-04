@@ -65,5 +65,12 @@
   "checkFailed": "Son kontrol yapılamadı",
   "noDraft": "Yayınlanacak takım henüz yok. Önce proje sayfasında takımları oluşturun.",
   "alreadyPublished": "Takımlar {{date}} tarihinde zaten yayınlandı. Öğrenciler takımlarını görebiliyor.",
-  "viewTeams": "Takımları gör"
+  "viewTeams": "Takımları gör",
+  "confirm": {
+    "title_one": "{{count}} takım yayınlansın mı?",
+    "title_other": "{{count}} takım yayınlansın mı?",
+    "body": "Her öğrenciye bildirim gider ve takımını görür. Bu geri alınamaz.",
+    "publish": "Yayınla",
+    "cancel": "İptal"
+  }
 }

@@ -65,5 +65,12 @@
   "checkFailed": "The final check could not be done",
   "noDraft": "There are no teams to publish yet. Generate teams on the project page first.",
   "alreadyPublished": "The teams were already published on {{date}}. Students can see their team.",
-  "viewTeams": "View teams"
+  "viewTeams": "View teams",
+  "confirm": {
+    "title_one": "Publish {{count}} team?",
+    "title_other": "Publish {{count}} teams?",
+    "body": "Every student is notified and sees their team. This can't be undone.",
+    "publish": "Publish",
+    "cancel": "Cancel"
+  }
 }
