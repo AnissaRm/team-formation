@@ -33,7 +33,7 @@
   "summary": {
     "label": "Teams meeting each criterion",
     "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
-    "met": "{{met}} of {{total}} teams Met",
+    "met": "{{met}} of {{total}} met",
     "notSet": "Not set for this project"
   },
   "criteria": {
@@ -55,7 +55,7 @@
   "details": "{{title}} details",
   "profileIncomplete": "profile incomplete",
   "hours": "{{count}} h",
-  "hoursOf": "{{count}} h of {{minimum}}",
+  "hoursStatus": "{{status}}, minimum {{minimum}} h",
   "size": {
     "below_min_one": "{{count}} member, below the minimum",
     "below_min_other": "{{count}} members, below the minimum",

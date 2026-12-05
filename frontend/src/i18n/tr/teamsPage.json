@@ -33,7 +33,7 @@
   "summary": {
     "label": "Her ölçütü karşılayan takımlar",
     "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
-    "met": "{{total}} takımdan {{met}} takım Karşılandı",
+    "met": "{{total}} takımdan {{met}} karşılandı",
     "notSet": "Bu projede belirlenmedi"
   },
   "criteria": {
@@ -55,7 +55,7 @@
   "details": "{{title}} ayrıntıları",
   "profileIncomplete": "profil eksik",
   "hours": "{{count}} sa",
-  "hoursOf": "{{minimum}} saatin {{count}} saati",
+  "hoursStatus": "{{status}}, en az {{minimum}} sa",
   "size": {
     "below_min_one": "{{count}} üye, alt sınırın altında",
     "below_min_other": "{{count}} üye, alt sınırın altında",
