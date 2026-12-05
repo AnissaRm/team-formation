@@ -158,6 +158,16 @@
   gap: var(--space-2);
 }
 
+/* Dated line on the left, answers on the right; they stack on a narrow card. */
+.ek-request-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
 .ek-request-note {
   margin: 0;
   color: var(--color-text-muted);

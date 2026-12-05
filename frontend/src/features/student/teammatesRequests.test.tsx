@@ -66,20 +66,36 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(await screen.findByRole('region', { name: 'Ayla Demir' })).toBeInTheDocument();
   });
 
-  it('step 8, REQ-24, REQ-25: groups by answer, pills, my links, who sent the earlier ones', async () => {
+  it('step 8, REQ-22, REQ-24, REQ-25: groups by answer, pills, my links, dated lines', async () => {
     await openTab(() => addRequest(me, CLASSMATE.kerem, 'pending'));
-    expect(within(group('Waiting for your answer')).getByText('Ayla Demir')).toBeInTheDocument();
     expect(
-      within(group('Sent, waiting for an answer')).getByText('Kerem Aydın'),
+      within(group('Waiting for your answer (1)')).getByText('Ayla Demir'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Linked' })).not.toBeInTheDocument();
-    const earlier = within(group('Earlier requests'));
+    expect(within(group('Sent by you')).getByText('Kerem Aydın')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Linked teammates' })).not.toBeInTheDocument();
+    const earlier = within(group('Closed'));
     expect(earlier.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
       expect.arrayContaining(['Elif Şahin', 'Zeynep Arslan', 'Kerem Aydın']),
     );
     expect(within(card('Ayla Demir')).getByText('Pending')).toHaveAttribute('data-kind', 'neutral');
     expect(within(card('Elif Şahin')).getByText('Declined')).toBeInTheDocument();
-    expect(within(card('Elif Şahin')).getByText('You sent this request')).toBeInTheDocument();
+    // Dated in Istanbul time (D18); after my declined or cancelled request only they can send (REQ-22).
+    expect(within(card('Ayla Demir')).getByText('Sent 21 Nov')).toBeInTheDocument();
+    expect(
+      within(card('Elif Şahin')).getByText(
+        'Declined 22 Nov · only Elif Şahin can send a new request',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card('Zeynep Arslan')).getByText(
+        'Cancelled 23 Nov · only Zeynep Arslan can send a new request',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(earlier.getAllByRole('region', { name: 'Kerem Aydın' })[0]).getByText(
+        'Withdrawn 24 Nov',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
   });
 
@@ -134,21 +150,21 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
     await waitFor(() =>
-      expect(within(group('Linked')).getByText('Ayla Demir')).toBeInTheDocument(),
+      expect(within(group('Linked teammates')).getByText('Ayla Demir')).toBeInTheDocument(),
     );
     expect(within(card('Ayla Demir')).getByText('Accepted')).toBeInTheDocument();
     expect(request(AYLA_PENDING).status).toBe('accepted');
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
   });
 
-  it('9a REQ-24: decline -> Earlier requests, Declined, my link freed', async () => {
+  it('9a REQ-24: decline -> Closed, Declined, my link freed', async () => {
     const user = await openTab();
     await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
     await waitFor(() =>
-      expect(within(group('Earlier requests')).getByText('Ayla Demir')).toBeInTheDocument(),
+      expect(within(group('Closed')).getByText('Ayla Demir')).toBeInTheDocument(),
     );
     expect(within(card('Ayla Demir')).getByText('Declined')).toBeInTheDocument();
-    expect(within(card('Ayla Demir')).getByText('Sent to you')).toBeInTheDocument();
+    expect(within(card('Ayla Demir')).getByText(/^Declined \d{1,2} \w{3}$/)).toBeInTheDocument(); // she can send again
     expect(screen.getByText('0 of 2')).toBeInTheDocument();
   });
 
@@ -172,7 +188,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
       ),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(within(group('Linked')).getByText('Kerem Aydın')).toBeInTheDocument(),
+      expect(within(group('Linked teammates')).getByText('Kerem Aydın')).toBeInTheDocument(),
     );
     expect(request(id).status).toBe('accepted');
   });
@@ -234,7 +250,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
   it('2b REQ-14, REQ-26: after the lock date -> closed banner, requests visible, no actions', async () => {
     await openTab(undefined, LOCKED);
     expect(screen.getByText('Requests are closed for this project')).toBeInTheDocument();
-    expect(within(group('Linked')).getByText('Ayla Demir')).toBeInTheDocument();
+    expect(within(group('Linked teammates')).getByText('Ayla Demir')).toBeInTheDocument();
     expect(within(card('Kerem Aydın')).getByText('Expired')).toBeInTheDocument();
     expect(within(tabBody()).queryByRole('button')).not.toBeInTheDocument();
   });
@@ -287,11 +303,17 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
         db.session = { ...db.session!, language: 'tr' };
       },
     });
-    expect(await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler (1)' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Ayla Demir adlı öğrencinin isteğini kabul et' }),
     ).toHaveTextContent('Kabul et');
-    expect(screen.getByRole('list', { name: 'Önceki istekler' })).toBeInTheDocument();
-    expect(screen.getAllByText('Size gönderildi').length).toBeGreaterThan(0);
+    expect(screen.getByRole('list', { name: 'Kapananlar' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '22 Kas tarihinde reddedildi · yeni bir isteği yalnızca Elif Şahin gönderebilir',
+      ),
+    ).toBeInTheDocument();
   });
 });
