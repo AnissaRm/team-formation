@@ -114,7 +114,7 @@ describe('Teams, draft (Figma frame 23)', () => {
 
     const tiles = screen.getByRole('list', { name: 'Teams meeting each criterion' });
     expect(within(tiles).getByText('3 Covered / 1 Weak / 0 Missing')).toBeInTheDocument();
-    expect(within(tiles).getAllByText('1 of 2 teams Met')).toHaveLength(2);
+    expect(within(tiles).getAllByText('1 of 2 met')).toHaveLength(2);
     // experience is not required here: no tile and no column (REQ-46 b)
     expect(within(tiles).queryByText('Experience')).not.toBeInTheDocument();
     expect(
@@ -126,12 +126,14 @@ describe('Teams, draft (Figma frame 23)', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Aya, Omar, Nour');
     expect(within(rows[0]).getByText('Covered')).toBeInTheDocument();
-    // roles and shared hours: the status label in the pill, the hours as the detail
-    expect(within(rows[0]).getAllByText('Met')).toHaveLength(2);
-    expect(within(rows[0]).getByText('5 h of 3')).toBeInTheDocument();
+    // roles: the status in the pill; shared hours: the hours in the pill, the status for screen readers
+    expect(within(rows[0]).getByText('Met')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('5 h')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Met, minimum 3 h')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Weak')).toBeInTheDocument();
-    expect(within(rows[1]).getAllByText('Not met')).toHaveLength(2);
-    expect(within(rows[1]).getByText('2 h of 3')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Not met')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('2 h')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Not met, minimum 3 h')).toBeInTheDocument();
     expect(rows[1]).toHaveAttribute('data-tone', 'negative');
     // a student without a profile is placed and marked (REQ-45)
     expect(rows[1]).toHaveTextContent('s4: profile incomplete');
