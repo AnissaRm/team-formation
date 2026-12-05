@@ -129,11 +129,12 @@
       "loading": "İstekleriniz yükleniyor…",
       "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
       "groups": {
-        "received": "Yanıtınızı bekleyenler ({{count}})",
+        "received": "Yanıtınızı bekleyenler",
         "sent": "Gönderdikleriniz",
         "accepted": "Bağlantılı takım arkadaşları",
         "history": "Kapananlar"
       },
+      "waitingCount": "{{count}} bekliyor",
       "dated": {
         "pending": "{{date}} tarihinde gönderildi",
         "accepted": "{{date}} tarihinde kabul edildi",
