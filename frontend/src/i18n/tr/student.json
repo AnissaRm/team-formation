@@ -134,6 +134,12 @@
         "accepted": "Bağlantı kurulanlar",
         "history": "Önceki istekler"
       },
+      "accept": "Kabul et",
+      "acceptFrom": "{{name}} adlı öğrencinin isteğini kabul et",
+      "decline": "Reddet",
+      "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
+      "cancel": "İsteği iptal et",
+      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et",
       "direction": {
         "sent": "Bu isteği siz gönderdiniz",
         "received": "Size gönderildi"

@@ -134,6 +134,12 @@
         "accepted": "Linked",
         "history": "Earlier requests"
       },
+      "accept": "Accept",
+      "acceptFrom": "Accept the request from {{name}}",
+      "decline": "Decline",
+      "declineFrom": "Decline the request from {{name}}",
+      "cancel": "Cancel request",
+      "cancelTo": "Cancel the request to {{name}}",
       "direction": {
         "sent": "You sent this request",
         "received": "Sent to you"

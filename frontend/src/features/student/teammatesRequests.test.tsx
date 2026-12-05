@@ -1,20 +1,25 @@
-import { screen, within } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../i18n';
 import { CLASSMATE, db, MOCK_STUDENT, type MockTeammateRequest } from '../../mocks/db';
 import { server } from '../../mocks/server';
+import { lockProject } from '../../mocks/teammates';
 import { renderStudent } from './renderStudent';
 
-// Find Teammates, Requests tab, read-only side (SRS 3.2 step 8, flow 2b; REQ-24 – 26).
+// Find Teammates, Requests tab (SRS 3.2 steps 8 – 10, flows 7a – 7c, 9a – 9c, 10a, 2b; REQ-24 – 26).
 // Seed on the open project: Ayla → me pending, me → Elif declined, me → Zeynep cancelled,
 // Kerem → me withdrawn. On the locked project: me → Ayla accepted, Kerem → me expired.
 
 const OPEN = '00000000-0000-4000-8000-000000000901';
 const LOCKED = '00000000-0000-4000-8000-000000000902';
+const AYLA_PENDING = '00000000-0000-4000-8000-000000000401';
 const MINE = '*/api/v1/projects/:projectId/teammate-requests';
 const me = MOCK_STUDENT.id;
+
+afterEach(() => notifications.clean());
 
 const completeProfile = () => {
   db.profile = { ...db.profile, isComplete: true, slots: [14, 15, 16], versionNo: 1 };
@@ -33,6 +38,8 @@ function addRequest(senderId: string, receiverId: string, status: MockTeammateRe
   });
   return id;
 }
+
+const request = (id: string) => db.teammateRequests.find((r) => r.id === id)!;
 
 async function openTab(setup?: () => void, projectId = OPEN) {
   const user = userEvent.setup();
@@ -122,6 +129,108 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(ece.textContent).not.toMatch(/ece\.demo@|true|2 of|experience/i);
   });
 
+  it('9 REQ-24: accept, also at my maximum -> Linked, Accepted, both lists refetched', async () => {
+    const user = await openTab(() => addRequest(me, CLASSMATE.kerem, 'pending')); // 2 of 2
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
+    await waitFor(() =>
+      expect(within(group('Linked')).getByText('Ayla Demir')).toBeInTheDocument(),
+    );
+    expect(within(card('Ayla Demir')).getByText('Accepted')).toBeInTheDocument();
+    expect(request(AYLA_PENDING).status).toBe('accepted');
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+  });
+
+  it('9a REQ-24: decline -> Earlier requests, Declined, my link freed', async () => {
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
+    await waitFor(() =>
+      expect(within(group('Earlier requests')).getByText('Ayla Demir')).toBeInTheDocument(),
+    );
+    expect(within(card('Ayla Demir')).getByText('Declined')).toBeInTheDocument();
+    expect(within(card('Ayla Demir')).getByText('Sent to you')).toBeInTheDocument();
+    expect(screen.getByText('0 of 2')).toBeInTheDocument();
+  });
+
+  it('7a REQ-25: cancel my pending request -> Cancelled, no buttons', async () => {
+    let id = '';
+    const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
+    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await waitFor(() => expect(request(id).status).toBe('cancelled'));
+    expect(await screen.findAllByText('Cancelled')).toHaveLength(2); // Zeynep's and Kerem's
+    expect(screen.queryByRole('button', { name: /Cancel the request/ })).not.toBeInTheDocument();
+  });
+
+  it('7b REQ-25: accepted before I cancel -> REQUEST_NOT_PENDING banner, Accepted, no second answer', async () => {
+    let id = '';
+    const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
+    request(id).status = 'accepted'; // Kerem accepts meanwhile
+    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    expect(
+      await screen.findByText(
+        'This request has already been answered or cancelled. The list has been refreshed.',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(group('Linked')).getByText('Kerem Aydın')).toBeInTheDocument(),
+    );
+    expect(request(id).status).toBe('accepted');
+  });
+
+  it('9b REQ-26: expired at the lock date -> the banner, Expired, read-only', async () => {
+    const user = await openTab();
+    lockProject(OPEN);
+    await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
+    expect(await screen.findByText(/already been answered or cancelled/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(card('Ayla Demir')).getByText('Expired')).toBeInTheDocument(),
+    );
+    expect(screen.getByText('Requests are closed for this project')).toBeInTheDocument();
+    expect(within(tabBody()).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('9c REQ-24: answered in another tab -> the banner, Declined, no Accept', async () => {
+    const user = await openTab();
+    request(AYLA_PENDING).status = 'declined';
+    await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
+    await waitFor(() =>
+      expect(within(card('Ayla Demir')).getByText('Declined')).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/already been answered or cancelled/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Accept the request/ })).not.toBeInTheDocument();
+  });
+
+  it('7c, 10a: the answer fails -> an error toast, still Pending, the button works again', async () => {
+    server.use(
+      http.post('*/api/v1/teammate-requests/:requestId/accept', () =>
+        HttpResponse.json({ error: { code: 'SOMETHING_NEW' } }, { status: 500 }),
+      ),
+    );
+    const user = await openTab();
+    const accept = screen.getByRole('button', { name: 'Accept the request from Ayla Demir' });
+    await user.click(accept);
+    expect(
+      await screen.findByText('Something went wrong on our side. Try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(within(card('Ayla Demir')).getByText('Pending')).toBeInTheDocument();
+    expect(accept).toBeEnabled();
+    expect(request(AYLA_PENDING).status).toBe('pending');
+  });
+
+  it('REQ-26: REQUESTS_CLOSED on an answer -> refetch, read-only, statuses as the server sends them', async () => {
+    server.use(
+      http.post('*/api/v1/teammate-requests/:requestId/decline', () =>
+        HttpResponse.json({ error: { code: 'REQUESTS_CLOSED' } }, { status: 409 }),
+      ),
+    );
+    const user = await openTab();
+    db.projects[0].findTeammates = 'read_only';
+    await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
+    expect(await screen.findByText('Requests are closed for this project')).toBeInTheDocument();
+    expect(within(card('Ayla Demir')).getByText('Pending')).toBeInTheDocument();
+    expect(within(tabBody()).queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('2b REQ-14, REQ-26: after the lock date -> closed banner, requests visible, no actions', async () => {
     await openTab(undefined, LOCKED);
     expect(screen.getByText('Requests are closed for this project')).toBeInTheDocument();
@@ -170,7 +279,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(await screen.findByRole('region', { name: 'Ayla Demir' })).toBeInTheDocument();
   });
 
-  it('USE-1: Turkish groups and who sent it', async () => {
+  it('USE-1: Turkish groups and actions', async () => {
     await setLanguage('tr');
     renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, {
       setup: () => {
@@ -179,7 +288,10 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
       },
     });
     expect(await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler' })).toBeInTheDocument();
-    expect(screen.getAllByText('Size gönderildi').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Ayla Demir adlı öğrencinin isteğini kabul et' }),
+    ).toHaveTextContent('Kabul et');
     expect(screen.getByRole('list', { name: 'Önceki istekler' })).toBeInTheDocument();
+    expect(screen.getAllByText('Size gönderildi').length).toBeGreaterThan(0);
   });
 });

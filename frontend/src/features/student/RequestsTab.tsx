@@ -1,10 +1,19 @@
 import { Skeleton } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Schemas } from '../../api';
+import { hasErrorCode, type Schemas } from '../../api';
 import { Button, StudentCard } from '../../components';
 import { RequestPill } from './RequestPill';
-import { fetchMyRequests, messageOf, myRequestsKey } from './teammateQueries';
+import {
+  answerRequest,
+  fetchMyRequests,
+  messageOf,
+  myRequestsKey,
+  recommendationsKey,
+  type RequestAction,
+} from './teammateQueries';
 
 type Request = Schemas['TeammateRequest'];
 type Group = 'received' | 'sent' | 'accepted' | 'history';
@@ -13,7 +22,7 @@ const newestFirst = (a: Request, b: Request) => b.createdAt.localeCompare(a.crea
 
 /**
  * Requests tab of Find Teammates (Figma frame 15; REQ-24 – 26; SRS 3.2 steps 8 – 10).
- * Readable in every state (2b: read-only after the lock). Accept / Decline / Cancel come with the next PR.
+ * Readable in every state; answers only while Find Teammates is open (2b: read-only after the lock).
  */
 export function RequestsTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
@@ -23,6 +32,8 @@ export function RequestsTab({ projectId }: { projectId: string }) {
     meta: { silent: true }, // every answer is shown on this page (USE-5)
     retry: false,
   });
+  // 7b, 9b, 9c: the request was answered, cancelled or expired meanwhile.
+  const [notPending, setNotPending] = useState(false);
 
   if (query.isPending)
     return (
@@ -50,6 +61,7 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   const { state, linksUsed, maxLinks, sent, received } = query.data;
   // 2a: Find Teammates is off for this project.
   if (state === 'off') return <p className="ek-teammates-empty">{t('student.teammates.off')}</p>;
+  const readOnly = state === 'read_only';
   const all = [...received, ...sent].sort(newestFirst);
   const groups: Record<Group, Request[]> = {
     received: received.filter((r) => r.status === 'pending'),
@@ -60,9 +72,14 @@ export function RequestsTab({ projectId }: { projectId: string }) {
 
   return (
     <section className="ek-teammates-requests" aria-label={t('student.teammates.tabs.requests')}>
-      {state === 'read_only' && (
+      {readOnly && (
         <div className="ek-teammates-notice" data-tone="neutral" role="status">
           <p>{t('errors.REQUESTS_CLOSED')}</p>
+        </div>
+      )}
+      {notPending && (
+        <div className="ek-teammates-notice" data-tone="info" role="status">
+          <p>{t('errors.REQUEST_NOT_PENDING')}</p>
         </div>
       )}
       {maxLinks !== null && (
@@ -83,7 +100,13 @@ export function RequestsTab({ projectId }: { projectId: string }) {
               <ul className="ek-teammates-cards" aria-labelledby={`ek-requests-${group}`}>
                 {groups[group].map((r) => (
                   <li key={r.id}>
-                    <RequestCard request={r} />
+                    <RequestCard
+                      request={r}
+                      projectId={projectId}
+                      readOnly={readOnly}
+                      onNotPending={() => setNotPending(true)}
+                      onAnswered={() => setNotPending(false)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -94,8 +117,16 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   );
 }
 
-/** Step 8: the other student's card (StudentCard fields only, SEC-3), the status pill, who sent it. */
-function RequestCard({ request }: { request: Request }) {
+interface RequestCardProps {
+  request: Request;
+  projectId: string;
+  readOnly: boolean;
+  onNotPending: () => void;
+  onAnswered: () => void;
+}
+
+/** Step 8: the other student's card (StudentCard fields only, SEC-3), the status pill, the actions. */
+function RequestCard({ request, readOnly, ...rest }: RequestCardProps) {
   const { t } = useTranslation();
   const { studentId, fullName, skills, roles, sharedHours, sharedSlots } = request.other;
   return (
@@ -103,10 +134,97 @@ function RequestCard({ request }: { request: Request }) {
       student={{ studentId, fullName, skills, roles, sharedHours, sharedSlots }}
       status={<RequestPill status={request.status} />}
       actions={
-        <p className="ek-request-note">
-          {t(`student.teammates.requests.direction.${request.direction}`)}
-        </p>
+        request.status === 'pending' && !readOnly ? (
+          <RequestActions request={request} {...rest} />
+        ) : (
+          <p className="ek-request-note">
+            {t(`student.teammates.requests.direction.${request.direction}`)}
+          </p>
+        )
       }
     />
+  );
+}
+
+/** Accept / Decline (steps 9, 9a; REQ-24) or Cancel (7a; REQ-25). */
+function RequestActions({
+  request,
+  projectId,
+  onNotPending,
+  onAnswered,
+}: Omit<RequestCardProps, 'readOnly'>) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const busy = useRef(false); // one answer per click (REL-2)
+  // REL-3: show what the server has now, here and on the Suggested tab.
+  const refresh = () =>
+    Promise.all([
+      queryClient.refetchQueries({ queryKey: myRequestsKey(projectId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: recommendationsKey(projectId), exact: true }),
+    ]);
+  const answer = useMutation({
+    mutationFn: (action: RequestAction) => answerRequest(request.id, action),
+    meta: { silent: true },
+    onSuccess: async () => {
+      onAnswered();
+      await refresh();
+    },
+    onError: async (error) => {
+      // 7b, 9b, 9c: no second answer; the refetch shows the current status.
+      if (hasErrorCode(error, 'REQUEST_NOT_PENDING')) onNotPending();
+      // Closed or off meanwhile: the refetch shows the read-only or off state.
+      if (
+        (['REQUEST_NOT_PENDING', 'REQUESTS_CLOSED', 'REQUESTS_OFF'] as const).some((c) =>
+          hasErrorCode(error, c),
+        )
+      )
+        return refresh();
+      // 7c, 10a: not saved; the request stays Pending and the button works again.
+      notifications.show({ color: 'red', message: messageOf(error) });
+    },
+    onSettled: () => {
+      busy.current = false;
+    },
+  });
+  const run = (action: RequestAction) => () => {
+    if (busy.current) return;
+    busy.current = true;
+    answer.mutate(action);
+  };
+  const running = answer.isPending ? answer.variables : null;
+  const name = request.other.fullName;
+
+  if (request.direction === 'sent')
+    return (
+      <Button
+        kind="secondary"
+        aria-label={t('student.teammates.requests.cancelTo', { name })}
+        loading={running === 'cancel'}
+        onClick={run('cancel')}
+      >
+        {t('student.teammates.requests.cancel')}
+      </Button>
+    );
+  return (
+    <div className="ek-request-actions">
+      <Button
+        kind="secondary"
+        aria-label={t('student.teammates.requests.declineFrom', { name })}
+        loading={running === 'decline'}
+        disabled={running === 'accept'}
+        onClick={run('decline')}
+      >
+        {t('student.teammates.requests.decline')}
+      </Button>
+      {/* Step 9: allowed even at my maximum (accepting doesn't add a link). */}
+      <Button
+        aria-label={t('student.teammates.requests.acceptFrom', { name })}
+        loading={running === 'accept'}
+        disabled={running === 'decline'}
+        onClick={run('accept')}
+      >
+        {t('student.teammates.requests.accept')}
+      </Button>
+    </div>
   );
 }
