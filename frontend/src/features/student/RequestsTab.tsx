@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Schemas } from '../../api';
 import { Button, StudentCard } from '../../components';
+import { APP_TIME_ZONE } from '../../i18n/format';
 import { RequestPill } from './RequestPill';
 import { fetchMyRequests, messageOf, myRequestsKey } from './teammateQueries';
 
@@ -10,6 +11,14 @@ type Request = Schemas['TeammateRequest'];
 type Group = 'received' | 'sent' | 'accepted' | 'history';
 
 const newestFirst = (a: Request, b: Request) => b.createdAt.localeCompare(a.createdAt);
+
+/** "20 Nov" / "20 Kas" in Istanbul time (D18). */
+const dayMonth = (iso: string, language: string) =>
+  new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : 'en-GB', {
+    timeZone: APP_TIME_ZONE,
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(iso));
 
 /**
  * Requests tab of Find Teammates (Figma frame 15; REQ-24 – 26; SRS 3.2 steps 8 – 10).
@@ -79,7 +88,9 @@ export function RequestsTab({ projectId }: { projectId: string }) {
           .filter((group) => groups[group].length > 0)
           .map((group) => (
             <section key={group} className="ek-requests-group">
-              <h2 id={`ek-requests-${group}`}>{t(`student.teammates.requests.groups.${group}`)}</h2>
+              <h2 id={`ek-requests-${group}`}>
+                {t(`student.teammates.requests.groups.${group}`, { count: groups[group].length })}
+              </h2>
               <ul className="ek-teammates-cards" aria-labelledby={`ek-requests-${group}`}>
                 {groups[group].map((r) => (
                   <li key={r.id}>
@@ -94,17 +105,23 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   );
 }
 
-/** Step 8: the other student's card (StudentCard fields only, SEC-3), the status pill, who sent it. */
+/** Step 8: the other student's card (StudentCard fields only, SEC-3), the status pill, when it happened. */
 function RequestCard({ request }: { request: Request }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { studentId, fullName, skills, roles, sharedHours, sharedSlots } = request.other;
+  const date = dayMonth(request.answeredAt ?? request.createdAt, i18n.language);
+  const dated = t(`student.teammates.requests.dated.${request.status}`, { date });
+  // REQ-22: after my declined or cancelled request, only the classmate can send a new one.
+  const onlyThey =
+    request.direction === 'sent' &&
+    (request.status === 'declined' || request.status === 'cancelled');
   return (
     <StudentCard
       student={{ studentId, fullName, skills, roles, sharedHours, sharedSlots }}
       status={<RequestPill status={request.status} />}
       actions={
         <p className="ek-request-note">
-          {t(`student.teammates.requests.direction.${request.direction}`)}
+          {onlyThey ? t('student.teammates.requests.onlyThey', { dated, name: fullName }) : dated}
         </p>
       }
     />

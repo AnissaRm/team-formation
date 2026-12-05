@@ -129,15 +129,20 @@
       "loading": "Loading your requests…",
       "empty": "No requests yet. Requests you send or receive appear here.",
       "groups": {
-        "received": "Waiting for your answer",
-        "sent": "Sent, waiting for an answer",
-        "accepted": "Linked",
-        "history": "Earlier requests"
+        "received": "Waiting for your answer ({{count}})",
+        "sent": "Sent by you",
+        "accepted": "Linked teammates",
+        "history": "Closed"
       },
-      "direction": {
-        "sent": "You sent this request",
-        "received": "Sent to you"
-      }
+      "dated": {
+        "pending": "Sent {{date}}",
+        "accepted": "Accepted {{date}}",
+        "declined": "Declined {{date}}",
+        "cancelled": "Cancelled {{date}}",
+        "expired": "Expired {{date}}",
+        "withdrawn": "Withdrawn {{date}}"
+      },
+      "onlyThey": "{{dated}} · only {{name}} can send a new request"
     }
   }
 }

@@ -129,15 +129,20 @@
       "loading": "İstekleriniz yükleniyor…",
       "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
       "groups": {
-        "received": "Yanıtınızı bekleyenler",
-        "sent": "Gönderilen, yanıt bekleyenler",
-        "accepted": "Bağlantı kurulanlar",
-        "history": "Önceki istekler"
+        "received": "Yanıtınızı bekleyenler ({{count}})",
+        "sent": "Gönderdikleriniz",
+        "accepted": "Bağlantılı takım arkadaşları",
+        "history": "Kapananlar"
       },
-      "direction": {
-        "sent": "Bu isteği siz gönderdiniz",
-        "received": "Size gönderildi"
-      }
+      "dated": {
+        "pending": "{{date}} tarihinde gönderildi",
+        "accepted": "{{date}} tarihinde kabul edildi",
+        "declined": "{{date}} tarihinde reddedildi",
+        "cancelled": "{{date}} tarihinde iptal edildi",
+        "expired": "{{date}} tarihinde süresi doldu",
+        "withdrawn": "{{date}} tarihinde geri çekildi"
+      },
+      "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir"
     }
   }
 }
