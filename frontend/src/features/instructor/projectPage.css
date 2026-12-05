@@ -207,14 +207,10 @@
   border-top: 1px solid var(--color-border-default);
 }
 
-/* Teams table: profile incomplete pill, hours detail, phone layout (review on #54) */
+/* Teams table: profile incomplete pill, phone layout (review on #54) */
 .ek-member-names .ek-status {
   margin-left: 2px;
   vertical-align: middle;
-}
-
-.ek-hours-detail {
-  margin-top: 2px;
 }
 
 .ek-members-inline {
