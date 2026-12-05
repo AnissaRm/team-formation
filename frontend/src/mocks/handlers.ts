@@ -3,6 +3,7 @@ import type { components } from '../api/schema';
 import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { projectHandlers } from './projects';
+import { teammateHandlers } from './teammates';
 
 type Schemas = components['schemas'];
 
@@ -338,4 +339,7 @@ export const handlers: HttpHandler[] = [
 
   // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
   ...projectHandlers,
+
+  // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
+  ...teammateHandlers,
 ];
