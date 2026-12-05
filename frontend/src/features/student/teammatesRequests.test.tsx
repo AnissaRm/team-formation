@@ -61,8 +61,10 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
 
   it('step 8, REQ-22, REQ-24, REQ-25: groups by answer, pills, my links, dated lines', async () => {
     await openTab(() => addRequest(me, CLASSMATE.kerem, 'pending'));
+    expect(within(group('Waiting for your answer')).getByText('Ayla Demir')).toBeInTheDocument();
+    // The count as a pill next to the heading, read out as "1 waiting".
     expect(
-      within(group('Waiting for your answer (1)')).getByText('Ayla Demir'),
+      screen.getByRole('heading', { level: 2, name: 'Waiting for your answer 1 waiting' }),
     ).toBeInTheDocument();
     expect(within(group('Sent by you')).getByText('Kerem Aydın')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Linked teammates' })).not.toBeInTheDocument();
@@ -194,9 +196,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
         db.session = { ...db.session!, language: 'tr' };
       },
     });
-    expect(
-      await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler (1)' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler' })).toBeInTheDocument();
     expect(screen.getByText('21 Kas tarihinde gönderildi')).toBeInTheDocument();
     expect(
       screen.getByText(

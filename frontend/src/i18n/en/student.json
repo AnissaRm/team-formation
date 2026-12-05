@@ -129,11 +129,12 @@
       "loading": "Loading your requests…",
       "empty": "No requests yet. Requests you send or receive appear here.",
       "groups": {
-        "received": "Waiting for your answer ({{count}})",
+        "received": "Waiting for your answer",
         "sent": "Sent by you",
         "accepted": "Linked teammates",
         "history": "Closed"
       },
+      "waitingCount": "{{count}} waiting",
       "dated": {
         "pending": "Sent {{date}}",
         "accepted": "Accepted {{date}}",

@@ -1,4 +1,4 @@
-import { Skeleton } from '@mantine/core';
+import { Skeleton, VisuallyHidden } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Schemas } from '../../api';
@@ -88,8 +88,22 @@ export function RequestsTab({ projectId }: { projectId: string }) {
           .filter((group) => groups[group].length > 0)
           .map((group) => (
             <section key={group} className="ek-requests-group">
-              <h2 id={`ek-requests-${group}`}>
-                {t(`student.teammates.requests.groups.${group}`, { count: groups[group].length })}
+              <h2>
+                <span id={`ek-requests-${group}`}>
+                  {t(`student.teammates.requests.groups.${group}`)}
+                </span>
+                {group === 'received' && ' '}
+                {group === 'received' && (
+                  // Figma frame 15: the count as a small neutral pill next to the heading.
+                  <span className="ek-count-pill">
+                    <span aria-hidden="true">{groups.received.length}</span>
+                    <VisuallyHidden>
+                      {t('student.teammates.requests.waitingCount', {
+                        count: groups.received.length,
+                      })}
+                    </VisuallyHidden>
+                  </span>
+                )}
               </h2>
               <ul className="ek-teammates-cards" aria-labelledby={`ek-requests-${group}`}>
                 {groups[group].map((r) => (
