@@ -425,7 +425,10 @@ function TeamRow({
         {/* The hours in the pill, toned by the status ("5 h"); the status and the minimum for screen readers. */}
         {hours && (
           <>
-            <StatusBadge kind={KIND[hours]} label={t('teamsPage.hours', { count: e.sharedHours.hours })} />
+            <StatusBadge
+              kind={KIND[hours]}
+              label={t('teamsPage.hours', { count: e.sharedHours.hours })}
+            />
             <VisuallyHidden>
               {t('teamsPage.hoursStatus', {
                 status: t(`components.criterion.${hours}`),
