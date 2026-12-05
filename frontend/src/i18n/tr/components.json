@@ -11,6 +11,20 @@
     "members": "Üyeler",
     "experienced": "deneyimli"
   },
+  "studentCard": {
+    "skills": "Beceriler",
+    "roles": "Tercih ettiği roller",
+    "sharedHours": "Sizinle aynı anda boş olduğu saatler",
+    "hoursWeek_one": "Haftada {{count}} ortak saat",
+    "hoursWeek_other": "Haftada {{count}} ortak saat",
+    "noSharedHours": "Henüz ortak boş saat yok.",
+    "skillLevel": "{{skill}} · {{level}}",
+    "levels": {
+      "beginner": "Başlangıç",
+      "intermediate": "Orta",
+      "advanced": "İleri"
+    }
+  },
   "criterion": {
     "covered": "Karşılandı",
     "weak": "Zayıf",
@@ -48,6 +62,11 @@
     "levelIntermediate": "Orta",
     "levelBeginner": "Başlangıç",
     "gridReadOnly": "AvailabilityGrid · salt okunur (ortak saatler)",
-    "gridLabel": "Ortak saatler"
+    "gridLabel": "Ortak saatler",
+    "studentWithActions": "StudentCard · istek durumu ve işlemlerle",
+    "studentPlain": "StudentCard · durum ve işlem olmadan",
+    "statusPending": "Beklemede",
+    "accept": "Kabul et",
+    "decline": "Reddet"
   }
 }

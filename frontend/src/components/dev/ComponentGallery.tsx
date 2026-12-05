@@ -2,8 +2,39 @@ import { useTranslation } from 'react-i18next';
 import { AvailabilityGrid } from '../AvailabilityGrid';
 import { Button } from '../Button';
 import { CriterionRow } from '../CriterionRow';
+import { StatusBadge } from '../StatusBadge';
+import { StudentCard } from '../StudentCard';
 import { TeamCard } from '../TeamCard';
+import type { components } from '../../api/schema';
 import './gallery.css';
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+/** Sample classmates as the contract sends them (StudentCard). Names are made up. */
+const CLASSMATES: components['schemas']['StudentCard'][] = [
+  {
+    studentId: id(1),
+    fullName: 'Malek Demo',
+    skills: [
+      { skillId: id(11), name: 'Python', level: 'advanced' },
+      { skillId: id(12), name: 'SQL', level: 'intermediate' },
+    ],
+    roles: [{ id: id(21), name: 'Back-End Developer' }],
+    sharedHours: 3,
+    sharedSlots: [9, 10, 61],
+  },
+  {
+    studentId: id(2),
+    fullName: 'Samar Demo',
+    skills: [{ skillId: id(13), name: 'Figma', level: 'beginner' }],
+    roles: [
+      { id: id(22), name: 'UI Designer' },
+      { id: id(23), name: 'Tester' },
+    ],
+    sharedHours: 0,
+    sharedSlots: [],
+  },
+];
 
 /**
  * /dev/components (development only): the shared components with sample data, so Safa and
@@ -81,6 +112,25 @@ export function ComponentGallery() {
           ]}
           sharedSlots={[9, 61]}
         />
+      </section>
+
+      <section aria-labelledby="g-student-actions">
+        <h2 id="g-student-actions">{g('studentWithActions')}</h2>
+        <StudentCard
+          student={CLASSMATES[0]}
+          status={<StatusBadge kind="info" label={g('statusPending')} />}
+          actions={
+            <>
+              <Button kind="secondary">{g('decline')}</Button>
+              <Button>{g('accept')}</Button>
+            </>
+          }
+        />
+      </section>
+
+      <section aria-labelledby="g-student-plain">
+        <h2 id="g-student-plain">{g('studentPlain')}</h2>
+        <StudentCard student={CLASSMATES[1]} />
       </section>
 
       <section aria-labelledby="g-grid">
