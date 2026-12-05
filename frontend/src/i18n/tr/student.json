@@ -121,6 +121,9 @@
       "cancelled": "İptal edildi",
       "expired": "Süresi doldu",
       "withdrawn": "Geri çekildi"
-    }
+    },
+    "sendRequest": "İstek gönder",
+    "sendTo": "{{name}} adlı öğrenciye istek gönder",
+    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız."
   }
 }

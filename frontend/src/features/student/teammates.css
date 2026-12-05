@@ -94,6 +94,26 @@
   color: var(--color-status-negative-text);
 }
 
+/* Send request (REQ-18): the button, and the answer about that card under it */
+.ek-send {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.ek-send-message {
+  margin: 0;
+  color: var(--color-status-negative-text);
+  font: var(--type-small);
+  text-align: right;
+}
+
+/* Stays in the page while empty, so screen readers announce the message when it appears. */
+.ek-send-message:not(:empty) {
+  margin-top: var(--space-2);
+}
+
 @media (max-width: 360px) {
   .ek-teammates-cards {
     grid-template-columns: 1fr;

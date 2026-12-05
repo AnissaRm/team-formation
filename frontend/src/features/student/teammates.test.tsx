@@ -53,7 +53,7 @@ describe('Find Teammates · Suggested (REQ-14 – 17)', () => {
     expect(
       within(screen.getByRole('region', { name: 'Elif Şahin' })).getByText('Declined'),
     ).toBeInTheDocument();
-    expect(within(ayla).queryByRole('button')).not.toBeInTheDocument(); // sending comes with the next PR
+    expect(within(ayla).queryByRole('button')).not.toBeInTheDocument(); // her request is pending: the pill, no Send
   });
 
   it('SEC-3, REQ-20: nothing beyond the card fields, linksUsed and maxLinks is rendered', async () => {
