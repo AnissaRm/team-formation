@@ -455,11 +455,18 @@ function TeamRow({
         </Table.Td>
       )}
       <Table.Td>
-        {/* The status label in the pill; the hours as the detail ("5 h of 3"). */}
-        {hours && <StatusBadge kind={KIND[hours]} label={t(`components.criterion.${hours}`)} />}
-        <Text size="xs" c="dimmed" className="ek-hours-detail">
-          {t('teamsPage.hoursOf', { count: e.sharedHours.hours, minimum: e.sharedHours.minimum })}
-        </Text>
+        {/* The hours in the pill, toned by the status ("5 h"); the status and the minimum for screen readers. */}
+        {hours && (
+          <>
+            <StatusBadge kind={KIND[hours]} label={t('teamsPage.hours', { count: e.sharedHours.hours })} />
+            <VisuallyHidden>
+              {t('teamsPage.hoursStatus', {
+                status: t(`components.criterion.${hours}`),
+                minimum: e.sharedHours.minimum,
+              })}
+            </VisuallyHidden>
+          </>
+        )}
       </Table.Td>
     </Table.Tr>
   );
