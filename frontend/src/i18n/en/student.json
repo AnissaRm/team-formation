@@ -124,6 +124,20 @@
     },
     "sendRequest": "Send request",
     "sendTo": "Send request to {{name}}",
-    "linksFull": "You've used all your links for this project."
+    "linksFull": "You've used all your links for this project.",
+    "requests": {
+      "loading": "Loading your requests…",
+      "empty": "No requests yet. Requests you send or receive appear here.",
+      "groups": {
+        "received": "Waiting for your answer",
+        "sent": "Sent, waiting for an answer",
+        "accepted": "Linked",
+        "history": "Earlier requests"
+      },
+      "direction": {
+        "sent": "You sent this request",
+        "received": "Sent to you"
+      }
+    }
   }
 }

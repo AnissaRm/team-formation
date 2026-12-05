@@ -124,6 +124,20 @@
     },
     "sendRequest": "İstek gönder",
     "sendTo": "{{name}} adlı öğrenciye istek gönder",
-    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız."
+    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
+    "requests": {
+      "loading": "İstekleriniz yükleniyor…",
+      "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
+      "groups": {
+        "received": "Yanıtınızı bekleyenler",
+        "sent": "Gönderilen, yanıt bekleyenler",
+        "accepted": "Bağlantı kurulanlar",
+        "history": "Önceki istekler"
+      },
+      "direction": {
+        "sent": "Bu isteği siz gönderdiniz",
+        "received": "Size gönderildi"
+      }
+    }
   }
 }

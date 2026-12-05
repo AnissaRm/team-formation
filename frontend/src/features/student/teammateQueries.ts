@@ -1,4 +1,5 @@
-import { client, unwrap } from '../../api';
+import { client, errorMessage, isApiError, unwrap } from '../../api';
+import { i18n } from '../../i18n';
 
 // Find Teammates queries (REQ-14 – 26): one place for the keys, so a send or an answer
 // refetches exactly what the page shows (REL-3).
@@ -28,3 +29,9 @@ export const sendRequest = (projectId: string, receiverId: string) =>
       body: { receiverId },
     }),
   );
+
+/** errors.<CODE>, or INTERNAL_ERROR when the code has no text (network failures have NETWORK_ERROR). */
+export const messageOf = (error: unknown) =>
+  isApiError(error) && i18n.exists(`errors.${error.code}`)
+    ? errorMessage(error)
+    : i18n.t('errors.INTERNAL_ERROR');
