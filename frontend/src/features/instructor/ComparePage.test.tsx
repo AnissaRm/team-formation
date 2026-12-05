@@ -62,7 +62,7 @@ describe('Compare alternatives (Figma frame 25)', () => {
     const skills = within(table).getByRole('row', { name: /Required skills/ });
     expect(within(skills).getAllByText(/\d+ Covered \/ \d+ Weak \/ \d+ Missing/)).toHaveLength(3);
     const hours = within(table).getByRole('row', { name: /Shared hours/ });
-    expect(within(hours).getAllByText(/\d+ of 12 teams Met/)).toHaveLength(3);
+    expect(within(hours).getAllByText(/^\d+ of 12 met$/)).toHaveLength(3);
     expect(within(hours).getAllByText(/no change|[+−]\d+ teams?/)).toHaveLength(2);
     // one row per criterion, no combined score row
     expect(within(table).getAllByRole('row')).toHaveLength(5); // header, 3 criteria (no experience), actions
@@ -96,7 +96,7 @@ describe('Compare alternatives (Figma frame 25)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Current draft' })).toBeInTheDocument();
     expect(within(optionB).getByText('Shared hours')).toBeInTheDocument();
-    expect(within(optionB).getAllByText(/\d+ of 12 teams Met/)).toHaveLength(2); // roles, hours
+    expect(within(optionB).getAllByText(/^\d+ of 12 met$/)).toHaveLength(2); // roles, hours
     expect(within(optionB).getByRole('button', { name: 'Use Option B' })).toBeInTheDocument();
     vi.mocked(window.matchMedia).mockRestore();
   });
