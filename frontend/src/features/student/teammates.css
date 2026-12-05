@@ -1,0 +1,101 @@
+/* Find Teammates (Figma frame 13): tokens only */
+.ek-teammates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 1040px;
+}
+
+.ek-teammates h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-teammates-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+.ek-teammates-intro p {
+  margin: 0;
+}
+
+.ek-teammates-links strong {
+  color: var(--color-text-primary);
+}
+
+.ek-teammates-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-teammates-cards > li {
+  display: flex;
+  flex-direction: column;
+}
+
+.ek-teammates-cards > li > .ek-card {
+  flex: 1;
+}
+
+.ek-teammates-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font: var(--type-body);
+}
+
+.ek-teammates-empty p {
+  margin: 0;
+}
+
+.ek-teammates-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid;
+  font: var(--type-small);
+}
+
+.ek-teammates-notice p {
+  margin: 0;
+}
+
+.ek-teammates-notice[data-tone='caution'] {
+  background: var(--color-status-caution-bg);
+  border-color: var(--color-status-caution-edge);
+  color: var(--color-status-caution-text);
+}
+
+.ek-teammates-notice[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+@media (max-width: 360px) {
+  .ek-teammates-cards {
+    grid-template-columns: 1fr;
+  }
+}
