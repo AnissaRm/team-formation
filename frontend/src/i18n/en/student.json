@@ -121,6 +121,9 @@
       "cancelled": "Cancelled",
       "expired": "Expired",
       "withdrawn": "Withdrawn"
-    }
+    },
+    "sendRequest": "Send request",
+    "sendTo": "Send request to {{name}}",
+    "linksFull": "You've used all your links for this project."
   }
 }
