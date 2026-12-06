@@ -25,11 +25,17 @@ Run: `python -m pytest tests/engine/test_properties.py tests/engine/test_scenari
 
 Already covered by Anissa's `test_generate_v1.py`: S3, S4, S5, S6, S10, S11, P7, P9 and F1 (with S2 also there, without random noise).
 
+## Report 1, addition · Sun 6 Dec 2026 · `avoid` (#76)
+
+| Test | Expected | Actual | Time | Pass |
+|---|---|---|---|---|
+| P8 | `avoid=[draft]` gives at least `max(2, n/10)` students a different set of teammates, P1 and P2 hold, or `NoAlternativeFound`; a second alternative differs from the draft and the first (REQ-51 to 54, D24) | Held for 25 random classes (4 to 30 students, sizes 2 to 6, 0 or 30 % incomplete), teammate sets compared independently of the engine. In a sweep of 41 classes, an alternative was found in 39; the 2 without were one-team classes (4 students), which is correct | 4.2 s | ✅ |
+| P8 fixed | 4 students, teams of exactly 4 → `NoAlternativeFound`; 4 students in teams of 2 → exactly 2 alternatives, then `NoAlternativeFound` | As expected | < 0.1 s | ✅ |
+
 ## Still to do (plan, section 8)
 
 | Item | When |
 |---|---|
-| P8 (`avoid`, alternatives) | When `avoid` is implemented (Sprint 4) |
 | S8, S9, S12, F3 | Next report |
 | PERF-2 benchmark on the test server (20, 60, 100 students × 3 seeds; 1, 2 and 8 workers) | Wed 16 Dec |
 | All properties and scenarios green in CI | Sun 13 Dec (G4) |
