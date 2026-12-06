@@ -67,7 +67,7 @@ describe('Student Home (REQ-6, 13, 32)', () => {
     expect(screen.getByRole('heading', { name: 'Needs your attention' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Your profile is incomplete for Software Engineering Term Project. Complete it before 20 Nov 2026, 23:59.',
+        'Your profile is incomplete for Software Engineering Term Project. Complete it before 11 Dec 2026, 23:59.',
       ),
     ).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Complete profile' }));

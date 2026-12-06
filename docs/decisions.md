@@ -50,8 +50,33 @@ fill the gaps it leaves open.
 |---|---|---|---|
 | D26 | "Send a reminder" button | Not adopted: the instructor's project overview has no "Send a reminder" button. The instructor can remind students in class. Decided by Lina (UI designer) from the leader's trade-offs. | It is in neither the SRS nor the API; email is allowed only for verification and password reset (REQ-7); the students who most need a reminder often have no account yet, so an in-app reminder could not reach them. Adding it after the design freeze would change the frozen API, the NotificationType enum, tests and Part 3. |
 
+## Decided 25 Nov 2026
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D10 | Part 2 feedback | No instructor feedback on Part 2 requires changes (full grade). Part 3 section 1.2 keeps “no requirement changed” and lists the design refinements. | Nothing to apply; the draft note in 1.2 is deleted. |
+| D27 | Fonts | Self-hosted with `@fontsource` (Inter, Source Serif 4), not loaded from Google Fonts. Safa adds the dependency in a separate PR (#28); Lina then switches `tokens.css`. | No visitor IP address is sent to a third party (KVKK) (input: Lina, Safa). |
+| D28 | Project and class-list repository functions | Written by Sara in `backend/app/db/repositories/projects.py` (PR by Fri 27 Nov; Yosr reviews as folder owner). Yosr’s Mon 30 Nov item keeps the repositories for requests and configurations; notifications are in Liwa’s #24. | Sara’s `projects/` endpoints are due before Yosr’s repositories (question: Sara). |
+| D29 | Part 3 class diagram | Every object in a sequence diagram is an instance of a class in Fig 2.2: GenerationRun (entity) and the «control» classes GenerationController, TeammateRequestController and TeamModificationController are added. The React pages (boundary) are not shown, and section 2.2 says so. | Class diagram and sequence diagrams must agree (course notation). |
+
+## Decided 30 Nov 2026 (posted in the group; objections until Tue 1 Dec, 19:30)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D30 | Self-calls in sequence diagrams | The self-calls `buildAndSolveModel()` (Fig 3.1) and `rankByComplementAndProjectFit()` (Fig 3.2) are not added to Fig 2.2. Part 3 section 3.1 says in one sentence that they are internal steps of the controller. | They are internal steps, not operations that another object calls, and Fig 2.2 stays as reviewed for the hand-in (input: Sara, Lina). |
+| D31 | TeamModificationController in Part 3 | Operations `getTeams(projectId)`, `previewChange(operation, baseRevision)` and `saveChange(operation, baseRevision, acknowledgeWarnings, idempotencyKey)`. The project ID comes from the URL; the key comes from the `Idempotency-Key` header (REL-2). | Matches the API (`POST /projects/{id}/teams/changes/preview` and `POST /projects/{id}/teams/changes`) and Fig 3.3 (input: Lina, Liwa, Safa). |
+| D32 | Notification failure after a team change | `team_changed` and `teams_published` notifications are created after the change is committed. If creating them fails, the change stays and the response carries `notificationFailed: true`, so the Instructor is warned. All other notifications stay in the same transaction as their change (roadmap Shared contracts section 8). Contract change in #24: the response of `POST /projects/{id}/teams/changes` (`SaveChangeResult`) and `PublishResult` both carry `notificationFailed`. Sara applies it to publish. | SRS Modify Teams 9a and Approve & Publish 8a keep the change when the notification fails (question: Liwa). |
+| D33 | Idempotency-Key replay helper | One shared helper in `backend/app/db/repositories/idempotency.py`, written by Sara (needed first in #16 for `POST /projects`), reviewed by Yosr as folder owner, reused by Liwa for `POST /projects/{id}/teams/changes`. Refinement (Yosr, 1 Dec): after the notify step, teams/changes calls the helper's `save()` again to store `notificationFailed`, so a replay with the same key returns the first full response. Publish has no key; it is safe to repeat through its state checks. | REL-2: a repeated key from the same user within 24 hours returns the first response; one helper keeps both endpoints identical (question: Sara). |
+
+## Decided 2 Dec 2026 (posted in the group; objections until Thu 3 Dec, 18:45)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D34 | Configuration and generation-run repository functions | Written by Anissa in `backend/app/db/repositories/configurations.py` and `generation_runs.py` (#49; Yosr reviewed as folder owner), as in D28. No schema change. Yosr's Mon 30 Nov item is the requests repository only (#51). A new draft's `revision` is the old draft's revision + 1 (1 only for the first draft), so a page still showing the old draft gets `STALE_REVISION`. | The generation-runs endpoints (G3) needed them before Yosr's repositories. A revision that only grows keeps the stale-data check of Modify Teams and Publish working after a regeneration (contract section 4). |
+| D35 | Where a generation run executes | On one background thread in the API process, not in a separate process. The run is committed before the job starts; one run at a time on the server; tests run the job inline. Runs left running are marked failed at server start-up and after 10 minutes (#50). | CP-SAT solves without holding Python's GIL, so the API stays responsive; no extra process on the 0.5-CPU server; nothing to pickle on Windows. Replaces the `ProcessPoolExecutor` of the roadmap's Back-End tab, step 4. |
+
 ## Still open (see the roadmap for dates)
 
-D9 final delivery date, D10 Part 2 feedback, D13 data retention, D14 cut list,
+D9 final delivery date, D13 data retention, D14 cut list,
 D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
 instructor view.
