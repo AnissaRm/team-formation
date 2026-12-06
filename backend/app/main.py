@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -16,6 +17,7 @@ from app.modules.alternatives.router import router as alternatives_router
 from app.modules.auth.router import router as auth_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.evaluation.router import router as evaluation_router
+from app.modules.generation import service as generation_service
 from app.modules.generation.router import router as generation_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.profiles import lock_job
@@ -30,10 +32,15 @@ API_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    # Generation runs left "running" by a previous server process can never finish
+    # (Back-End tab, step 4). Skipped in tests, which use their own database fixture.
+    if settings.app_env != "test":
+        await run_in_threadpool(generation_service.fail_unfinished_runs)
     # Lock job (Yosr, REQ-26): locks projects whose lock date passed, every minute, so
     # pending requests expire even if nobody opens the project. Off when
     # LOCK_JOB_ENABLED=false (the tests).
-    if get_settings().lock_job_enabled:
+    if settings.lock_job_enabled:
         lock_job.start_scheduler()
     try:
         yield
