@@ -5,7 +5,7 @@ Pure functions: no database, no HTTP, no clock. Same input and seed -> same outp
 
 Engine v1 (Sprint 2): team sizes, the four criteria of REQ-46 with the instructor's
 importance (REQ-42), experience spread and accepted pairs (REQ-44), greedy fallback
-(REQ-47, PERF-2). `avoid` (alternatives) comes in Sprint 4.
+(REQ-47, PERF-2). Sprint 4: `avoid` for alternatives (REQ-51, REQ-54, D24).
 
 How it decides (Back-End tab, step 2). The only hard rules are "every student in exactly
 one team" and the D4 team sizes; everything else is a preference, so the engine always
@@ -55,6 +55,7 @@ SCALE = 60  # multiplies every criterion above, so the divisions stay whole numb
 PAIR_POINTS = 1  # NOT scaled: always smaller than any criterion (REQ-44)
 MAX_HOUR_SLOTS = 60  # model size control: at most this many candidate shared slots
 DETERMINISTIC_SHARE = 0.2  # workers=1: share of the time limit given as solver work units
+CHANGED_SHARE = 10  # an alternative changes the teammates of max(2, n/10) students (P8)
 # Importance keys as stored on the project (contract section 4, camelCase).
 SKILLS_KEY, EXPERIENCE_KEY, ROLES_KEY, HOURS_KEY = (
     "requiredSkills",
@@ -117,6 +118,39 @@ class NoAlternativeFound(Exception):
 
 class SolverError(Exception):
     """The solver failed (REQ-48). The caller keeps the existing draft (SOLVER_ERROR)."""
+
+
+# --------------------------------------------------------------------------- alternatives
+
+
+def min_changed_students(n_students: int) -> int:
+    """How many students an alternative must give a different set of teammates (Sara's
+    P8: at least max(2, n/10))."""
+    return max(2, math.ceil(n_students / CHANGED_SHARE))
+
+
+def _old_teammates(students: Sequence[StudentInput], earlier: Assignment) -> list[list[int]]:
+    """For each student (input order), the indexes of their teammates in `earlier`.
+    Students added since (not in `earlier`) have none; removed students are ignored."""
+    index = {s.entry_id: i for i, s in enumerate(students)}
+    mates: list[list[int]] = [[] for _ in students]
+    for team in earlier:
+        members = [index[e] for e in team if e in index]
+        for i in members:
+            mates[i] = [j for j in members if j != i]
+    return mates
+
+
+def changed_students(
+    students: Sequence[StudentInput], team_of: Sequence[int], earlier: Assignment
+) -> int:
+    """Number of students whose set of teammates differs from `earlier` (P8). Team
+    numbers do not matter: the same teams in another order change nobody."""
+    old = [set(m) for m in _old_teammates(students, earlier)]
+    return sum(
+        {j for j in range(len(students)) if j != i and team_of[j] == team_of[i]} != old[i]
+        for i in range(len(students))
+    )
 
 
 # --------------------------------------------------------------------------- D5 helpers
@@ -235,17 +269,14 @@ def generate(
 
     Every entry_id appears in exactly one team; team sizes come from team_sizes().
     time_limit_s: solver limit, 50 s inside PERF-2's 60 s.
-    avoid: earlier assignments; the result must differ from each (REQ-51).
+    avoid: earlier assignments (the draft, then the first alternative). Against each, at
+    least min_changed_students(n) students get a different set of teammates (REQ-51,
+    Sara's P8); each alternative also uses another solver seed.
     workers: CP-SAT search workers, 8 by default; 1 makes runs repeatable (D24).
     Raises NoAlternativeFound when no assignment different from `avoid` exists (D24).
     Raises ValueError when the class cannot be split (the service checks can_split first).
     Raises SolverError when the solver itself fails (REQ-48).
-
-    `avoid` is not implemented yet (Sprint 4).
     """
-    if avoid:
-        raise NotImplementedError("avoid (alternatives) comes in Sprint 4")
-
     n = len(students)
     sizes = team_sizes(n, settings.min_size, settings.max_size)
     k = len(sizes)
@@ -382,6 +413,34 @@ def generate(
                 model.add(xa == xb).only_enforce_if(together)
         objective.append(PAIR_POINTS * together)
 
+    # Alternatives (REQ-51, D24, Sara's P8): against each earlier assignment, at least
+    # `need` students must lose a teammate they had there, which is enough for a different
+    # set of teammates. Only who is with whom counts, never the team numbers.
+    need = min_changed_students(n)
+    for a, earlier in enumerate(avoid):
+        mates = _old_teammates(students, earlier)
+        apart: dict[tuple[int, int], cp_model.IntVar] = {}
+        changed: list[cp_model.IntVar] = []
+        for i in everyone:
+            options = []
+            for j in mates[i]:
+                pair = (min(i, j), max(i, j))
+                if pair not in apart:
+                    sep = model.new_bool_var(f"apart_{a}_{pair[0]}_{pair[1]}")
+                    for t in range(k):
+                        xa, xb = x[pair[0]][t], x[pair[1]][t]
+                        if xa is not None and xb is not None:
+                            model.add(xa + xb <= 1).only_enforce_if(sep)
+                    apart[pair] = sep
+                options.append(apart[pair])
+            if options:
+                lost_one = model.new_bool_var(f"changed_{a}_{i}")
+                model.add_bool_or(options).only_enforce_if(lost_one)
+                changed.append(lost_one)
+        if len(changed) < need:  # too few students with teammates to change
+            raise NoAlternativeFound(f"fewer than {need} students can change teammates")
+        model.add(sum(changed) >= need)
+
     model.maximize(sum(objective))
 
     for i in everyone:
@@ -391,7 +450,7 @@ def generate(
 
     solver = cp_model.CpSolver()
     solver.parameters.num_workers = workers
-    solver.parameters.random_seed = seed
+    solver.parameters.random_seed = seed + len(avoid)  # another seed per alternative
     if workers == 1:
         # Repeatable runs (D24, Sara's P7): stop on the solver's own work counter, which is
         # the same on every run, instead of the clock. One unit took 1.3 to 3.5 s on our
@@ -407,12 +466,18 @@ def generate(
     except Exception as error:  # the solver itself failed (REQ-48)
         raise SolverError(str(error)) from error
 
+    if status == cp_model.INFEASIBLE and avoid:
+        # No partition differs enough from the earlier ones (D24, REQ-54).
+        raise NoAlternativeFound("no assignment different enough from the earlier ones")
     if status in (cp_model.MODEL_INVALID, cp_model.INFEASIBLE):
         # Cannot happen with a correct model (sizes come from team_sizes): a bug, not a
         # "no teams" answer. The run fails and the old draft is kept (REQ-48).
         raise SolverError(f"solver status {solver.status_name(status)}")
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        # Nothing found in time: the greedy assignment is still a valid result (PERF-2).
+        # Nothing found in time: the greedy assignment is still a valid result (PERF-2),
+        # but for an alternative only if it differs enough (REQ-54: else the draft stays).
+        if any(changed_students(students, hint, earlier) < need for earlier in avoid):
+            raise NoAlternativeFound("no different assignment found within the time limit")
         return _to_assignment(students, hint, k)
 
     team_of = [
@@ -426,8 +491,10 @@ __all__ = [
     "NoAlternativeFound",
     "SolverError",
     "can_split",
+    "changed_students",
     "generate",
     "greedy_assignment",
+    "min_changed_students",
     "suggest_ranges",
     "team_count",
     "team_sizes",
