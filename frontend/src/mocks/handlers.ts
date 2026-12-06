@@ -4,6 +4,7 @@ import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
+import { teammateHandlers } from './teammates';
 import { teamHandlers } from './teams';
 import { publicationHandlers } from './publication';
 import { teamChangeHandlers } from './teamChanges';
@@ -354,6 +355,9 @@ export const handlers: HttpHandler[] = [
 
   // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
   ...projectHandlers,
+
+  // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
+  ...teammateHandlers,
 
   // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
   ...generationHandlers,

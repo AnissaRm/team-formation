@@ -97,6 +97,10 @@ export interface MockDb {
   projects: MockProject[];
   /** The signed-in student's live profile (GET/PUT /profile). */
   profile: Schemas['Profile'];
+  /** Other students on the seeded class lists (Find Teammates, src/mocks/teammates.ts). */
+  classmates: MockClassmate[];
+  /** Teammate requests of every project, any two students (src/mocks/teammates.ts). */
+  teammateRequests: MockTeammateRequest[];
   /** Instructor view of each project (GET /projects/{id}), by id. */
   projectDetails: Record<string, Schemas['ProjectInstructorView']>;
   /** Class list of each project, by id. */
@@ -195,6 +199,114 @@ function seedNotifications(): Schemas['Notification'][] {
   ];
 }
 
+/** A classmate on the class lists: the StudentCard fields plus what only the server knows. */
+export interface MockClassmate {
+  studentId: string;
+  fullName: string;
+  skills: Schemas['SkillLevel'][];
+  roles: Schemas['TeamRole'][];
+  slots: Schemas['Slot'][];
+  complete: boolean;
+  projectIds: string[];
+}
+
+export interface MockTeammateRequest {
+  id: string;
+  projectId: string;
+  senderId: string;
+  receiverId: string;
+  status: Schemas['RequestStatus'];
+  createdAt: string;
+  answeredAt: string | null;
+}
+
+/** Fictional classmates (no real people). Mert is at the maximum of 2 links on the open project. */
+export const CLASSMATE = {
+  ayla: uuid(301),
+  kerem: uuid(302),
+  elif: uuid(303),
+  mert: uuid(304),
+  zeynep: uuid(305),
+  deniz: uuid(306), // no complete profile
+} as const;
+
+function seedClassmates(projects: MockProject[]): MockClassmate[] {
+  const skill = (i: number, level: Schemas['Level']) => ({
+    skillId: uuid(100 + i),
+    name: SKILLS[i],
+    level,
+  });
+  const role = (i: number) => ({ id: uuid(200 + i), name: ROLES[i] });
+  const projectIds = projects.map((p) => p.id);
+  const person = (
+    studentId: string,
+    fullName: string,
+    skills: Schemas['SkillLevel'][],
+    roles: Schemas['TeamRole'][],
+    slots: number[],
+  ): MockClassmate => ({ studentId, fullName, skills, roles, slots, complete: true, projectIds });
+  return [
+    person(
+      CLASSMATE.ayla,
+      'Ayla Demir',
+      [skill(2, 'advanced'), skill(4, 'intermediate')],
+      [role(3), role(2)],
+      [14, 15, 16, 62, 63],
+    ),
+    person(
+      CLASSMATE.kerem,
+      'Kerem Aydın',
+      [skill(0, 'advanced'), skill(3, 'intermediate')],
+      [role(4), role(1)],
+      [14, 34, 35, 88],
+    ),
+    person(
+      CLASSMATE.elif,
+      'Elif Şahin',
+      [skill(6, 'intermediate'), skill(1, 'beginner')],
+      [role(5)],
+      [62, 63, 105],
+    ),
+    person(CLASSMATE.mert, 'Mert Kaya', [skill(5, 'advanced')], [role(0)], [15, 16, 132]),
+    person(CLASSMATE.zeynep, 'Zeynep Arslan', [skill(3, 'advanced')], [role(1)], [88, 89]),
+    { ...person(CLASSMATE.deniz, 'Deniz Çelik', [], [], []), complete: false },
+  ];
+}
+
+/** Requests with the signed-in student in every status (open project 901, locked project 902). */
+type Status = Schemas['RequestStatus'];
+
+function seedTeammateRequests(): MockTeammateRequest[] {
+  const me = MOCK_STUDENT.id;
+  const open = uuid(901);
+  const locked = uuid(902);
+  const row = (
+    n: number,
+    projectId: string,
+    senderId: string,
+    receiverId: string,
+    status: Status,
+  ) => ({
+    id: uuid(n),
+    projectId,
+    senderId,
+    receiverId,
+    status,
+    createdAt: `2026-11-2${n % 10}T09:00:00Z`,
+    answeredAt: status === 'pending' ? null : `2026-11-2${n % 10}T15:00:00Z`,
+  });
+  return [
+    row(401, open, CLASSMATE.ayla, me, 'pending'),
+    row(402, open, me, CLASSMATE.elif, 'declined'),
+    row(403, open, me, CLASSMATE.zeynep, 'cancelled'),
+    row(404, open, CLASSMATE.kerem, me, 'withdrawn'), // D12: the instructor lowered the maximum
+    row(405, open, CLASSMATE.mert, CLASSMATE.zeynep, 'accepted'),
+    row(406, open, CLASSMATE.elif, CLASSMATE.mert, 'pending'),
+    row(407, locked, me, CLASSMATE.ayla, 'accepted'),
+    row(408, locked, CLASSMATE.kerem, me, 'expired'), // pending at the lock date
+  ];
+}
+
 export function userForRole(role: MockRole): Schemas['User'] | null {
   if (role === 'student') return { ...MOCK_STUDENT };
   if (role === 'instructor') return { ...MOCK_INSTRUCTOR };
@@ -209,6 +321,8 @@ export function createMockDb(role: MockRole): MockDb {
     teamRoles: ROLES.map((name, i) => ({ id: uuid(200 + i), name })),
     notifications: seedNotifications(),
     projects,
+    classmates: seedClassmates(projects),
+    teammateRequests: seedTeammateRequests(),
     projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
     classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
     createdByKey: {},
