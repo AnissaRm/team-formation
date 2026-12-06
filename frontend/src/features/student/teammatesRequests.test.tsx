@@ -247,7 +247,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     await confirmWith(user, 'Cancel request');
     expect(
       await screen.findByText(
-        'This request has already been answered or cancelled. The list has been refreshed.',
+        'This request has already been answered, cancelled or has expired. The list has been refreshed.',
       ),
     ).toBeInTheDocument();
     await waitFor(() =>
@@ -260,7 +260,9 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     const user = await openTab();
     lockProject(OPEN);
     await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
-    expect(await screen.findByText(/already been answered or cancelled/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/already been answered, cancelled or has expired/),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(within(card('Ayla Demir')).getByText('Expired')).toBeInTheDocument(),
     );
@@ -275,7 +277,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     await waitFor(() =>
       expect(within(card('Ayla Demir')).getByText('Declined')).toBeInTheDocument(),
     );
-    expect(screen.getByText(/already been answered or cancelled/)).toBeInTheDocument();
+    expect(screen.getByText(/already been answered, cancelled or has expired/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Accept the request/ })).not.toBeInTheDocument();
   });
 

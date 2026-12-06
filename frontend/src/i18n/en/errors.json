@@ -17,7 +17,7 @@
   "RECEIVER_PROFILE_INCOMPLETE": "This student has not completed their profile yet, so you cannot send them a request.",
   "REQUEST_ALREADY_EXISTS": "A request between you and this student already exists.",
   "REQUEST_RESEND_NOT_ALLOWED": "You cannot send another request to this student after it was declined or cancelled.",
-  "REQUEST_NOT_PENDING": "This request has already been answered or cancelled. The list has been refreshed.",
+  "REQUEST_NOT_PENDING": "This request has already been answered, cancelled or has expired. The list has been refreshed.",
   "PROJECT_PUBLISHED": "Teams are published, so this can no longer be changed. Use Modify teams instead.",
   "LOCK_DATE_PASSED": "The profile lock date has passed and can no longer be changed.",
   "GENERATION_NOT_ALLOWED": "Teams can only be generated after the profile lock date and before they are published.",
