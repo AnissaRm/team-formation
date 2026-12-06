@@ -47,6 +47,8 @@ export interface TeamsPageState {
   published?: boolean;
   /** Compare: the option that became the draft ("Option A"). */
   replacedBy?: string;
+  /** D32: published, but the "teams published" notifications could not be sent. */
+  notificationFailed?: boolean;
 }
 
 const KIND: Record<CriterionStatus, StatusKind> = {
@@ -73,6 +75,7 @@ function TeamsView({ project }: { project: Project }) {
   const projectPath = `/instructor/projects/${project.id}`;
   const navState = useLocation().state as TeamsPageState | null;
   const justPublished = navState?.published === true;
+  const notNotified = justPublished && navState?.notificationFailed === true;
 
   let body;
   if (teams.isPending) {
@@ -123,9 +126,9 @@ function TeamsView({ project }: { project: Project }) {
           <p>{t('teamsPage.replacedNotice', { label: navState.replacedBy })}</p>
         </Notice>
       )}
-      {justPublished && (
-        <Notice tone="positive">
-          <p>{t('teamsPage.publishedNotice')}</p>
+      {notNotified ? (
+        <Notice tone="caution" title={t('teamsPage.publishedNotNotified.title')}>
+          <p>{t('teamsPage.publishedNotNotified.body')}</p>
         </Notice>
       ) : (
         justPublished && (
