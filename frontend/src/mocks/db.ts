@@ -111,6 +111,8 @@ export interface MockDb {
   configurations: Record<string, Schemas['Configuration']>;
   /** Notification id -> the only address that sees it. Seeded notifications have none: everyone sees them. */
   notificationRecipients: Record<string, string>;
+  /** D32: the post-commit notification batch fails; the change stays saved (notificationFailed: true). */
+  failNotifications: boolean;
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -214,6 +216,7 @@ export function createMockDb(role: MockRole): MockDb {
     runPolls: 3,
     configurations: {},
     notificationRecipients: {},
+    failNotifications: false,
     profile: emptyProfile(),
   };
 }

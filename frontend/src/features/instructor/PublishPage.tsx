@@ -132,10 +132,14 @@ function CheckView({
   const publish = useMutation({
     meta: { silent: true }, // the answer is shown above the buttons
     mutationFn: () => publishTeams(project.id, check.revision, hasWarnings && acknowledged),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: projectKey(project.id) });
       void queryClient.invalidateQueries({ queryKey: projectsKey, exact: true });
-      const state: TeamsPageState = { published: true };
+      // D32 / 8a: published either way; the teams page says whether students were notified.
+      const state: TeamsPageState = {
+        published: true,
+        notificationFailed: result.notificationFailed,
+      };
       void navigate(teamsPath, { state });
     },
     onError: (error) => {
