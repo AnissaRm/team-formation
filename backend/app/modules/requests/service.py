@@ -5,7 +5,7 @@ sending rules in the contract's order, and the answers. SQL is in the repositori
 (Yosr's teammate_requests and lock, Sara's projects); notifications use Liwa's notify()
 in the same transaction as the change (Shared contracts section 8).
 
-Every project-scoped call starts with ensure_locked (Yosr's lock job): once the lock date
+Every project-scoped call starts with lock_if_due (Yosr's ensure_locked) (Yosr's lock job): once the lock date
 has passed, pending requests are expired before anything is read or changed (REQ-26).
 
 Ranking (REQ-16): "how well they complement the Student and fit the project
@@ -34,7 +34,7 @@ from app.db.repositories import teammate_requests as request_repo
 from app.db.repositories import users as user_repo
 from app.db.repositories.projects import LiveProfileRow
 from app.modules.notifications.service import notify
-from app.modules.profiles.lock_job import ensure_locked
+from app.modules.projects.locking import lock_if_due
 from app.modules.projects.service import find_teammates_state
 from app.modules.requests.schemas import (
     MyRequests,
@@ -225,7 +225,7 @@ def _check_own_profile(me: Person | None) -> Person:
 def recommendations(db: Session, project: Project, user: User) -> Recommendations:
     """GET /projects/{id}/teammates/recommendations (REQ-14 - 17, flows 2 - 3)."""
     now = clock.now()
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     _check_open(project, now)
     people = _class_list_people(db, project.id)
     me = _check_own_profile(people.get(user.id))
@@ -272,7 +272,7 @@ def my_requests(db: Session, project: Project, user: User) -> MyRequests:
     """GET /projects/{id}/teammate-requests (REQ-14, REQ-17). Readable in every state;
     after the lock date the pending ones are shown as expired (flow 2b)."""
     now = clock.now()
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     rows = request_repo.list_for_student(db, project.id, user.id)
     people = _people_for(db, project.id, [user.id, *(r.other_student_id for r in rows)])
     cards = _Cards(db, [people[user.id], *(people[r.other_student_id] for r in rows)])
@@ -308,7 +308,7 @@ def send_request(
     LINK_LIMIT_SELF, RECEIVER_FULL. The project row is locked first, so two sends at the
     same time cannot both pass the link counts (REQ-19)."""
     now = clock.now()
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     project = lock_repo.get_for_update(db, project.id) or project
     _check_open(project, now)
     people = _class_list_people(db, project.id)
@@ -360,7 +360,7 @@ def get_request(db: Session, user: User, request_id: UUID) -> TeammateRequestOut
     if request is None or user.id not in (request.sender_id, request.receiver_id):
         raise not_found()
     project = project_repo.get_by_id(db, request.project_id)
-    if project is not None and ensure_locked(db, project):
+    if project is not None and lock_if_due(db, project):
         db.refresh(request)
     return _one_request_out(db, request, user.id)
 
@@ -387,7 +387,7 @@ def answer_request(db: Session, user: User, request_id: UUID, action: str) -> Te
     if sides[actor_side] != user.id:
         raise forbidden()  # e.g. the sender tries to accept their own request
     project = project_repo.get_by_id(db, request.project_id)
-    if ensure_locked(db, project):
+    if lock_if_due(db, project):
         db.refresh(request)
     if request.status != "pending":
         raise AppError("REQUEST_NOT_PENDING", 409, details={"status": request.status})

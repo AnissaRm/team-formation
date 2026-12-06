@@ -98,5 +98,58 @@
       "stay": "Kal",
       "leave": "Çık"
     }
+  },
+  "teammates": {
+    "title": "Takım arkadaşı bul",
+    "tabs": {
+      "suggested": "Önerilenler",
+      "requests": "İstekler"
+    },
+    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "links": "Bağlantılarınız",
+    "linksCount": "{{used}} / {{max}}",
+    "loading": "Önerilen takım arkadaşları yükleniyor…",
+    "off": "Bu projede takım arkadaşı bulma kullanılamıyor.",
+    "seeRequests": "İsteklerinizi görün",
+    "incomplete": "Takım arkadaşı bulmak için profilinizi tamamlayın.",
+    "goToProfile": "Profilime git",
+    "empty": "Henüz önerilen takım arkadaşı bulunamadı.",
+    "status": {
+      "pending": "Beklemede",
+      "accepted": "Kabul edildi",
+      "declined": "Reddedildi",
+      "cancelled": "İptal edildi",
+      "expired": "Süresi doldu",
+      "withdrawn": "Geri çekildi"
+    },
+    "sendRequest": "İstek gönder",
+    "sendTo": "{{name}} adlı öğrenciye istek gönder",
+    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
+    "requests": {
+      "loading": "İstekleriniz yükleniyor…",
+      "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
+      "groups": {
+        "received": "Yanıtınızı bekleyenler",
+        "sent": "Gönderdikleriniz",
+        "accepted": "Bağlantılı takım arkadaşları",
+        "history": "Kapananlar"
+      },
+      "waitingCount": "{{count}} bekliyor",
+      "dated": {
+        "pending": "{{date}} tarihinde gönderildi",
+        "accepted": "{{date}} tarihinde kabul edildi",
+        "declined": "{{date}} tarihinde reddedildi",
+        "cancelled": "{{date}} tarihinde iptal edildi",
+        "expired": "{{date}} tarihinde süresi doldu",
+        "withdrawn": "{{date}} tarihinde geri çekildi"
+      },
+      "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir",
+      "accept": "Kabul et",
+      "acceptFrom": "{{name}} adlı öğrencinin isteğini kabul et",
+      "decline": "Reddet",
+      "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
+      "cancel": "İsteği iptal et",
+      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
+    }
   }
 }

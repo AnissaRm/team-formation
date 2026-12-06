@@ -32,8 +32,9 @@ function nextAction(project: Project): { key: string; to: string } {
   if (project.state === 'open' && project.studentCount === 0)
     return { key: 'addClassList', to: page };
   if (project.state === 'open') return { key: 'waitForLock', to: page };
-  if (project.state === 'locked') return { key: 'generate', to: `${page}/teams` };
-  if (project.state === 'generating') return { key: 'generating', to: `${page}/teams` };
+  // Generate Teams and its progress live on the project page.
+  if (project.state === 'locked') return { key: 'generate', to: page };
+  if (project.state === 'generating') return { key: 'generating', to: page };
   if (project.state === 'drafted') return { key: 'review', to: `${page}/teams` };
   return { key: 'published', to: `${page}/teams` };
 }

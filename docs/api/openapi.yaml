@@ -688,7 +688,8 @@ paths:
       - Find Teammates
       summary: Send a teammate request (student)
       description: 'Checked in this order: REQUESTS_OFF / REQUESTS_CLOSED, PROFILE_INCOMPLETE, RECEIVER_PROFILE_INCOMPLETE,
-        existing request (200), REQUEST_RESEND_NOT_ALLOWED, LINK_LIMIT_SELF, RECEIVER_FULL (no details). Requirements:
+        existing request (200), REQUEST_RESEND_NOT_ALLOWED, LINK_LIMIT_SELF, RECEIVER_FULL (no details). Receiver not a registered classmate on this class list, or the
+        sender themself -> 422 VALIDATION_ERROR with fields.receiverId = NOT_IN_LIST. Requirements:
         REQ-18 - REQ-23.'
       parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -748,7 +749,7 @@ paths:
       tags:
       - Find Teammates
       summary: Accept a pending request (receiver)
-      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-24.'
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status (after the lock date: expired; flows 7b, 9b, 9c). Still pending while teammate requests are off -> REQUESTS_OFF (REQ-14); REQUESTS_CLOSED is a safety net after the lock date. Requirements: REQ-24, REQ-26.'
       parameters:
       - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/XRequestedWith'
@@ -772,7 +773,7 @@ paths:
       tags:
       - Find Teammates
       summary: Decline a pending request (receiver)
-      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-24.'
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status (after the lock date: expired; flows 7b, 9b, 9c). Still pending while teammate requests are off -> REQUESTS_OFF (REQ-14); REQUESTS_CLOSED is a safety net after the lock date. Requirements: REQ-24, REQ-26.'
       parameters:
       - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/XRequestedWith'
@@ -796,7 +797,7 @@ paths:
       tags:
       - Find Teammates
       summary: Cancel a pending request (sender)
-      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status. Requirements: REQ-25.'
+      description: 'Not pending any more -> REQUEST_NOT_PENDING with details.status (after the lock date: expired; flows 7b, 9b, 9c). Still pending while teammate requests are off -> REQUESTS_OFF (REQ-14); REQUESTS_CLOSED is a safety net after the lock date. Requirements: REQ-25, REQ-26.'
       parameters:
       - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/XRequestedWith'
@@ -923,7 +924,7 @@ paths:
       tags:
       - Alternatives
       summary: Draft and alternatives side by side (instructor)
-      description: 'Requirements: REQ-52.'
+      description: 'No draft yet -> NO_DRAFT. Requirements: REQ-52.'
       parameters:
       - $ref: '#/components/parameters/ProjectId'
       responses:
@@ -939,6 +940,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /projects/{projectId}/alternatives/{configId}:
     get:
       tags:

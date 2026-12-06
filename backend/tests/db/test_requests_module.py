@@ -18,13 +18,11 @@ from sqlalchemy import func, select
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import create_session_token
-from app.db.models import Notification, TeammateRequest
+from app.db.models import Notification, Project, TeammateRequest
 from app.db.repositories import catalog, profiles, users
 from app.db.repositories import projects as project_repo
 from app.db.repositories.profiles import ProfileData
 from app.db.repositories.projects import NewProject, RoleReqData, SkillReqData
-from app.db.session import get_db
-from app.main import create_app
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 LOCK = NOW + timedelta(days=3)
@@ -45,11 +43,8 @@ def fixed_clock():
     clock.reset()
 
 
-@pytest.fixture()
-def app(db_session):
-    application = create_app()
-    application.dependency_overrides[get_db] = lambda: db_session
-    return application
+# `app` is the shared fixture in tests/conftest.py: like get_db, each request runs in its
+# own savepoint and an error rolls it back, so these tests see what production keeps.
 
 
 def as_user(app, user) -> TestClient:
@@ -398,3 +393,54 @@ def test_state_changes_need_the_fetch_header(app, w):
         )
         == 0
     )
+
+
+# ------------------------------------------------------------------ errors keep the lock
+def _locked_at(w):
+    return w.db.scalar(select(Project.locked_at).where(Project.id == w.project.id))
+
+
+def _status_of(w, request_id):
+    return w.db.scalar(select(TeammateRequest.status).where(TeammateRequest.id == request_id))
+
+
+@pytest.mark.parametrize("action", ["accept", "decline", "cancel"])
+def test_overdue_answer_keeps_the_expiry_and_the_notice(app, w, action):
+    """REQ-26, flow 9b (Liwa's review of #58): the first call after the lock date is a
+    late answer. It gets 409 REQUEST_NOT_PENDING (expired), and the lock it triggered
+    stays: the request is expired in the database and the sender has request_expired."""
+    pending = _send(app, w, w.ali, w.ece).json()
+    clock.set_now(LOCK + timedelta(minutes=1))
+    user = w.ali if action == "cancel" else w.ece
+    r = _act(app, user, pending["id"], action)
+    assert (r.status_code, r.json()) == (
+        409,
+        {"error": {"code": "REQUEST_NOT_PENDING", "details": {"status": "expired"}}},
+    )
+    assert _status_of(w, pending["id"]) == "expired"
+    assert _locked_at(w) == LOCK + timedelta(minutes=1)
+    assert [t for t, _ in _notes(w, w.ali) if t == "request_expired"] == ["request_expired"]
+
+
+def test_late_send_and_recommendations_keep_the_lock(app, w):
+    """REQ-26, flows 2b and 5a: REQUESTS_CLOSED answers, and the lock they triggered stays."""
+    pending = _send(app, w, w.ali, w.ece).json()
+    clock.set_now(LOCK + timedelta(minutes=1))
+    assert _send(app, w, w.deniz, w.fatma).json() == {"error": {"code": "REQUESTS_CLOSED"}}
+    assert _locked_at(w) is not None
+    assert _status_of(w, pending["id"]) == "expired"
+    assert _recs(app, w, w.ali).json() == {"error": {"code": "REQUESTS_CLOSED"}}
+    assert len([t for t, _ in _notes(w, w.ali) if t == "request_expired"]) == 1  # once
+
+
+def test_an_error_without_a_lock_still_rolls_back(app, w, monkeypatch):
+    """Only the lock is kept: an error in a request that did not lock changes nothing."""
+    from app.modules.requests import service
+
+    def broken_notify(*args, **kwargs):
+        raise service.AppError("INTERNAL_ERROR", 500)
+
+    monkeypatch.setattr(service, "notify", broken_notify)
+    r = _send(app, w, w.ali, w.ece)
+    assert r.status_code == 500
+    assert _mine(app, w, w.ali)["sent"] == []  # the inserted request was rolled back
