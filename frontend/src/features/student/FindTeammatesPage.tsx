@@ -5,11 +5,13 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorMessage, hasErrorCode, isApiError, type Schemas } from '../../api';
-import { Button, StatusBadge, StudentCard, type StatusKind } from '../../components';
-import { i18n } from '../../i18n';
+import { Button, StudentCard } from '../../components';
+import { RequestPill } from './RequestPill';
+import { RequestsTab } from './RequestsTab';
 import {
   fetchMyRequests,
   fetchRecommendations,
+  messageOf,
   myRequestsKey,
   recommendationsKey,
   sendRequest,
@@ -18,15 +20,6 @@ import './teammates.css';
 
 type Tab = 'suggested' | 'requests';
 
-const STATUS_KIND: Record<Schemas['RequestStatus'], StatusKind> = {
-  pending: 'neutral', // with a clock icon (Fig 4.2 review, DRAFT_7)
-  accepted: 'positive',
-  declined: 'negative',
-  cancelled: 'neutral',
-  expired: 'neutral',
-  withdrawn: 'neutral',
-};
-
 /** Refused after sending: shown on that card, word for word (5c, 5d, 5e). */
 const CARD_CODES = [
   'RECEIVER_FULL',
@@ -34,15 +27,9 @@ const CARD_CODES = [
   'REQUEST_RESEND_NOT_ALLOWED',
 ] as const;
 
-/** errors.<CODE>, or INTERNAL_ERROR when the code has no text (network failures have NETWORK_ERROR). */
-const messageOf = (error: unknown) =>
-  isApiError(error) && i18n.exists(`errors.${error.code}`)
-    ? errorMessage(error)
-    : i18n.t('errors.INTERNAL_ERROR');
-
 /**
- * Find Teammates (Figma frame 13; REQ-14 – 23, 26; SRS 3.2 Find Teammates, steps 1 – 7).
- * Two tabs on one route: Suggested and Requests (?tab=requests, REQ-24 – 26, next PR).
+ * Find Teammates (Figma frames 13, 15; REQ-14 – 26; SRS 3.2 Find Teammates, steps 1 – 10).
+ * Two tabs on one route: Suggested and Requests (?tab=requests). Only the open tab is mounted, fresh per project.
  */
 export function FindTeammatesPage() {
   const { t } = useTranslation();
@@ -65,10 +52,10 @@ export function FindTeammatesPage() {
           <Tabs.Tab value="requests">{t('student.teammates.tabs.requests')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="suggested" pt="lg">
-          <Suggested projectId={id} />
+          {tab === 'suggested' && <Suggested key={id} projectId={id} />}
         </Tabs.Panel>
         <Tabs.Panel value="requests" pt="lg">
-          {null /* Requests (REQ-22 – 26) come with the next PR */}
+          {tab === 'requests' && <RequestsTab key={id} projectId={id} />}
         </Tabs.Panel>
       </Tabs>
     </div>
@@ -135,10 +122,9 @@ function Suggested({ projectId }: { projectId: string }) {
         </div>
       );
     // 3b: anything else: the reason and Try again.
-    const known = isApiError(error) && i18n.exists(`errors.${error.code}`);
     return (
       <div className="ek-teammates-notice" data-tone="negative" role="alert">
-        <p>{known ? errorMessage(error) : t('errors.INTERNAL_ERROR')}</p>
+        <p>{messageOf(error)}</p>
         <Button kind="secondary" onClick={() => void query.refetch()} loading={query.isFetching}>
           {t('student.profile.retry')}
         </Button>
@@ -184,15 +170,7 @@ function Suggested({ projectId }: { projectId: string }) {
                   sharedHours: r.sharedHours,
                   sharedSlots: r.sharedSlots,
                 }}
-                status={
-                  r.requestStatus && (
-                    <StatusBadge
-                      kind={STATUS_KIND[r.requestStatus]}
-                      icon={r.requestStatus === 'pending' ? 'clock' : undefined}
-                      label={t(`student.teammates.status.${r.requestStatus}`)}
-                    />
-                  )
-                }
+                status={r.requestStatus && <RequestPill status={r.requestStatus} />}
                 actions={
                   // No button at the limit (the banner says why) or when a request exists (the pill says it).
                   !atMax && r.sendBlockedReason !== 'REQUEST_ALREADY_EXISTS' ? (

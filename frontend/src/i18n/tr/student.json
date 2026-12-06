@@ -124,6 +124,26 @@
     },
     "sendRequest": "İstek gönder",
     "sendTo": "{{name}} adlı öğrenciye istek gönder",
-    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız."
+    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
+    "requests": {
+      "loading": "İstekleriniz yükleniyor…",
+      "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
+      "groups": {
+        "received": "Yanıtınızı bekleyenler",
+        "sent": "Gönderdikleriniz",
+        "accepted": "Bağlantılı takım arkadaşları",
+        "history": "Kapananlar"
+      },
+      "waitingCount": "{{count}} bekliyor",
+      "dated": {
+        "pending": "{{date}} tarihinde gönderildi",
+        "accepted": "{{date}} tarihinde kabul edildi",
+        "declined": "{{date}} tarihinde reddedildi",
+        "cancelled": "{{date}} tarihinde iptal edildi",
+        "expired": "{{date}} tarihinde süresi doldu",
+        "withdrawn": "{{date}} tarihinde geri çekildi"
+      },
+      "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir"
+    }
   }
 }
