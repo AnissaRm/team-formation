@@ -10,7 +10,7 @@ const url = (path: string) => `*/api/v1${path}`;
 describe('RequireAuth', () => {
   it('sends a logged-out person to /login and remembers the wanted page', async () => {
     const { router } = renderApp('/student/profile', { role: 'none' });
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.state).toMatchObject({ from: { pathname: '/student/profile' } });
   });
@@ -25,7 +25,7 @@ describe('RequireAuth', () => {
       ),
     );
     await queryClient.invalidateQueries({ queryKey: ['skills'] });
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
   });
 
@@ -37,22 +37,20 @@ describe('RequireAuth', () => {
 
     server.resetHandlers(); // the connection is back
     await userEvent.click(retry);
-    expect(await screen.findByRole('heading', { name: 'Student home' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeInTheDocument();
   });
 });
 
 describe('role routing', () => {
   it('sends a student from / to the student home', async () => {
     const { router } = renderApp('/', { role: 'student' });
-    expect(await screen.findByRole('heading', { name: 'Student home' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your projects' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/student');
   });
 
   it('sends an instructor from / to the dashboard', async () => {
     const { router } = renderApp('/', { role: 'instructor' });
-    expect(
-      await screen.findByRole('heading', { name: 'Instructor dashboard' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/instructor');
   });
 
@@ -67,9 +65,10 @@ describe('role routing', () => {
   });
 
   it('renders every route of the route table for the right role', async () => {
+    const SEEDED_PROJECT = '00000000-0000-4000-8000-000000000901';
     const student = [
-      ['/student', 'Student home'],
-      ['/student/profile', 'My profile'],
+      ['/student', 'Your projects'],
+      ['/student/profile', 'Demo Student'],
       ['/student/projects/p1/teammates', 'Find teammates'],
       ['/student/projects/p1/team', 'My team'],
     ];
@@ -79,13 +78,15 @@ describe('role routing', () => {
       unmount();
     }
     const instructor = [
-      ['/instructor', 'Instructor dashboard'],
-      ['/instructor/projects/new', 'Create or edit project'],
-      ['/instructor/projects/p1/edit', 'Create or edit project'],
-      ['/instructor/projects/p1', 'Project'],
-      ['/instructor/projects/p1/teams', 'Draft teams'],
-      ['/instructor/projects/p1/teams/compare', 'Compare alternatives'],
-      ['/instructor/projects/p1/teams/modify', 'Modify teams'],
+      ['/instructor', 'Projects'],
+      ['/instructor/projects/new', 'Create project'],
+      // The project page and Edit Project load a real (seeded) project.
+      [`/instructor/projects/${SEEDED_PROJECT}/edit`, 'Edit settings'],
+      [`/instructor/projects/${SEEDED_PROJECT}`, 'Software Engineering Term Project'],
+      [`/instructor/projects/${SEEDED_PROJECT}/teams`, 'Software Engineering Term Project'],
+      [`/instructor/projects/${SEEDED_PROJECT}/teams/publish`, 'Approve and publish teams'],
+      [`/instructor/projects/${SEEDED_PROJECT}/teams/compare`, 'Compare alternatives'],
+      [`/instructor/projects/${SEEDED_PROJECT}/teams/modify`, 'Edit teams'],
       ['/instructor/projects/p1/teams/t1', 'Team explanation'],
     ];
     for (const [path, title] of instructor) {
@@ -97,11 +98,12 @@ describe('role routing', () => {
 
   it('opens the public auth pages without login', async () => {
     const pages = [
-      ['/register', 'Register'],
-      ['/verify', 'Verify email'],
-      ['/login', 'Log in'],
-      ['/forgot-password', 'Forgot password'],
-      ['/reset-password', 'Reset password'],
+      // The real sign-in pages; /verify and /reset-password without a token say the link is not valid.
+      ['/register', 'Create your account'],
+      ['/verify', "This link has expired or isn't valid."],
+      ['/login', 'Welcome back'],
+      ['/forgot-password', 'Reset your password'],
+      ['/reset-password', 'This reset link has expired.'],
     ];
     for (const [path, title] of pages) {
       const { unmount } = renderApp(path, { role: 'none' });

@@ -1,8 +1,12 @@
 /* Ekip design tokens v1 (from tfs-tokens.json, Figma "01 · Tokens & Components").
    Light and dark follow Mantine's colour scheme attribute. Components use these variables, never raw hex. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap');
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource-variable/source-serif-4/opsz.css';
 :root {
-  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
   --font-sans: 'Inter', system-ui, sans-serif;
   --space-1: 4px;
   --space-2: 8px;

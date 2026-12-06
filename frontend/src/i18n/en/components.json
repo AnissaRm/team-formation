@@ -1,0 +1,79 @@
+{
+  "team": {
+    "title": "Team {{number}}",
+    "you": "You",
+    "incomplete": "Incomplete",
+    "noProfile": "No profile saved before the lock",
+    "sharedHours": "When you're all free",
+    "hoursWeek": "{{count}} h a week",
+    "hoursShort": "{{count}} h",
+    "noSharedHours": "No common free hour yet.",
+    "members": "Members",
+    "experienced": "experienced"
+  },
+  "studentCard": {
+    "skills": "Skills",
+    "roles": "Preferred roles",
+    "sharedHours": "Free at the same time as you",
+    "hoursWeek_one": "{{count}} shared hour a week",
+    "hoursWeek_other": "{{count}} shared hours a week",
+    "noSharedHours": "No free hour in common yet.",
+    "skillLevel": "{{skill}} · {{level}}",
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    }
+  },
+  "criterion": {
+    "covered": "Covered",
+    "weak": "Weak",
+    "missing": "Missing",
+    "met": "Met",
+    "notMet": "Not met",
+    "hoursOf": "{{have}} h of {{need}}"
+  },
+  "grid": {
+    "summary": "Free {{count}} h a week: {{ranges}}.",
+    "summaryNone": "No free hours marked.",
+    "summaryShared": "Shared with the team, {{count}} h: {{ranges}}."
+  },
+  "gallery": {
+    "title": "Component gallery",
+    "intro": "Every shared component with sample data. Development only.",
+    "teamStudent": "TeamCard · student view",
+    "teamInstructor": "TeamCard · instructor view",
+    "criteria": "CriterionRow · every status",
+    "subtitle": "4 members · emails are visible to your team only",
+    "subtitleInstructor": "4 members",
+    "copyEmails": "Copy all emails",
+    "roleDesigner": "UI Designer",
+    "roleBackEnd": "Back-End Developer",
+    "roleTester": "Tester",
+    "roleLeader": "Team Leader",
+    "note": "Malek and Samar linked through a request, so they stay together.",
+    "skillsLabel": "Required skills",
+    "experienceLabel": "Experience",
+    "rolesLabel": "Preferred roles",
+    "hoursLabel": "Shared hours",
+    "rolesCoveredLabel": "Required roles",
+    "reasonWeak": "Python needs 2 people at Intermediate. Samar has it at Beginner.",
+    "reasonCovered": "Every required skill is covered at its level.",
+    "reasonMissing": "Nobody in the team has Docker.",
+    "reasonMet": "Malek has worked on a project team before.",
+    "reasonNotMet": "Nobody chose Tester.",
+    "reasonHours": "Common hours: Monday 09:00 and Wednesday 13:00.",
+    "levelAdvanced": "Advanced",
+    "levelIntermediate": "Intermediate",
+    "levelBeginner": "Beginner",
+    "gridReadOnly": "AvailabilityGrid · read-only (shared hours)",
+    "gridLabel": "Shared hours",
+    "gridHighlight": "AvailabilityGrid · read-only with shared hours highlighted",
+    "gridLabelHighlight": "Your free hours",
+    "studentWithActions": "StudentCard · with request status and actions",
+    "studentPlain": "StudentCard · without status or actions",
+    "statusPending": "Pending",
+    "accept": "Accept",
+    "decline": "Decline"
+  }
+}

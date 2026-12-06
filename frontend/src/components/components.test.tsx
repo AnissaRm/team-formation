@@ -12,7 +12,7 @@ import {
   StatusBadge,
   TextField,
 } from '.';
-import { renderUi } from './renderUi';
+import { renderUi } from '../test/renderUi';
 
 describe('Button', () => {
   it('runs its action and marks its kind', async () => {
@@ -89,6 +89,14 @@ describe('StatusBadge', () => {
     const badge = screen.getByText('Weak');
     expect(badge).toHaveAttribute('data-kind', 'caution');
     expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('can swap the icon and keep the colour of its kind (Pending: neutral with a clock)', () => {
+    const { container } = renderUi(<StatusBadge kind="neutral" label="Pending" icon="clock" />);
+    expect(screen.getByText('Pending')).toHaveAttribute('data-kind', 'neutral');
+    const neutral = renderUi(<StatusBadge kind="neutral" label="Expired" />).container;
+    const path = (c: HTMLElement) => c.querySelector('path')?.getAttribute('d');
+    expect(path(container)).not.toBe(path(neutral));
   });
 });
 

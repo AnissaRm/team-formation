@@ -1,6 +1,14 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
+import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
+import { generationHandlers } from './generation';
+import { projectHandlers } from './projects';
+import { teammateHandlers } from './teammates';
+import { teamHandlers } from './teams';
+import { publicationHandlers } from './publication';
+import { teamChangeHandlers } from './teamChanges';
+import { alternativeHandlers } from './alternatives';
 
 type Schemas = components['schemas'];
 
@@ -39,6 +47,15 @@ function error(
 
 const unauthenticated = () => error(401, 'NOT_AUTHENTICATED');
 
+/** The signed-in person's notifications: the seeded ones, plus those addressed to their email. */
+function visibleNotifications(): Schemas['Notification'][] {
+  const email = db.session?.email.toLowerCase();
+  return db.notifications.filter((n) => {
+    const recipient = db.notificationRecipients[n.id];
+    return recipient === undefined || recipient === email;
+  });
+}
+
 // The contract: every state-changing request carries X-Requested-With: fetch.
 // The mock enforces it, so a client that forgets the header fails here as it would on the server.
 function missingCsrfHeader(request: Request): boolean {
@@ -55,6 +72,36 @@ function roleOf(email: string): Schemas['Role'] | null {
   return null;
 }
 
+const LEVELS: Schemas['Level'][] = ['beginner', 'intermediate', 'advanced'];
+
+/** PUT /profile rules from the contract (ProfileInput). Field name -> problem code; empty = valid. */
+function profileProblems(
+  body: Partial<Schemas['ProfileInput']>,
+): Record<string, Schemas['FieldProblem']> {
+  const problems: Record<string, Schemas['FieldProblem']> = {};
+  const skills = Array.isArray(body.skills) ? body.skills : [];
+  const skillIds = skills.map((s) => s.skillId);
+  if (skills.length === 0) problems.skills = 'REQUIRED';
+  else if (new Set(skillIds).size !== skillIds.length) problems.skills = 'DUPLICATE';
+  else if (
+    skills.some((s) => !db.skills.some((k) => k.id === s.skillId) || !LEVELS.includes(s.level))
+  )
+    problems.skills = 'NOT_IN_LIST';
+  const roleIds = Array.isArray(body.roleIds) ? body.roleIds : [];
+  if (roleIds.length === 0) problems.roleIds = 'REQUIRED';
+  else if (new Set(roleIds).size !== roleIds.length) problems.roleIds = 'DUPLICATE';
+  else if (roleIds.some((id) => !db.teamRoles.some((r) => r.id === id)))
+    problems.roleIds = 'NOT_IN_LIST';
+  if (typeof body.hasExperience !== 'boolean') problems.hasExperience = 'REQUIRED';
+  const slots = Array.isArray(body.slots) ? body.slots : [];
+  if (slots.length === 0) problems.slots = 'REQUIRED';
+  else if (new Set(slots).size !== slots.length) problems.slots = 'DUPLICATE';
+  else if (!slots.every(isGridSlot)) problems.slots = 'OUT_OF_RANGE';
+  if (typeof body.workingPreferences === 'string' && body.workingPreferences.length > 1000)
+    problems.workingPreferences = 'TOO_LONG';
+  return problems;
+}
+
 export const handlers: HttpHandler[] = [
   // --- Accounts ---------------------------------------------------------------------------
   http.post(api('/auth/register'), async ({ request }) => {
@@ -69,7 +116,10 @@ export const handlers: HttpHandler[] = [
         },
       });
     }
-    if (!roleOf(body.email)) return error(409, 'EMAIL_DOMAIN_NOT_ALLOWED');
+    // Contract: a non-Medipol address is 422 with fields.email; 409 is only EMAIL_ALREADY_REGISTERED.
+    if (!roleOf(body.email)) {
+      return error(422, 'EMAIL_DOMAIN_NOT_ALLOWED', { fields: { email: 'INVALID_EMAIL' } });
+    }
     if ([MOCK_STUDENT.email, MOCK_INSTRUCTOR.email].includes(body.email.toLowerCase())) {
       return error(409, 'EMAIL_ALREADY_REGISTERED');
     }
@@ -183,6 +233,67 @@ export const handlers: HttpHandler[] = [
     return json<Schemas['TeamRole']>(created, 201);
   }),
 
+  // --- Profile (REQ-8 – 13; Lina) -----------------------------------------------------------
+  http.get(api('/profile'), () => {
+    if (!db.session) return unauthenticated();
+    if (db.session.role !== 'student') return error(403, 'FORBIDDEN');
+    return json<Schemas['Profile']>(db.profile);
+  }),
+
+  http.put(api('/profile'), async ({ request }) => {
+    if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
+    if (!db.session) return unauthenticated();
+    if (db.session.role !== 'student') return error(403, 'FORBIDDEN');
+    const body = (await request.json()) as Partial<Schemas['ProfileInput']>;
+    const problems = profileProblems(body);
+    // Invalid or incomplete: 422 naming each problem, nothing saved.
+    if (Object.keys(problems).length > 0)
+      return error(422, 'VALIDATION_ERROR', { fields: problems });
+    const input = body as Schemas['ProfileInput'];
+    const next: Schemas['Profile'] = {
+      skills: input.skills.map((s) => ({
+        skillId: s.skillId,
+        name: db.skills.find((k) => k.id === s.skillId)!.name,
+        level: s.level,
+      })),
+      roles: input.roleIds.map((id) => db.teamRoles.find((r) => r.id === id)!),
+      hasExperience: input.hasExperience,
+      workingPreferences: input.workingPreferences?.trim() || null,
+      slots: [...input.slots].sort((a, b) => a - b),
+      isComplete: true,
+      versionNo: db.profile.versionNo,
+      savedAt: db.profile.savedAt,
+    };
+    // A new version only when something changed (contract: PUT /profile 200).
+    const comparable = (p: Schemas['Profile']) =>
+      JSON.stringify([p.skills, p.roles, p.hasExperience, p.workingPreferences ?? null, p.slots]);
+    if (comparable(next) !== comparable(db.profile)) {
+      next.versionNo = (db.profile.versionNo ?? 0) + 1;
+      next.savedAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    }
+    db.profile = next;
+    // Before the lock a project uses the live profile (StudentProjectListItem.profileComplete).
+    for (const project of db.projects) if (project.state === 'open') project.profileComplete = true;
+    return json<Schemas['Profile']>(db.profile);
+  }),
+
+  http.get(api('/profile/project-snapshots'), () => {
+    if (!db.session) return unauthenticated();
+    if (db.session.role !== 'student') return error(403, 'FORBIDDEN');
+    return json<Schemas['ProjectSnapshotInfo'][]>(
+      db.projects.map((p) => {
+        const locked = p.state !== 'open';
+        return {
+          projectId: p.id,
+          projectTitle: p.title,
+          lockAt: p.lockAt,
+          locked,
+          snapshotSavedAt: locked ? p.snapshotSavedAt : null,
+        };
+      }),
+    );
+  }),
+
   // --- Projects (list only; the project screens add the rest) --------------------------------
   http.get(api('/projects'), () => {
     if (!db.session) return unauthenticated();
@@ -216,7 +327,7 @@ export const handlers: HttpHandler[] = [
   // --- Notifications ------------------------------------------------------------------------
   http.get(api('/notifications'), () => {
     if (!db.session) return unauthenticated();
-    const items = [...db.notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const items = visibleNotifications().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json<Schemas['NotificationList']>({
       unreadCount: items.filter((n) => n.readAt === null).length,
       items,
@@ -227,7 +338,10 @@ export const handlers: HttpHandler[] = [
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     if (!db.session) return unauthenticated();
     const now = new Date().toISOString();
-    db.notifications = db.notifications.map((n) => ({ ...n, readAt: n.readAt ?? now }));
+    const mine = new Set(visibleNotifications().map((n) => n.id));
+    db.notifications = db.notifications.map((n) =>
+      mine.has(n.id) ? { ...n, readAt: n.readAt ?? now } : n,
+    );
     return empty(204);
   }),
 
@@ -239,4 +353,25 @@ export const handlers: HttpHandler[] = [
     target.readAt ??= new Date().toISOString();
     return empty(204);
   }),
+
+  // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
+  ...projectHandlers,
+
+  // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
+  ...teammateHandlers,
+
+  // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
+  ...generationHandlers,
+
+  // --- Teams, draft or published: src/mocks/teams.ts --------------------------------------------
+  ...teamHandlers,
+
+  // --- Approve & Publish Teams: src/mocks/publication.ts ------------------------------------------
+  ...publicationHandlers,
+
+  // --- Modify Teams (preview and save one change): src/mocks/teamChanges.ts ---------------------
+  ...teamChangeHandlers,
+
+  // --- Compare Alternative Configurations: src/mocks/alternatives.ts -------------------------------
+  ...alternativeHandlers,
 ];

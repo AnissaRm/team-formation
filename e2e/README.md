@@ -1,3 +1,41 @@
 # End-to-end tests — Owner: Safa
 
-Playwright tests of the use-case flows (E2E-1 … E2E-8 and the full chain).
+Playwright tests of the use-case flows (E2E-1 … E2E-8 and the full chain), as defined in
+`docs/test-plan.md` §3. Every scenario runs twice: at 1280 × 800 (`desktop`) and at 360 × 740
+(`mobile`, USE-2).
+
+| ID | File | Status |
+|---|---|---|
+| E2E-1 Register and log in | `tests/e2e-1-register-login.spec.ts` | G2 |
+| E2E-2 Complete the profile | `tests/e2e-2-profile.spec.ts` | G2 |
+| E2E-3 Create a project with a pasted class list | `tests/e2e-3-create-project.spec.ts` | G3 |
+
+## Run locally (Windows PowerShell or any shell)
+
+```
+cd frontend
+npm ci
+cd ..\e2e
+npm ci
+npx playwright install chromium
+npx playwright test
+```
+
+`npx playwright test` (mock is the default target) starts the front end with the mock server by itself (port 5174, logged out).
+Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright show-report` after a failure.
+
+## Targets
+
+- `E2E_TARGET=mock` (default): front end + MSW mock server. Verification links use the mock
+  token `valid`. The mock forgets everything on a page reload, so "cannot log in before verifying"
+  is only checked on the stack.
+- `E2E_TARGET=stack`: a running stack at `E2E_BASE_URL` (back end + test database + built front end).
+  Also needs `E2E_PASSWORD` (`SEED_DEMO_PASSWORD`). Runs one scenario at a time, because the
+  runs share the seeded accounts. Switch CI to this once auth and profiles run on the test server.
+- Verification links on the stack: not decided. There are no test-only endpoints (agreed 24 Nov);
+  one option is the console email backend writing to a file that Playwright reads, outside
+  production only. To be agreed with Yosr before it is built. Until then E2E-1 runs on the mock
+  in CI and is checked once by hand on the server.
+
+CI: `.github/workflows/e2e.yml` runs the suite on every pull request that touches `frontend/`,
+`e2e/` or the contract.

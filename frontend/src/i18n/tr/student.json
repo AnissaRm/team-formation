@@ -27,5 +27,129 @@
       "requestsClosed": "İstekler kapandı",
       "published": "Yayınlandı"
     }
+  },
+  "profile": {
+    "back": "Ana sayfaya dön",
+    "loading": "Profiliniz yükleniyor…",
+    "loadFailed": "Profilinizi yükleyemedik.",
+    "retry": "Tekrar dene",
+    "saved": "Profil kaydedildi",
+    "saveFailed": "Profilinizi kaydedemedik. Değişiklikleriniz duruyor. Tekrar deneyin.",
+    "checkSections": "Bazı bölümlere bakmanız gerekiyor. Hiçbir şey kaydedilmedi.",
+    "header": {
+      "student": "Öğrenci",
+      "lastSaved": "son kayıt {{date}}",
+      "notSaved": "henüz kaydedilmedi"
+    },
+    "info": {
+      "onePerProject": "Bu, tüm projeler için tek profilinizdir. Her proje, profilinizi o projenin kilitlenme tarihindeki haliyle kullanır.",
+      "whoSees": "Sınıf arkadaşlarınız becerilerinizi seviyeleriyle, rollerinizi ve boş saatlerinizi görür. Deneyim cevabınızı yalnızca öğretim elemanları görür.",
+      "locks": "{{project}}: {{date}} tarihinde kilitlenir",
+      "lockedWith": "{{project}}: {{date}} tarihinde kilitlendi, {{saved}} tarihinde kaydedilen sürümü kullanır",
+      "lockedWithout": "{{project}}: {{date}} tarihinde kilitlendi, kayıtlı sürüm yok",
+      "datesFailed": "Projelerinizin kilitlenme tarihlerini yükleyemedik."
+    },
+    "skills": {
+      "title": "Beceriler",
+      "select": "Beceri seçin",
+      "selectShort": "Seçin",
+      "levelOf": "{{skill}} seviyesi",
+      "remove": "Kaldır",
+      "removeOf": "{{skill}} becerisini kaldır"
+    },
+    "levels": {
+      "beginner": "Başlangıç",
+      "intermediate": "Orta",
+      "advanced": "İleri"
+    },
+    "roles": {
+      "title": "İstediğiniz roller"
+    },
+    "experience": {
+      "title": "Daha önce bir proje ekibinde çalıştınız mı?",
+      "hint": "Bunu yalnızca öğretim elemanları görür",
+      "yes": "Evet",
+      "no": "Hayır"
+    },
+    "slots": {
+      "title": "Boş olduğunuz saatler",
+      "total": "{{count}} sa"
+    },
+    "preferences": {
+      "title": "Çalışma tercihleri",
+      "placeholder": "Örneğin: Saat 16:00'dan sonra kampüste buluşmayı tercih ederim"
+    },
+    "errors": {
+      "skills": "Seviyesiyle birlikte en az bir beceri ekleyin.",
+      "roles": "En az bir rol seçin.",
+      "experience": "Bu soruyu yanıtlayın.",
+      "slots": "En az bir boş saat işaretleyin."
+    },
+    "bar": {
+      "unsaved": "Kaydedilmemiş değişiklikleriniz var",
+      "unsavedShort": "Kaydedilmemiş değişiklikler",
+      "discard": "Vazgeç",
+      "save": "Profili kaydet",
+      "saveShort": "Kaydet"
+    },
+    "leave": {
+      "title": "Kaydetmeden çıkılsın mı?",
+      "body": "Profilinizdeki değişiklikler kaybolacak.",
+      "stay": "Kal",
+      "leave": "Çık"
+    }
+  },
+  "teammates": {
+    "title": "Takım arkadaşı bul",
+    "tabs": {
+      "suggested": "Önerilenler",
+      "requests": "İstekler"
+    },
+    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "links": "Bağlantılarınız",
+    "linksCount": "{{used}} / {{max}}",
+    "loading": "Önerilen takım arkadaşları yükleniyor…",
+    "off": "Bu projede takım arkadaşı bulma kullanılamıyor.",
+    "seeRequests": "İsteklerinizi görün",
+    "incomplete": "Takım arkadaşı bulmak için profilinizi tamamlayın.",
+    "goToProfile": "Profilime git",
+    "empty": "Henüz önerilen takım arkadaşı bulunamadı.",
+    "status": {
+      "pending": "Beklemede",
+      "accepted": "Kabul edildi",
+      "declined": "Reddedildi",
+      "cancelled": "İptal edildi",
+      "expired": "Süresi doldu",
+      "withdrawn": "Geri çekildi"
+    },
+    "sendRequest": "İstek gönder",
+    "sendTo": "{{name}} adlı öğrenciye istek gönder",
+    "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
+    "requests": {
+      "loading": "İstekleriniz yükleniyor…",
+      "empty": "Henüz istek yok. Gönderdiğiniz ya da aldığınız istekler burada görünür.",
+      "groups": {
+        "received": "Yanıtınızı bekleyenler",
+        "sent": "Gönderdikleriniz",
+        "accepted": "Bağlantılı takım arkadaşları",
+        "history": "Kapananlar"
+      },
+      "waitingCount": "{{count}} bekliyor",
+      "dated": {
+        "pending": "{{date}} tarihinde gönderildi",
+        "accepted": "{{date}} tarihinde kabul edildi",
+        "declined": "{{date}} tarihinde reddedildi",
+        "cancelled": "{{date}} tarihinde iptal edildi",
+        "expired": "{{date}} tarihinde süresi doldu",
+        "withdrawn": "{{date}} tarihinde geri çekildi"
+      },
+      "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir",
+      "accept": "Kabul et",
+      "acceptFrom": "{{name}} adlı öğrencinin isteğini kabul et",
+      "decline": "Reddet",
+      "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
+      "cancel": "İsteği iptal et",
+      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
+    }
   }
 }

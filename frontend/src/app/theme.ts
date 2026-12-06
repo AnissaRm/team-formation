@@ -23,7 +23,7 @@ export const theme = createTheme({
   primaryShade: { light: 6, dark: 2 },
   fontFamily: 'Inter, system-ui, sans-serif',
   headings: {
-    fontFamily: '"Source Serif 4", Georgia, serif',
+    fontFamily: '"Source Serif 4 Variable", Georgia, serif',
     fontWeight: '600',
     sizes: {
       h1: { fontSize: '32px', lineHeight: '40px', fontWeight: '700' },
