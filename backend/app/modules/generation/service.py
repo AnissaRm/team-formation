@@ -53,6 +53,7 @@ from app.modules.generation.schemas import (
     TeamMemberOut,
     TeamOut,
 )
+from app.modules.profiles.lock_job import ensure_locked
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +98,9 @@ def start_generation(
     """POST /projects/{id}/generation-runs (REQ-41 – 43, REQ-49, D4). Returns the run id."""
     project = run_repo.get_project_for_update(session, project.id)
     now = clock.now()
-    # TODO(Yosr's ensure_locked): call it here, so a passed lock date always has snapshots.
+    # The lock date may have passed before the lock job's next minute: lock now, so the
+    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26).
+    ensure_locked(session, project)
     if project.published_at is not None or (project.locked_at is None and now < project.lock_at):
         raise AppError("GENERATION_NOT_ALLOWED", 409)
 

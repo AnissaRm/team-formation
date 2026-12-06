@@ -221,6 +221,52 @@ def test_before_the_lock_date_is_not_allowed(client, db_session):
     assert (r.status_code, r.json()["error"]["code"]) == (409, "GENERATION_NOT_ALLOWED")
 
 
+def test_lock_date_just_passed_locks_first(client, db_session):
+    """REQ-12, REQ-26, REQ-41: the lock date passed a minute ago and the lock job has not
+    run yet. The POST locks the project first (ensure_locked), so the run uses snapshots:
+    the two students with a profile saved before the lock date are complete (D5)."""
+    lock_at = NOW - timedelta(minutes=1)
+    instructor, project, entries, python = _project(
+        db_session, lock_at=lock_at, locked=False, with_snapshots=0
+    )
+    for i, entry in enumerate(entries[:2]):
+        student = _user(db_session, entry.email, "student", f"Student {i}")
+        entry.student_id = student.id
+        profile = Profile(student_id=student.id, updated_at=LOCKED)
+        db_session.add(profile)
+        db_session.flush()
+        version = ProfileVersion(
+            profile_id=profile.id,
+            version_no=1,
+            saved_at=LOCKED,
+            has_experience=False,
+            skills=[{"skillId": str(python.id), "level": "advanced"}],
+            role_ids=[],
+            slots=[14, 15, 38],
+            is_complete=True,
+        )
+        db_session.add(version)
+        db_session.flush()
+        profile.current_version_id = version.id
+    db_session.flush()
+    assert db_session.query(ProfileSnapshot).count() == 0
+    _login(client, instructor)
+
+    r = _generate(client, project)
+    assert r.status_code == 202, r.text
+    run = client.get(f"/api/v1/generation-runs/{r.json()['runId']}").json()
+    assert run["status"] == "succeeded"
+    db_session.expire_all()
+    assert db_session.get(Project, project.id).locked_at == NOW
+    assert db_session.query(ProfileSnapshot).count() == 6  # one per class-list entry
+
+    teams = client.get(f"/api/v1/projects/{project.id}/teams").json()
+    complete = {
+        m["entryId"] for t in teams["teams"] for m in t["members"] if not m["profileIncomplete"]
+    }
+    assert complete == {str(entries[0].id), str(entries[1].id)}
+
+
 def test_after_publication_is_not_allowed(client, db_session):
     instructor, project, _, _ = _project(db_session)
     project.published_at = NOW - timedelta(hours=1)
