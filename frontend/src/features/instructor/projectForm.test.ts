@@ -8,6 +8,7 @@ import {
   previewClassList,
   splitEmails,
   toProjectCreate,
+  toProjectUpdate,
   type ProjectFormValues,
 } from './projectForm';
 
@@ -145,5 +146,72 @@ describe('class list preview (REQ-31)', () => {
       invalid: ['teacher@medipol.edu.tr', 'not-an-email'],
       duplicates: 1,
     });
+  });
+});
+
+describe('toProjectUpdate (Edit Project, REQ-38)', () => {
+  const saved: Schemas['ProjectInstructorView'] = {
+    id: 'p1',
+    title: 'Library Booking App',
+    courseName: 'Database Systems',
+    description: '',
+    minTeamSize: 4,
+    maxTeamSize: 5,
+    skillRequirements: [{ skillId: 's1', name: 'SQL', minLevel: 'intermediate', membersNeeded: 2 }],
+    roleRequirements: [],
+    experienceRequired: false,
+    minSharedHours: 3,
+    requestsEnabled: true,
+    maxLinks: 2,
+    lockAt: '2026-12-10T20:59:00Z',
+    lockedAt: null,
+    publishedAt: null,
+    state: 'open',
+    importance: {
+      requiredSkills: 'normal',
+      experience: 'normal',
+      preferredRoles: 'normal',
+      sharedHours: 'normal',
+    },
+    counts: { students: 0, registered: 0, completeProfiles: 0 },
+    createdAt: '2026-11-15T09:00:00Z',
+  };
+  const values = () => copySettings(saved, EMPTY_FORM);
+
+  it('sends nothing when nothing changed', () => {
+    expect(toProjectUpdate(values(), saved)).toEqual({});
+  });
+
+  it('sends only the changed fields, lists whole', () => {
+    const v = values();
+    v.title = '  Library App ';
+    v.skills[0].membersNeeded = 3;
+    expect(toProjectUpdate(v, saved)).toEqual({
+      title: 'Library App',
+      skillRequirements: [{ skillId: 's1', minLevel: 'intermediate', membersNeeded: 3 }],
+    });
+  });
+
+  it('sends maxLinks null when requests are turned off', () => {
+    const v = values();
+    v.requestsEnabled = false;
+    expect(toProjectUpdate(v, saved)).toEqual({ requestsEnabled: false, maxLinks: null });
+  });
+
+  it('sends the lock date in UTC when it moves', () => {
+    const v = values();
+    v.lockAt = '2026-12-12T18:00';
+    expect(toProjectUpdate(v, saved)).toEqual({ lockAt: '2026-12-12T15:00:00Z' });
+  });
+});
+
+describe('makeProjectSchema with an unchanged lock date', () => {
+  it('does not check a lock date that was not changed', () => {
+    const schema = makeProjectSchema(text, () => Date.parse('2026-12-20T00:00:00Z'), {
+      unchangedLockAt: '2026-12-10T23:59',
+    });
+    const v = { ...EMPTY_FORM, title: 'a', courseName: 'b', minTeamSize: 3, maxTeamSize: 4 };
+    expect(schema.safeParse({ ...v, lockAt: '2026-12-10T23:59' }).success).toBe(true);
+    expect(schema.safeParse({ ...v, lockAt: '2026-12-11T23:59' }).success).toBe(false);
   });
 });

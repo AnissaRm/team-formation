@@ -18,6 +18,11 @@ import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
 import { RoleRedirect } from './RoleRedirect';
 import { CreateProjectPage, DashboardPage } from '../features/instructor';
+import { EditProjectPage } from '../features/instructor/EditProjectPage';
+import { ProjectPage } from '../features/instructor/ProjectPage';
+import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
+import { PublishPage } from '../features/instructor/PublishPage';
+import { TeamsPage } from '../features/instructor/TeamsPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -84,26 +89,15 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <DashboardPage /> },
                   { path: 'projects/new', element: <CreateProjectPage /> },
-                  {
-                    path: 'projects/:id/edit',
-                    element: placeholder('projectForm', 'Safa', 'REQ-36, 38 – 40'),
-                  },
-                  {
-                    path: 'projects/:id',
-                    element: placeholder('projectPage', 'Safa', 'REQ-31, 38, 39'),
-                  },
-                  {
-                    path: 'projects/:id/teams',
-                    element: placeholder('teams', 'Safa', 'REQ-41 – 50, 63 – 66'),
-                  },
+                  { path: 'projects/:id/edit', element: <EditProjectPage /> },
+                  { path: 'projects/:id', element: <ProjectPage /> },
+                  { path: 'projects/:id/teams', element: <TeamsPage /> },
+                  { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   {
                     path: 'projects/:id/teams/compare',
                     element: placeholder('compare', 'Safa', 'REQ-51 – 54'),
                   },
-                  {
-                    path: 'projects/:id/teams/modify',
-                    element: placeholder('modifyTeams', 'Safa', 'REQ-58 – 62'),
-                  },
+                  { path: 'projects/:id/teams/modify', element: <ModifyTeamsPage /> },
                   {
                     path: 'projects/:id/teams/:teamId',
                     element: placeholder('explanation', 'Safa', 'REQ-55 – 57'),

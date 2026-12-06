@@ -1,0 +1,79 @@
+{
+  "title": "Teams",
+  "subtitleDraft": "Draft · students can't see it yet",
+  "subtitlePublished": "Published · students can see their team",
+  "badge": {
+    "draft": "Draft to review",
+    "published": "Published"
+  },
+  "stats": {
+    "teams": "Teams",
+    "teamsOf_one": "{{count}} team of {{min}}",
+    "teamsOf_other": "{{count}} teams of {{min}}",
+    "teamsOfRange_one": "{{count}} team of {{min}}–{{max}}",
+    "teamsOfRange_other": "{{count}} teams of {{min}}–{{max}}",
+    "draft": "Draft",
+    "published": "Published"
+  },
+  "actions": {
+    "compare": "Compare alternatives",
+    "regenerate": "Regenerate",
+    "edit": "Edit teams",
+    "modify": "Modify teams",
+    "publish": "Approve and publish"
+  },
+  "unplaced": {
+    "title": "Publishing is blocked.",
+    "body_one": "{{names}} was added after the draft was generated and isn't in a team.",
+    "body_other": "{{names}} were added after the draft was generated and aren't in a team.",
+    "action_one": "Place student",
+    "action_other": "Place students"
+  },
+  "incomplete_one": "{{count}} student saved no profile before the lock. They are placed in a team and marked \"profile incomplete\".",
+  "incomplete_other": "{{count}} students saved no profile before the lock. They are placed in teams and marked \"profile incomplete\".",
+  "summary": {
+    "label": "Teams meeting each criterion",
+    "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
+    "met": "{{met}} of {{total}} met",
+    "notSet": "Not set for this project"
+  },
+  "criteria": {
+    "requiredSkills": "Required skills",
+    "experience": "Experience",
+    "preferredRoles": "Preferred roles",
+    "sharedHours": "Shared hours"
+  },
+  "table": "Teams and the status of each criterion",
+  "columns": {
+    "team": "Team",
+    "members": "Members",
+    "skills": "Skills",
+    "experience": "Experience",
+    "roles": "Roles",
+    "sharedHours": "Shared hours"
+  },
+  "teamTitle": "Team {{number}}",
+  "details": "{{title}} details",
+  "profileIncomplete": "profile incomplete",
+  "hours": "{{count}} h",
+  "hoursStatus": "{{status}}, minimum {{minimum}} h",
+  "size": {
+    "below_min_one": "{{count}} member, below the minimum",
+    "below_min_other": "{{count}} members, below the minimum",
+    "above_max_one": "{{count}} member, above the maximum",
+    "above_max_other": "{{count}} members, above the maximum"
+  },
+  "count_one": "{{count}} team",
+  "count_other": "{{count}} teams",
+  "noDraft": {
+    "title": "No teams yet",
+    "body": "Generate teams on the project page. The draft appears here, hidden from students.",
+    "generating": "Teams are being generated. Follow the progress on the project page.",
+    "action": "Go to the project page"
+  },
+  "publishedNotice": "Teams are published. Every student on the class list got a notification and can now see their team.",
+  "publishedNotNotified": {
+    "title": "Teams are published, but students were not notified.",
+    "body": "The teams are saved and students can see them in the project. The notifications could not be sent, so let the students know yourself."
+  }
+}

@@ -79,6 +79,16 @@ function seedProjects(): MockProject[] {
   ];
 }
 
+/** One generation run (GET /generation-runs/{runId}) and how the mock will end it. */
+export interface MockRun {
+  run: Schemas['GenerationRun'];
+  /** Polls still answered "running" before the run ends. */
+  pollsLeft: number;
+  outcome: 'succeeded' | 'failed';
+  /** Project state to return to when the run fails (the draft is kept, REQ-48). */
+  previousState: Schemas['ProjectState'];
+}
+
 export interface MockDb {
   session: Schemas['User'] | null;
   skills: Schemas['Skill'][];
@@ -97,6 +107,16 @@ export interface MockDb {
   classLists: Record<string, Schemas['ClassListEntry'][]>;
   /** Idempotency-Key of POST /projects -> id of the project it created (REL-2). */
   createdByKey: Record<string, string>;
+  /** Generation runs by id (src/mocks/generation.ts). */
+  runs: Record<string, MockRun>;
+  /** How many polls a new run answers "running" before it ends. */
+  runPolls: number;
+  /** Draft or published teams by project id (src/mocks/teams.ts). */
+  configurations: Record<string, Schemas['Configuration']>;
+  /** Notification id -> the only address that sees it. Seeded notifications have none: everyone sees them. */
+  notificationRecipients: Record<string, string>;
+  /** D32: the post-commit notification batch fails; the change stays saved (notificationFailed: true). */
+  failNotifications: boolean;
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -115,6 +135,8 @@ export function emptyProfile(): Schemas['Profile'] {
 
 /** The instructor view of a seeded project: the list fields plus empty requirements. */
 function seedDetail(project: MockProject): Schemas['ProjectInstructorView'] {
+  // The locked project has requirements, so its generated teams show every criterion.
+  const withRequirements = project.id === uuid(902);
   return {
     id: project.id,
     title: project.title,
@@ -122,10 +144,20 @@ function seedDetail(project: MockProject): Schemas['ProjectInstructorView'] {
     description: '',
     minTeamSize: 4,
     maxTeamSize: 5,
-    skillRequirements: [],
-    roleRequirements: [],
+    skillRequirements: withRequirements
+      ? [
+          { skillId: uuid(103), name: 'SQL', minLevel: 'intermediate', membersNeeded: 2 },
+          { skillId: uuid(100), name: 'Python', minLevel: 'beginner', membersNeeded: 1 },
+        ]
+      : [],
+    roleRequirements: withRequirements
+      ? [
+          { roleId: uuid(204), name: 'Back-End Developer', membersNeeded: 1 },
+          { roleId: uuid(205), name: 'Tester', membersNeeded: 1 },
+        ]
+      : [],
     experienceRequired: false,
-    minSharedHours: 0,
+    minSharedHours: withRequirements ? 3 : 0,
     requestsEnabled: project.findTeammates !== 'off',
     maxLinks: project.findTeammates !== 'off' ? 2 : null,
     lockAt: project.lockAt,
@@ -294,6 +326,11 @@ export function createMockDb(role: MockRole): MockDb {
     projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
     classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
     createdByKey: {},
+    runs: {},
+    runPolls: 3,
+    configurations: {},
+    notificationRecipients: {},
+    failNotifications: false,
     profile: emptyProfile(),
   };
 }
