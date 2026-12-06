@@ -45,6 +45,8 @@ type Project = Schemas['ProjectInstructorView'];
 /** Sent by Approve & Publish after a successful publication. */
 export interface TeamsPageState {
   published?: boolean;
+  /** D32: published, but the "teams published" notifications could not be sent. */
+  notificationFailed?: boolean;
 }
 
 const KIND: Record<CriterionStatus, StatusKind> = {
@@ -69,7 +71,9 @@ function TeamsView({ project }: { project: Project }) {
   const { t } = useTranslation();
   const teams = useTeams(project.id);
   const projectPath = `/instructor/projects/${project.id}`;
-  const justPublished = (useLocation().state as TeamsPageState | null)?.published === true;
+  const location = useLocation().state as TeamsPageState | null;
+  const justPublished = location?.published === true;
+  const notNotified = justPublished && location?.notificationFailed === true;
 
   let body;
   if (teams.isPending) {
@@ -115,10 +119,16 @@ function TeamsView({ project }: { project: Project }) {
         ← {project.title}
       </Anchor>
       <TeamsHeader project={project} configuration={teams.data} />
-      {justPublished && (
-        <Notice tone="positive">
-          <p>{t('teamsPage.publishedNotice')}</p>
+      {notNotified ? (
+        <Notice tone="caution" title={t('teamsPage.publishedNotNotified.title')}>
+          <p>{t('teamsPage.publishedNotNotified.body')}</p>
         </Notice>
+      ) : (
+        justPublished && (
+          <Notice tone="positive">
+            <p>{t('teamsPage.publishedNotice')}</p>
+          </Notice>
+        )
       )}
       {body}
     </Stack>

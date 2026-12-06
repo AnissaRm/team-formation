@@ -111,6 +111,7 @@ export const publicationHandlers: HttpHandler[] = [
         projectId: id,
         state: 'published',
         publishedAt: project.publishedAt,
+        notificationFailed: false, // nothing new was sent
       });
     const body = (await request.json()) as Partial<Schemas['PublishRequest']>;
     const check = publicationCheck(id);
@@ -125,6 +126,14 @@ export const publicationHandlers: HttpHandler[] = [
     setPublished(id, publishedAt);
     const config = db.configurations[id];
     config.kind = 'published';
+    // D32: the publication is saved first; if the notification batch fails it stays published.
+    if (db.failNotifications)
+      return json<Schemas['PublishResult']>({
+        projectId: id,
+        state: 'published',
+        publishedAt,
+        notificationFailed: true,
+      });
     // REQ-65: every student on the class list gets "teams published" with their team number.
     for (const team of config.teams) {
       for (const member of team.members) {
@@ -140,6 +149,11 @@ export const publicationHandlers: HttpHandler[] = [
         db.notificationRecipients[notificationId] = member.email.toLowerCase();
       }
     }
-    return json<Schemas['PublishResult']>({ projectId: id, state: 'published', publishedAt });
+    return json<Schemas['PublishResult']>({
+      projectId: id,
+      state: 'published',
+      publishedAt,
+      notificationFailed: false,
+    });
   }),
 ];

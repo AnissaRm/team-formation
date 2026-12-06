@@ -71,5 +71,9 @@
     "generating": "Teams are being generated. Follow the progress on the project page.",
     "action": "Go to the project page"
   },
-  "publishedNotice": "Teams are published. Every student on the class list got a notification and can now see their team."
+  "publishedNotice": "Teams are published. Every student on the class list got a notification and can now see their team.",
+  "publishedNotNotified": {
+    "title": "Teams are published, but students were not notified.",
+    "body": "The teams are saved and students can see them in the project. The notifications could not be sent, so let the students know yourself."
+  }
 }

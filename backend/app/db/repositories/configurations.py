@@ -1,0 +1,133 @@
+"""ConfigurationRepo: team configurations, their teams and members (REQ-44, REQ-45, REQ-50, REQ-59).
+
+Plain functions that take a Session. They never commit: the caller's transaction decides.
+Written by Anissa for the generation runs (decision D34, like D28), reviewed by Yosr.
+Liwa's Modify Teams and alternatives can reuse them.
+
+Rules
+- At most one draft or published configuration per project (index
+  uq_team_configurations_one_current). replace_draft is only called before publication.
+- A student is in at most one team per configuration (REQ-59, primary key of team_members).
+- revision only grows: a new draft gets the old draft's revision + 1, so a page still
+  showing the old draft gets STALE_REVISION instead of editing the new one by mistake.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.db.models import ClassListEntry, Team, TeamConfiguration, TeamMember, User
+
+
+@dataclass(frozen=True)
+class TeamRow:
+    """One team of a configuration, members in class-list order (added_at, then email)."""
+
+    team_id: uuid.UUID
+    number: int
+    entry_ids: tuple[uuid.UUID, ...]
+
+
+@dataclass(frozen=True)
+class EntryInfo:
+    """What the instructor sees of one class-list entry in a team list (contract TeamMember)."""
+
+    entry_id: uuid.UUID
+    student_id: uuid.UUID | None  # None while the student has no verified account
+    full_name: str | None
+    email: str
+
+
+# ------------------------------------------------------------------ reads
+def get_current(session: Session, project_id: uuid.UUID) -> TeamConfiguration | None:
+    """The project's draft or published configuration; None if teams were never generated."""
+    return session.scalars(
+        select(TeamConfiguration).where(
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind.in_(("draft", "published")),
+        )
+    ).one_or_none()
+
+
+def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
+    """The teams of one configuration, by team number."""
+    teams = list(
+        session.scalars(
+            select(Team).where(Team.configuration_id == configuration_id).order_by(Team.number)
+        )
+    )
+    members: dict[uuid.UUID, list[uuid.UUID]] = {team.id: [] for team in teams}
+    rows = session.execute(
+        select(TeamMember.team_id, TeamMember.entry_id)
+        .join(ClassListEntry, ClassListEntry.id == TeamMember.entry_id)
+        .where(TeamMember.configuration_id == configuration_id)
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    )
+    for team_id, entry_id in rows:
+        members[team_id].append(entry_id)
+    return [TeamRow(team.id, team.number, tuple(members[team.id])) for team in teams]
+
+
+def entry_infos(session: Session, project_id: uuid.UUID) -> dict[uuid.UUID, EntryInfo]:
+    """Every class-list entry of the project with its account name, in class-list order.
+
+    Used to name team members and to find unplaced entries (added after the teams were
+    generated): an entry of this dict that is in no team is unplaced.
+    """
+    rows = session.execute(
+        select(ClassListEntry.id, ClassListEntry.student_id, User.full_name, ClassListEntry.email)
+        .outerjoin(User, User.id == ClassListEntry.student_id)
+        .where(ClassListEntry.project_id == project_id)
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    )
+    return {
+        entry_id: EntryInfo(entry_id, student_id, full_name, email)
+        for entry_id, student_id, full_name, email in rows
+    }
+
+
+# ------------------------------------------------------------------ writes
+def replace_draft(
+    session: Session, project_id: uuid.UUID, assignment: Sequence[Sequence[uuid.UUID]]
+) -> TeamConfiguration:
+    """Save `assignment` as the project's new draft (REQ-50); teams are numbered from 1.
+
+    Deletes the old draft and every alternative first (their teams and members go with
+    them, ON DELETE CASCADE). Runs inside the caller's transaction: if anything fails, the
+    caller rolls back and the old draft stays (REQ-48). Must not be called after
+    publication; the service checks that first.
+    """
+    session.flush()  # write the caller's pending changes before the bulk delete
+    previous = session.scalar(
+        select(TeamConfiguration.revision).where(
+            TeamConfiguration.project_id == project_id, TeamConfiguration.kind == "draft"
+        )
+    )
+    session.execute(
+        delete(TeamConfiguration).where(
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind.in_(("draft", "alternative")),
+        )
+    )
+
+    configuration = TeamConfiguration(
+        project_id=project_id, kind="draft", revision=(previous or 0) + 1
+    )
+    session.add(configuration)
+    session.flush()
+    for number, entry_ids in enumerate(assignment, start=1):
+        team = Team(configuration_id=configuration.id, number=number)
+        session.add(team)
+        session.flush()
+        session.add_all(
+            TeamMember(configuration_id=configuration.id, team_id=team.id, entry_id=entry_id)
+            for entry_id in entry_ids
+        )
+    session.flush()
+    session.refresh(configuration)  # server default: created_at
+    return configuration

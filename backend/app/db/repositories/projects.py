@@ -21,6 +21,7 @@ from app.db.models import (
     ClassListEntry,
     GenerationRun,
     Profile,
+    ProfileSnapshot,
     ProfileVersion,
     Project,
     ProjectRoleReq,
@@ -199,6 +200,16 @@ def state_facts(session: Session, project_ids: Iterable[uuid.UUID]) -> dict[uuid
         )
     )
     return {pid: StateFacts(run_active=pid in running, has_draft=pid in drafted) for pid in ids}
+
+
+def snapshot_is_complete(session: Session, project_id: uuid.UUID, email: str) -> bool | None:
+    """After the lock date: is the snapshot this project uses for this student complete?
+    None if the student is not on the list or no snapshot exists yet."""
+    return session.scalar(
+        select(ProfileSnapshot.is_complete)
+        .join(ClassListEntry, ClassListEntry.id == ProfileSnapshot.entry_id)
+        .where(ClassListEntry.project_id == project_id, ClassListEntry.email == email)
+    )
 
 
 def _profile_status():
