@@ -26,7 +26,7 @@ function error(status: number, code: Schemas['ErrorCode']): Response {
 const missingCsrfHeader = (request: Request) => request.headers.get('X-Requested-With') !== 'fetch';
 
 /** First answer per Idempotency-Key (REL-2). */
-const savedByKey = new Map<string, Schemas['Configuration']>();
+const savedByKey = new Map<string, Schemas['SaveChangeResult']>();
 
 interface Applied {
   teams: Schemas['Team'][];
@@ -124,7 +124,7 @@ export const teamChangeHandlers: HttpHandler[] = [
     const key = request.headers.get('Idempotency-Key');
     if (!key) return error(422, 'VALIDATION_ERROR');
     const first = savedByKey.get(`${id}:${key}`);
-    if (first) return json<Schemas['Configuration']>(first); // 7b: saved once
+    if (first) return json<Schemas['SaveChangeResult']>(first); // 7b: saved once
     const body = (await request.json()) as Partial<Schemas['SaveChangeRequest']>;
     if (body.baseRevision !== config.revision) return error(409, 'STALE_REVISION');
     const applied = body.operation && applyChange(project, config, body.operation);
@@ -138,14 +138,17 @@ export const teamChangeHandlers: HttpHandler[] = [
     config.summary = summarize(project, config.teams);
     config.revision += 1; // D34
     const published = project.state === 'published';
-    const answer: Schemas['Configuration'] = {
+    // D32: the notifications come after the save; if they fail, the change stays saved.
+    const notificationFailed = published && db.failNotifications;
+    const answer: Schemas['SaveChangeResult'] = {
       ...config,
       kind: published ? 'published' : config.kind,
+      notificationFailed,
     };
     savedByKey.set(`${id}:${key}`, answer);
 
     // REQ-61: after publication, the students of the changed teams are told (after the save).
-    if (published) {
+    if (published && !notificationFailed) {
       const now = new Date().toISOString();
       for (const team of changedTeams) {
         for (const member of team.members) {
@@ -162,6 +165,6 @@ export const teamChangeHandlers: HttpHandler[] = [
         }
       }
     }
-    return json<Schemas['Configuration']>(answer);
+    return json<Schemas['SaveChangeResult']>(answer);
   }),
 ];

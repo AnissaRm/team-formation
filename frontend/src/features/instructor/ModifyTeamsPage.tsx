@@ -107,7 +107,8 @@ function Editor({ project, configuration }: { project: Project; configuration: C
   const [selected, setSelected] = useState<Selection | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
-  const [saved, setSaved] = useState(false);
+  // After a save: 'notified', or D32 'notNotified' (saved, but the notifications failed).
+  const [saved, setSaved] = useState<'notified' | 'notNotified' | null>(null);
   const [idempotencyKey, renewKey] = useIdempotencyKey();
   const published = configuration.kind === 'published';
 
@@ -124,7 +125,7 @@ function Editor({ project, configuration }: { project: Project; configuration: C
     meta: { silent: true },
     mutationFn: (operation: Operation) =>
       previewChange(project.id, operation, configuration.revision),
-    onMutate: () => setSaved(false),
+    onMutate: () => setSaved(null),
     onSuccess: (result, operation) => {
       renewKey(); // a new change: a new key (made when the preview opens)
       setAcknowledged(false);
@@ -140,14 +141,14 @@ function Editor({ project, configuration }: { project: Project; configuration: C
     meta: { silent: true },
     mutationFn: (p: Pending) =>
       saveChange(project.id, p.operation, p.preview.baseRevision, acknowledged, idempotencyKey),
-    onSuccess: (result) => {
+    onSuccess: ({ notificationFailed, ...result }) => {
       queryClient.setQueryData(teamsKey(project.id), result);
       void queryClient.invalidateQueries({ queryKey: projectKey(project.id), exact: true });
       void queryClient.invalidateQueries({
         queryKey: ['projects', project.id, 'publication-check'],
       });
       discard();
-      setSaved(true);
+      setSaved(notificationFailed ? 'notNotified' : 'notified');
     },
     onError: (error) => {
       // 8a: the teams changed meanwhile: reload them and start again from step 2.
@@ -195,7 +196,12 @@ function Editor({ project, configuration }: { project: Project; configuration: C
 
   return (
     <Stack gap="md">
-      {saved && (
+      {saved === 'notNotified' && (
+        <Notice tone="caution" title={t('modifyPage.savedNotNotified.title')}>
+          <p>{t('modifyPage.savedNotNotified.body')}</p>
+        </Notice>
+      )}
+      {saved === 'notified' && (
         <Notice tone="positive">
           <p>{t(published ? 'modifyPage.savedPublished' : 'modifyPage.saved')}</p>
         </Notice>

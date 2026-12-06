@@ -277,6 +277,22 @@ describe('Approve & Publish (design Figure 4.9)', () => {
     expect(db.projectDetails[LOCKED].state).toBe('published');
   });
 
+  it('says the teams are published but students were not notified when notifying fails (D32, 8a)', async () => {
+    const user = userEvent.setup();
+    const { router } = openPublish(draft(false));
+    db.failNotifications = true;
+    const before = db.notifications.length;
+    await screen.findByRole('button', { name: 'Publish teams' });
+    await publishAndConfirm(user);
+    expect(
+      await screen.findByText('Teams are published, but students were not notified.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Every student on the class list got a notification/)).toBeNull();
+    expect(router.state.location.pathname).toBe(`/instructor/projects/${LOCKED}/teams`);
+    expect(db.projectDetails[LOCKED].state).toBe('published'); // saved either way
+    expect(db.notifications).toHaveLength(before);
+  });
+
   it('keeps the draft unpublished and says so when publishing fails (6b)', async () => {
     const user = userEvent.setup();
     server.use(

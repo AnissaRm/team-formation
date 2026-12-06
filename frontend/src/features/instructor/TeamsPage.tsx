@@ -127,6 +127,12 @@ function TeamsView({ project }: { project: Project }) {
         <Notice tone="positive">
           <p>{t('teamsPage.publishedNotice')}</p>
         </Notice>
+      ) : (
+        justPublished && (
+          <Notice tone="positive">
+            <p>{t('teamsPage.publishedNotice')}</p>
+          </Notice>
+        )
       )}
       {body}
     </Stack>

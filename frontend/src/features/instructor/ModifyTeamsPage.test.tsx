@@ -269,6 +269,24 @@ describe('Modify Teams (design Figure 4.8)', () => {
     expect(new Set(sent.map((n) => n.payload.teamNumber))).toEqual(new Set([1, 2]));
   });
 
+  it('says the change is saved but students were not notified when notifying fails (D32, 9a)', async () => {
+    const user = userEvent.setup();
+    openModify(draft());
+    db.projectDetails[LOCKED].state = 'published';
+    db.failNotifications = true;
+    await screen.findByRole('region', { name: 'Team 1' });
+    await user.click(studentIn(1, 'Aya Kaya'));
+    await user.click(studentIn(2, 'Ines Arslan'));
+    await screen.findByText('Preview, not saved');
+    await saveChange(user);
+    expect(
+      await screen.findByText('Change saved, but students were not notified.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/were notified\./)).toBeNull();
+    expect(db.configurations[LOCKED].revision).toBe(draft().revision + 1); // saved (D34)
+    expect(db.notifications.filter((n) => n.type === 'team_changed')).toHaveLength(0);
+  });
+
   it('marks a student without a profile with the "profile incomplete" pill (review on #61)', async () => {
     const config = draft();
     config.teams[0].members[1] = member(1, { fullName: null, profileIncomplete: true });

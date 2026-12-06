@@ -56,6 +56,10 @@ from app.db.models import Base
 BACKEND = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
+# No background lock job during tests: tests call lock_job functions directly.
+os.environ["LOCK_JOB_ENABLED"] = "false"
+get_settings.cache_clear()
+
 
 def alembic_config() -> Config:
     cfg = Config(str(BACKEND / "alembic.ini"))
