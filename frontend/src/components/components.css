@@ -98,11 +98,17 @@ body {
   flex: 1;
   min-width: 0;
 }
-.ek-card-eyebrow,
-.ek-card-label {
+.ek-card-eyebrow {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
+  color: var(--color-text-muted);
+}
+/* Section labels: the uppercase, letter-spaced eyebrow style (design system) */
+.ek-card-label {
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 .ek-card-title {
@@ -344,7 +350,8 @@ body {
   font: var(--type-small);
 }
 
-.ek-team-skills {
+.ek-team-skills,
+.ek-student-skills {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -353,7 +360,8 @@ body {
   list-style: none;
 }
 
-.ek-team-skill {
+.ek-team-skill,
+.ek-student-skill {
   padding: 2px var(--space-2);
   border: 1px solid var(--color-chip-selected-border);
   border-radius: var(--radius-full);
@@ -427,4 +435,11 @@ body {
   .ek-criterion-reason {
     grid-column: 1 / -1;
   }
+}
+
+/* StudentCard (REQ-17): the TeamCard anatomy for one classmate; chips and hours reuse its rules */
+.ek-student-roles {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--type-body);
 }
