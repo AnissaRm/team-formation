@@ -36,7 +36,7 @@ describe('Instructor dashboard', () => {
     expect(within(databases).getByText('Profiles locked')).toBeInTheDocument();
     expect(within(databases).getByRole('link', { name: /Generate teams/ })).toHaveAttribute(
       'href',
-      `/instructor/projects/${db.projects[1].id}/teams`,
+      `/instructor/projects/${db.projects[1].id}`,
     );
   });
 

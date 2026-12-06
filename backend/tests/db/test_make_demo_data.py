@@ -55,3 +55,48 @@ def test_same_seed_same_profiles_and_students_reused(db_session):
     )
     # Same seed -> same content -> no new versions (REL-2 rule in save_version).
     assert db_session.scalar(select(func.count()).select_from(ProfileVersion)) == before
+
+
+def test_full_mode_is_ready_for_generate_teams(db_session):
+    """--full: requirements, accepted/expired requests, no-profile students, snapshots."""
+    from app.db.models import ProfileSnapshot, ProjectSkillReq, TeammateRequest
+    from app.db.repositories.generation_input import load_generation_input
+
+    _lists(db_session)
+    demo = _load()
+    project = demo.make(
+        db_session,
+        students=30,
+        unregistered=2,
+        seed=3,
+        password="demo-pass-2026",
+        requirements=True,
+        accepted=5,
+        pending=3,
+        no_profile=2,
+        locked=True,
+    )
+    assert project.locked_at is not None and project.lock_at < project.locked_at
+    assert project.experience_required and project.min_shared_hours == 2
+    reqs = db_session.scalars(
+        select(ProjectSkillReq).where(ProjectSkillReq.project_id == project.id)
+    ).all()
+    assert len(reqs) == 3 and all(r.members_needed <= project.max_team_size for r in reqs)
+
+    requests = db_session.scalars(
+        select(TeammateRequest).where(TeammateRequest.project_id == project.id)
+    ).all()
+    assert sorted(r.status for r in requests) == ["accepted"] * 5 + ["expired"] * 3
+    links: dict = {}
+    for r in requests:  # REQ-19: nobody above max_links (counted before the lock)
+        for uid in (r.sender_id, r.receiver_id):
+            links[uid] = links.get(uid, 0) + 1
+    assert max(links.values()) <= project.max_links
+
+    snapshots = db_session.scalars(select(ProfileSnapshot)).all()
+    assert len(snapshots) == 32  # one per class-list entry
+    students, settings, pairs = load_generation_input(db_session, project.id)
+    assert sum(s.complete for s in students) == 28  # 2 without profile, 2 without account
+    assert len(pairs) == 5
+    assert len(settings.skill_reqs) == 3 and len(settings.role_reqs) == 1
+

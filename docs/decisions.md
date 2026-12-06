@@ -68,8 +68,20 @@ fill the gaps it leaves open.
 | D32 | Notification failure after a team change | `team_changed` and `teams_published` notifications are created after the change is committed. If creating them fails, the change stays and the response carries `notificationFailed: true`, so the Instructor is warned. All other notifications stay in the same transaction as their change (roadmap Shared contracts section 8). Contract change in #24: the response of `POST /projects/{id}/teams/changes` (`SaveChangeResult`) and `PublishResult` both carry `notificationFailed`. Sara applies it to publish. | SRS Modify Teams 9a and Approve & Publish 8a keep the change when the notification fails (question: Liwa). |
 | D33 | Idempotency-Key replay helper | One shared helper in `backend/app/db/repositories/idempotency.py`, written by Sara (needed first in #16 for `POST /projects`), reviewed by Yosr as folder owner, reused by Liwa for `POST /projects/{id}/teams/changes`. Refinement (Yosr, 1 Dec): after the notify step, teams/changes calls the helper's `save()` again to store `notificationFailed`, so a replay with the same key returns the first full response. Publish has no key; it is safe to repeat through its state checks. | REL-2: a repeated key from the same user within 24 hours returns the first response; one helper keeps both endpoints identical (question: Sara). |
 
+## Decided 2 Dec 2026 (posted in the group; objections until Thu 3 Dec, 18:45)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D34 | Configuration and generation-run repository functions | Written by Anissa in `backend/app/db/repositories/configurations.py` and `generation_runs.py` (#49; Yosr reviewed as folder owner), as in D28. No schema change. Yosr's Mon 30 Nov item is the requests repository only (#51). A new draft's `revision` is the old draft's revision + 1 (1 only for the first draft), so a page still showing the old draft gets `STALE_REVISION`. | The generation-runs endpoints (G3) needed them before Yosr's repositories. A revision that only grows keeps the stale-data check of Modify Teams and Publish working after a regeneration (contract section 4). |
+| D35 | Where a generation run executes | On one background thread in the API process, not in a separate process. The run is committed before the job starts; one run at a time on the server; tests run the job inline. Runs left running are marked failed at server start-up and after 10 minutes (#50). | CP-SAT solves without holding Python's GIL, so the API stays responsive; no extra process on the 0.5-CPU server; nothing to pickle on Windows. Replaces the `ProcessPoolExecutor` of the roadmap's Back-End tab, step 4. |
+
+## Decided 3 Dec 2026 (posted in the group; objections until Fri 4 Dec, 15:35)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D17 | Turkish interface text | No outside proofreader. Each feature owner writes the Turkish keys of their own feature (`frontend/src/i18n/tr/<feature>.json`), and every pull request that adds or changes Turkish text is reviewed by a teammate who speaks Turkish. The full Turkish pass stays in Sprint 5 (Wed 16 Dec), and the usability test (Thu 17 Dec) is the final check. | USE-1 requires every text in Turkish. Checking the Turkish in each pull request catches mistakes when the text is written and does not depend on anyone outside the team; the full pass and the usability test with real students are the final checks. |
+
 ## Still open (see the roadmap for dates)
 
-D9 final delivery date, D13 data retention, D14 cut list,
-D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
-instructor view.
+D9 final delivery date, D13 data retention, D14 cut list, D20 usability-test participants,
+D21 working preferences in the instructor view.

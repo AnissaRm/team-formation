@@ -98,5 +98,58 @@
       "stay": "Stay",
       "leave": "Leave"
     }
+  },
+  "teammates": {
+    "title": "Find teammates",
+    "tabs": {
+      "suggested": "Suggested",
+      "requests": "Requests"
+    },
+    "subtitle": "Best fit for you and this project first, by skills, roles and shared hours.",
+    "links": "Your links",
+    "linksCount": "{{used}} of {{max}}",
+    "loading": "Loading suggested teammates…",
+    "off": "Find Teammates isn't available for this project.",
+    "seeRequests": "See your requests",
+    "incomplete": "Complete your profile to find teammates.",
+    "goToProfile": "Go to my profile",
+    "empty": "No recommended teammates found yet.",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    },
+    "sendRequest": "Send request",
+    "sendTo": "Send request to {{name}}",
+    "linksFull": "You've used all your links for this project.",
+    "requests": {
+      "loading": "Loading your requests…",
+      "empty": "No requests yet. Requests you send or receive appear here.",
+      "groups": {
+        "received": "Waiting for your answer",
+        "sent": "Sent by you",
+        "accepted": "Linked teammates",
+        "history": "Closed"
+      },
+      "waitingCount": "{{count}} waiting",
+      "dated": {
+        "pending": "Sent {{date}}",
+        "accepted": "Accepted {{date}}",
+        "declined": "Declined {{date}}",
+        "cancelled": "Cancelled {{date}}",
+        "expired": "Expired {{date}}",
+        "withdrawn": "Withdrawn {{date}}"
+      },
+      "onlyThey": "{{dated}} · only {{name}} can send a new request",
+      "accept": "Accept",
+      "acceptFrom": "Accept the request from {{name}}",
+      "decline": "Decline",
+      "declineFrom": "Decline the request from {{name}}",
+      "cancel": "Cancel request",
+      "cancelTo": "Cancel the request to {{name}}"
+    }
   }
 }

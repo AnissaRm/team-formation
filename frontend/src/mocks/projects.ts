@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { db, nextId, type MockProject } from './db';
+import { asTeamMember, refreshConfiguration } from './teams';
 
 type Schemas = components['schemas'];
 
@@ -45,14 +46,32 @@ export function addToClassList(projectId: string, emails: string[]): Schemas['Ad
       result.duplicates += 1;
       continue;
     }
-    list.push({
+    const entry: Schemas['ClassListEntry'] = {
       id: nextId(),
       email,
       fullName: null,
       registered: false,
       profileStatus: 'none',
       addedAt: new Date().toISOString(),
+    };
+    list.push(entry);
+    // REQ-39: the added student is notified in-app (seen only by that address in the mock).
+    const notificationId = nextId();
+    db.notifications.push({
+      id: notificationId,
+      type: 'added_to_project',
+      projectId,
+      payload: { projectTitle: db.projectDetails[projectId]?.title ?? '' },
+      createdAt: new Date().toISOString(),
+      readAt: null,
     });
+    db.notificationRecipients[notificationId] = email;
+    // Added after generation: in no team until placed (state machine, REQ-63).
+    const config = db.configurations[projectId];
+    if (config) {
+      config.unplacedEntries.push(asTeamMember(entry));
+      config.revision += 1; // D34
+    }
     result.added += 1;
   }
   const detail = db.projectDetails[projectId];
@@ -119,6 +138,34 @@ function emailsFromCsv(text: string): string[] {
   const body = header.includes('email') ? rows.slice(1) : rows;
   return body.map((cells) => cells[column] ?? '').filter(Boolean);
 }
+
+/** The saved settings in the shape of a create body, so validateCreate can check an edit too. */
+function asCreate(detail: Schemas['ProjectInstructorView']): Schemas['ProjectCreate'] {
+  return {
+    title: detail.title,
+    courseName: detail.courseName,
+    description: detail.description,
+    minTeamSize: detail.minTeamSize,
+    maxTeamSize: detail.maxTeamSize,
+    skillRequirements: detail.skillRequirements.map(({ skillId, minLevel, membersNeeded }) => ({
+      skillId,
+      minLevel,
+      membersNeeded,
+    })),
+    roleRequirements: detail.roleRequirements.map(({ roleId, membersNeeded }) => ({
+      roleId,
+      membersNeeded,
+    })),
+    experienceRequired: detail.experienceRequired,
+    minSharedHours: detail.minSharedHours,
+    requestsEnabled: detail.requestsEnabled,
+    maxLinks: detail.maxLinks,
+    lockAt: detail.lockAt,
+  };
+}
+
+const lockPassed = (detail: Schemas['ProjectInstructorView']) =>
+  detail.lockedAt !== null || Date.parse(detail.lockAt) <= Date.now();
 
 function ownProject(projectId: string) {
   return db.session?.role === 'instructor' ? db.projectDetails[projectId] : undefined;
@@ -262,5 +309,86 @@ export const projectHandlers: HttpHandler[] = [
     const emails = emailsFromCsv(await file.text());
     if (!emails.some((cell) => cell.includes('@'))) return error(422, 'CSV_UNREADABLE');
     return json<Schemas['AddStudentsResult']>(addToClassList(id, emails));
+  }),
+
+  // Edit Project (REQ-36, REQ-38 – 40): only the fields sent change.
+  http.patch(api('/projects/:projectId'), async ({ request, params }) => {
+    if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
+    if (!db.session) return error(401, 'NOT_AUTHENTICATED');
+    if (db.session.role !== 'instructor') return error(403, 'FORBIDDEN');
+    const id = String(params.projectId);
+    const project = ownProject(id);
+    if (!project) return error(404, 'NOT_FOUND');
+    if (project.state === 'published') return error(409, 'PROJECT_PUBLISHED');
+    const body = (await request.json()) as Schemas['ProjectUpdate'];
+    if (body.lockAt !== undefined && lockPassed(project)) return error(409, 'LOCK_DATE_PASSED');
+
+    const merged = { ...asCreate(project), ...body };
+    if (body.requestsEnabled === false) merged.maxLinks = null;
+    const fields = validateCreate(merged);
+    if (body.lockAt === undefined) delete fields.lockAt; // an unchanged date is not checked again
+    if (Object.keys(fields).length > 0) return error(422, 'VALIDATION_ERROR', fields);
+
+    const skillName = (skillId: string) => db.skills.find((s) => s.id === skillId)?.name ?? '';
+    const roleName = (roleId: string) => db.teamRoles.find((r) => r.id === roleId)?.name ?? '';
+    const next: Schemas['ProjectInstructorView'] = {
+      ...project,
+      title: merged.title.trim(),
+      courseName: merged.courseName.trim(),
+      description: merged.description ?? '',
+      minTeamSize: merged.minTeamSize,
+      maxTeamSize: merged.maxTeamSize,
+      skillRequirements: (merged.skillRequirements ?? []).map((r) => ({
+        ...r,
+        name: skillName(r.skillId),
+      })),
+      roleRequirements: (merged.roleRequirements ?? []).map((r) => ({
+        ...r,
+        name: roleName(r.roleId),
+      })),
+      experienceRequired: merged.experienceRequired ?? false,
+      minSharedHours: merged.minSharedHours ?? 0,
+      requestsEnabled: merged.requestsEnabled ?? false,
+      maxLinks: merged.requestsEnabled ? (merged.maxLinks ?? null) : null,
+      lockAt: new Date(merged.lockAt).toISOString().replace('.000Z', 'Z'),
+    };
+    db.projectDetails[id] = next;
+    const item = db.projects.find((p) => p.id === id);
+    if (item) {
+      item.title = next.title;
+      item.courseName = next.courseName;
+      item.lockAt = next.lockAt;
+      if (!next.requestsEnabled) item.findTeammates = 'off';
+      else if (item.findTeammates === 'off') item.findTeammates = 'open';
+    }
+    return json<Schemas['ProjectInstructorView']>(next);
+  }),
+
+  // REQ-38, REQ-40: remove one student until the teams are published.
+  http.delete(api('/projects/:projectId/class-list/:entryId'), ({ request, params }) => {
+    if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
+    if (!db.session) return error(401, 'NOT_AUTHENTICATED');
+    if (db.session.role !== 'instructor') return error(403, 'FORBIDDEN');
+    const id = String(params.projectId);
+    const project = ownProject(id);
+    if (!project) return error(404, 'NOT_FOUND');
+    if (project.state === 'published') return error(409, 'PROJECT_PUBLISHED');
+    const list = db.classLists[id] ?? [];
+    const index = list.findIndex((entry) => entry.id === params.entryId);
+    if (index === -1) return error(404, 'NOT_FOUND');
+    const [removed] = list.splice(index, 1);
+    const config = db.configurations[id];
+    if (config) {
+      config.unplacedEntries = config.unplacedEntries.filter((m) => m.entryId !== removed.id);
+      config.teams = config.teams.map((team) => ({
+        ...team,
+        members: team.members.filter((m) => m.entryId !== removed.id),
+      }));
+      refreshConfiguration(id);
+    }
+    project.counts = { ...project.counts, students: list.length };
+    const item = db.projects.find((p) => p.id === id);
+    if (item) item.studentCount = project.counts.students;
+    return new HttpResponse(null, { status: 204 });
   }),
 ];
