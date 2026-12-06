@@ -16,7 +16,7 @@ export type TeamMember = Schemas['TeamMember'];
  */
 export const linkedScreens = {
   compare: false, // REQ-51 – 54
-  modify: false, // REQ-58 – 62
+  modify: true, // REQ-58 – 62
   teamDetails: false, // REQ-55 – 57
 } as const;
 
