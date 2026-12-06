@@ -145,8 +145,11 @@ export const handlers: HttpHandler[] = [
     if (!role || body.password === 'wrong') return error(401, 'INVALID_CREDENTIALS');
     if (body.email.toLowerCase().startsWith('unverified@'))
       return error(403, 'ACCOUNT_NOT_VERIFIED');
+    const email = body.email.trim().toLowerCase();
+    // A seeded demo account becomes that person (E2E-4: several students in one browser page).
+    const account = db.accounts[email];
     const base = role === 'student' ? MOCK_STUDENT : MOCK_INSTRUCTOR;
-    db.session = { ...base, email: body.email.trim().toLowerCase() };
+    db.session = account ? { ...account } : { ...base, email };
     return json<Schemas['User']>(db.session);
   }),
 
