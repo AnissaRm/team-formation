@@ -30,6 +30,18 @@ export const sendRequest = (projectId: string, receiverId: string) =>
     }),
   );
 
+export type RequestAction = 'accept' | 'decline' | 'cancel';
+
+/** Accept or decline (receiver, REQ-24), cancel (sender, REQ-25). */
+export function answerRequest(requestId: string, action: RequestAction) {
+  const init = { params: { path: { requestId } } };
+  if (action === 'accept')
+    return unwrap(client.POST('/teammate-requests/{requestId}/accept', init));
+  if (action === 'decline')
+    return unwrap(client.POST('/teammate-requests/{requestId}/decline', init));
+  return unwrap(client.POST('/teammate-requests/{requestId}/cancel', init));
+}
+
 /** errors.<CODE>, or INTERNAL_ERROR when the code has no text (network failures have NETWORK_ERROR). */
 export const messageOf = (error: unknown) =>
   isApiError(error) && i18n.exists(`errors.${error.code}`)

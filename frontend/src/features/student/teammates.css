@@ -120,13 +120,19 @@
   }
 }
 
+.ek-teammates-notice[data-tone='info'] {
+  background: var(--color-status-info-bg);
+  border-color: var(--color-status-info-edge);
+  color: var(--color-text-primary);
+}
+
 .ek-teammates-notice[data-tone='neutral'] {
   background: var(--color-status-neutral-bg);
   border-color: var(--color-status-neutral-text);
   color: var(--color-status-neutral-text);
 }
 
-/* Requests tab (Figma frame 15): groups of cards, who sent it in the card footer */
+/* Requests tab (Figma frame 15): groups of cards, answers in the card footer */
 .ek-teammates-requests {
   display: flex;
   flex-direction: column;
@@ -146,6 +152,23 @@
   margin: 0 0 var(--space-3);
   font: var(--type-heading);
   color: var(--color-text-primary);
+}
+
+.ek-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Dated line on the left, answers on the right; they stack on a narrow card. */
+.ek-request-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
 }
 
 .ek-count-pill {
