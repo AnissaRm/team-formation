@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { db, nextId } from './db';
+import { buildAlternatives } from './alternatives';
 import { buildConfiguration } from './teams';
 
 type Schemas = components['schemas'];
@@ -50,7 +51,7 @@ export function sizeSuggestions(students: number, min: number, max: number) {
     .slice(0, 3);
 }
 
-function setState(projectId: string, state: Schemas['ProjectState']) {
+export function setState(projectId: string, state: Schemas['ProjectState']) {
   const detail = db.projectDetails[projectId];
   if (detail) detail.state = state;
   const item = db.projects.find((p) => p.id === projectId);
@@ -131,14 +132,20 @@ export const generationHandlers: HttpHandler[] = [
       if (entry.pollsLeft > 0) entry.pollsLeft -= 1;
       else if (entry.outcome === 'succeeded') {
         entry.run = { ...entry.run, status: 'succeeded', finishedAt: now() };
-        db.configurations[entry.run.projectId] = buildConfiguration(entry.run.projectId);
-        setState(entry.run.projectId, 'drafted');
+        const projectId = entry.run.projectId;
+        if (entry.run.kind === 'alternatives') {
+          db.alternatives[projectId] = buildAlternatives(projectId);
+        } else {
+          db.configurations[projectId] = buildConfiguration(projectId);
+          delete db.alternatives[projectId]; // alternatives belong to the draft they came from
+        }
+        setState(projectId, 'drafted');
       } else {
         // 8b: the settings and any earlier draft stay as they were.
         entry.run = {
           ...entry.run,
           status: 'failed',
-          errorCode: 'SOLVER_ERROR',
+          errorCode: entry.failCode ?? 'SOLVER_ERROR',
           finishedAt: now(),
         };
         setState(entry.run.projectId, entry.previousState);

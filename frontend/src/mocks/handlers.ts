@@ -8,6 +8,7 @@ import { teammateHandlers } from './teammates';
 import { teamHandlers } from './teams';
 import { publicationHandlers } from './publication';
 import { teamChangeHandlers } from './teamChanges';
+import { alternativeHandlers } from './alternatives';
 
 type Schemas = components['schemas'];
 
@@ -370,4 +371,7 @@ export const handlers: HttpHandler[] = [
 
   // --- Modify Teams (preview and save one change): src/mocks/teamChanges.ts ---------------------
   ...teamChangeHandlers,
+
+  // --- Compare Alternative Configurations: src/mocks/alternatives.ts -------------------------------
+  ...alternativeHandlers,
 ];
