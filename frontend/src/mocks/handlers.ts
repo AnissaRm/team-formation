@@ -5,6 +5,7 @@ import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
 import { teamHandlers } from './teams';
+import { publicationHandlers } from './publication';
 
 type Schemas = components['schemas'];
 
@@ -358,4 +359,7 @@ export const handlers: HttpHandler[] = [
 
   // --- Teams, draft or published: src/mocks/teams.ts --------------------------------------------
   ...teamHandlers,
+
+  // --- Approve & Publish Teams: src/mocks/publication.ts ------------------------------------------
+  ...publicationHandlers,
 ];

@@ -266,3 +266,88 @@
 .ek-avatar:first-child {
   margin-left: 0;
 }
+
+/* Approve & Publish (design Figure 4.9) */
+.ek-panel {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-panel-title {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ek-panel-title-row {
+  padding-right: var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+section.ek-panel > .ek-panel-title:first-child {
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-panel-title-row > .ek-panel-title {
+  border-bottom: 0;
+}
+
+.ek-publish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ek-check-list,
+.ek-warning-list,
+.ek-publish-effects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ek-check-row,
+.ek-warning-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-check-row + .ek-check-row,
+.ek-warning-row + .ek-warning-row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ek-check-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ek-confirm-text {
+  margin: 0 0 var(--space-4);
+}
+
+.ek-warnings-none {
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-publish-effects {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-publish-confirm {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
