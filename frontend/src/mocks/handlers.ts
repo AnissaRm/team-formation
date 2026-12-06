@@ -4,6 +4,7 @@ import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
+import { teamHandlers } from './teams';
 
 type Schemas = components['schemas'];
 
@@ -342,4 +343,7 @@ export const handlers: HttpHandler[] = [
 
   // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
   ...generationHandlers,
+
+  // --- Teams, draft or published: src/mocks/teams.ts --------------------------------------------
+  ...teamHandlers,
 ];

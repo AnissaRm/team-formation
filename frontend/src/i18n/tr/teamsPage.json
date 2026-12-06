@@ -1,0 +1,73 @@
+{
+  "title": "Takımlar",
+  "subtitleDraft": "Taslak · öğrenciler henüz göremez",
+  "subtitlePublished": "Yayınlandı · öğrenciler takımlarını görebilir",
+  "badge": {
+    "draft": "İncelenecek taslak",
+    "published": "Yayınlandı"
+  },
+  "stats": {
+    "teams": "Takımlar",
+    "teamsOf_one": "{{min}} kişilik {{count}} takım",
+    "teamsOf_other": "{{min}} kişilik {{count}} takım",
+    "teamsOfRange_one": "{{min}}–{{max}} kişilik {{count}} takım",
+    "teamsOfRange_other": "{{min}}–{{max}} kişilik {{count}} takım",
+    "draft": "Taslak",
+    "published": "Yayınlandı"
+  },
+  "actions": {
+    "compare": "Alternatifleri karşılaştır",
+    "regenerate": "Yeniden oluştur",
+    "edit": "Takımları düzenle",
+    "modify": "Takımları değiştir"
+  },
+  "unplaced": {
+    "title": "Yayınlama engellendi.",
+    "body_one": "{{names}} taslak oluşturulduktan sonra eklendi ve bir takımda değil.",
+    "body_other": "{{names}} taslak oluşturulduktan sonra eklendi ve bir takımda değil.",
+    "action_one": "Öğrenciyi yerleştir",
+    "action_other": "Öğrencileri yerleştir"
+  },
+  "incomplete_one": "{{count}} öğrenci kilitlemeden önce profil kaydetmedi. Bir takıma yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
+  "incomplete_other": "{{count}} öğrenci kilitlemeden önce profil kaydetmedi. Takımlara yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
+  "summary": {
+    "label": "Her ölçütü karşılayan takımlar",
+    "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
+    "met": "{{total}} takımdan {{met}} karşılandı",
+    "notSet": "Bu projede belirlenmedi"
+  },
+  "criteria": {
+    "requiredSkills": "Gerekli beceriler",
+    "experience": "Deneyim",
+    "preferredRoles": "Tercih edilen roller",
+    "sharedHours": "Ortak saatler"
+  },
+  "table": "Takımlar ve her ölçütün durumu",
+  "columns": {
+    "team": "Takım",
+    "members": "Üyeler",
+    "skills": "Beceriler",
+    "experience": "Deneyim",
+    "roles": "Roller",
+    "sharedHours": "Ortak saatler"
+  },
+  "teamTitle": "Takım {{number}}",
+  "details": "{{title}} ayrıntıları",
+  "profileIncomplete": "profil eksik",
+  "hours": "{{count}} sa",
+  "hoursStatus": "{{status}}, en az {{minimum}} sa",
+  "size": {
+    "below_min_one": "{{count}} üye, alt sınırın altında",
+    "below_min_other": "{{count}} üye, alt sınırın altında",
+    "above_max_one": "{{count}} üye, üst sınırın üstünde",
+    "above_max_other": "{{count}} üye, üst sınırın üstünde"
+  },
+  "count_one": "{{count}} takım",
+  "count_other": "{{count}} takım",
+  "noDraft": {
+    "title": "Henüz takım yok",
+    "body": "Takımları proje sayfasında oluşturun. Taslak, öğrencilerden gizli olarak burada görünür.",
+    "generating": "Takımlar oluşturuluyor. İlerlemeyi proje sayfasından takip edin.",
+    "action": "Proje sayfasına git"
+  }
+}

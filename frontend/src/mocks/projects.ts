@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { db, nextId, type MockProject } from './db';
+import { asTeamMember, refreshConfiguration } from './teams';
 
 type Schemas = components['schemas'];
 
@@ -45,14 +46,21 @@ export function addToClassList(projectId: string, emails: string[]): Schemas['Ad
       result.duplicates += 1;
       continue;
     }
-    list.push({
+    const entry: Schemas['ClassListEntry'] = {
       id: nextId(),
       email,
       fullName: null,
       registered: false,
       profileStatus: 'none',
       addedAt: new Date().toISOString(),
-    });
+    };
+    list.push(entry);
+    // Added after generation: in no team until placed (state machine, REQ-63).
+    const config = db.configurations[projectId];
+    if (config) {
+      config.unplacedEntries.push(asTeamMember(entry));
+      config.revision += 1; // D34
+    }
     result.added += 1;
   }
   const detail = db.projectDetails[projectId];
@@ -357,7 +365,16 @@ export const projectHandlers: HttpHandler[] = [
     const list = db.classLists[id] ?? [];
     const index = list.findIndex((entry) => entry.id === params.entryId);
     if (index === -1) return error(404, 'NOT_FOUND');
-    list.splice(index, 1);
+    const [removed] = list.splice(index, 1);
+    const config = db.configurations[id];
+    if (config) {
+      config.unplacedEntries = config.unplacedEntries.filter((m) => m.entryId !== removed.id);
+      config.teams = config.teams.map((team) => ({
+        ...team,
+        members: team.members.filter((m) => m.entryId !== removed.id),
+      }));
+      refreshConfiguration(id);
+    }
     project.counts = { ...project.counts, students: list.length };
     const item = db.projects.find((p) => p.id === id);
     if (item) item.studentCount = project.counts.students;
