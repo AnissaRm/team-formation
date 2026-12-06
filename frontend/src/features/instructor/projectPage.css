@@ -232,16 +232,22 @@
     display: block;
   }
 
+  /* Tight enough for the longest Turkish pill ("Karşılanmadı") in four columns at 360 px. */
   .ek-teams-table th,
   .ek-teams-table td {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 
   .ek-teams-table .ek-status {
-    gap: 3px;
-    padding: 0 7px;
-    font-size: 11px;
+    gap: 2px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .ek-teams-table .ek-status svg {
+    width: 10px;
+    height: 10px;
   }
 }
 
