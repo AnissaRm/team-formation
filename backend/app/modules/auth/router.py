@@ -7,6 +7,7 @@ the "/api/v1" prefix. Do not add a prefix here, several modules share "/projects
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Response, status
+from sqlalchemy.orm import Session
 
 from app.core.deps import DB, CurrentUser
 from app.core.email import send_email
@@ -26,8 +27,15 @@ from app.modules.auth.schemas import (
 router = APIRouter(tags=["auth"])
 
 
-def _send(background: BackgroundTasks, mail: service.Outgoing | None) -> None:
-    # Background tasks run after get_db has committed (see core/email.py).
+def _send(db: Session, background: BackgroundTasks, mail: service.Outgoing | None) -> None:
+    """Commit first, then queue the email (Liwa's review of #34).
+
+    FastAPI runs background tasks before get_db's commit at the end of the request, so
+    queuing alone could send a link whose token is then rolled back. Committing here
+    means a failed commit raises (500, get_db rolls back) and nothing is queued. get_db's
+    own commit afterwards has nothing left to do.
+    """
+    db.commit()
     if mail is not None:
         background.add_task(send_email, mail.to, mail.template, mail.params)
 
@@ -37,7 +45,7 @@ def register(body: RegisterRequest, db: DB, background: BackgroundTasks) -> Regi
     user, mail = service.register(
         db, full_name=body.full_name, email=body.email, password=body.password
     )
-    _send(background, mail)
+    _send(db, background, mail)
     return RegisterResponse(email=user.email)
 
 
@@ -49,7 +57,7 @@ def verify(body: TokenRequest, db: DB) -> Response:
 
 @router.post("/auth/resend-verification", status_code=status.HTTP_202_ACCEPTED)
 def resend_verification(body: EmailRequest, db: DB, background: BackgroundTasks) -> Response:
-    _send(background, service.resend_verification(db, body.email))
+    _send(db, background, service.resend_verification(db, body.email))
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
@@ -69,7 +77,7 @@ def logout() -> Response:
 
 @router.post("/auth/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(body: EmailRequest, db: DB, background: BackgroundTasks) -> Response:
-    _send(background, service.forgot_password(db, body.email))
+    _send(db, background, service.forgot_password(db, body.email))
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
