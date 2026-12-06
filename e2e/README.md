@@ -8,6 +8,7 @@ Playwright tests of the use-case flows (E2E-1 … E2E-8 and the full chain), as 
 |---|---|---|
 | E2E-1 Register and log in | `tests/e2e-1-register-login.spec.ts` | G2 |
 | E2E-2 Complete the profile | `tests/e2e-2-profile.spec.ts` | G2 |
+| E2E-3 Create a project with a pasted class list | `tests/e2e-3-create-project.spec.ts` | G3 |
 
 ## Run locally (Windows PowerShell or any shell)
 

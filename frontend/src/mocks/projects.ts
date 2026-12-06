@@ -55,6 +55,17 @@ export function addToClassList(projectId: string, emails: string[]): Schemas['Ad
       addedAt: new Date().toISOString(),
     };
     list.push(entry);
+    // REQ-39: the added student is notified in-app (seen only by that address in the mock).
+    const notificationId = nextId();
+    db.notifications.push({
+      id: notificationId,
+      type: 'added_to_project',
+      projectId,
+      payload: { projectTitle: db.projectDetails[projectId]?.title ?? '' },
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
+    db.notificationRecipients[notificationId] = email;
     // Added after generation: in no team until placed (state machine, REQ-63).
     const config = db.configurations[projectId];
     if (config) {

@@ -43,6 +43,15 @@ function error(
 
 const unauthenticated = () => error(401, 'NOT_AUTHENTICATED');
 
+/** The signed-in person's notifications: the seeded ones, plus those addressed to their email. */
+function visibleNotifications(): Schemas['Notification'][] {
+  const email = db.session?.email.toLowerCase();
+  return db.notifications.filter((n) => {
+    const recipient = db.notificationRecipients[n.id];
+    return recipient === undefined || recipient === email;
+  });
+}
+
 // The contract: every state-changing request carries X-Requested-With: fetch.
 // The mock enforces it, so a client that forgets the header fails here as it would on the server.
 function missingCsrfHeader(request: Request): boolean {
@@ -314,7 +323,7 @@ export const handlers: HttpHandler[] = [
   // --- Notifications ------------------------------------------------------------------------
   http.get(api('/notifications'), () => {
     if (!db.session) return unauthenticated();
-    const items = [...db.notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const items = visibleNotifications().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json<Schemas['NotificationList']>({
       unreadCount: items.filter((n) => n.readAt === null).length,
       items,
@@ -325,7 +334,10 @@ export const handlers: HttpHandler[] = [
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     if (!db.session) return unauthenticated();
     const now = new Date().toISOString();
-    db.notifications = db.notifications.map((n) => ({ ...n, readAt: n.readAt ?? now }));
+    const mine = new Set(visibleNotifications().map((n) => n.id));
+    db.notifications = db.notifications.map((n) =>
+      mine.has(n.id) ? { ...n, readAt: n.readAt ?? now } : n,
+    );
     return empty(204);
   }),
 
