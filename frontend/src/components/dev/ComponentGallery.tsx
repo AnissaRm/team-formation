@@ -143,6 +143,17 @@ export function ComponentGallery() {
         />
       </section>
 
+      <section aria-labelledby="g-grid-shared">
+        <h2 id="g-grid-shared">{g('gridHighlight')}</h2>
+        <AvailabilityGrid
+          label={g('gridLabelHighlight')}
+          value={[9, 10, 11, 61, 62, 63]}
+          highlight={[10, 11, 62]}
+          readOnly
+          totalLabel={(count) => t('components.team.hoursWeek', { count })}
+        />
+      </section>
+
       <section aria-labelledby="g-criteria">
         <h2 id="g-criteria">{g('criteria')}</h2>
         <CriterionRow label={g('skillsLabel')} status="covered" reason={g('reasonCovered')} />

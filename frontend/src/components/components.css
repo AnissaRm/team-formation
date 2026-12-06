@@ -254,6 +254,7 @@ body {
 }
 
 .ek-grid-mark {
+  box-sizing: border-box; /* the read-only <span> must match the <button> size */
   display: block;
   width: 100%;
   height: 100%;
@@ -275,8 +276,39 @@ body {
   outline-offset: 1px;
 }
 
+.ek-grid[data-readonly] {
+  touch-action: auto; /* nothing to drag: let the page scroll over it on phones */
+}
+
 .ek-grid[data-readonly] .ek-grid-mark {
   cursor: default;
+}
+
+/* Shared hours in a read-only grid: tinted fill and a ring in the outline colour. */
+.ek-grid-cell[data-shared] .ek-grid-mark {
+  background: var(--color-grid-shared);
+  border-color: var(--color-grid-shared-outline);
+  box-shadow: inset 0 0 0 1px var(--color-grid-shared-outline);
+}
+
+.ek-grid-cell[data-on][data-shared] .ek-grid-mark {
+  background: var(--color-grid-selected);
+  box-shadow:
+    inset 0 0 0 2px var(--color-grid-selected),
+    inset 0 0 0 4px var(--color-grid-shared);
+}
+
+/* Read by screen readers, not shown. */
+.ek-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .ek-grid-total {

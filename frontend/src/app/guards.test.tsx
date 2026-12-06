@@ -85,7 +85,7 @@ describe('role routing', () => {
       [`/instructor/projects/${SEEDED_PROJECT}`, 'Software Engineering Term Project'],
       [`/instructor/projects/${SEEDED_PROJECT}/teams`, 'Software Engineering Term Project'],
       [`/instructor/projects/${SEEDED_PROJECT}/teams/publish`, 'Approve and publish teams'],
-      ['/instructor/projects/p1/teams/compare', 'Compare alternatives'],
+      [`/instructor/projects/${SEEDED_PROJECT}/teams/compare`, 'Compare alternatives'],
       [`/instructor/projects/${SEEDED_PROJECT}/teams/modify`, 'Edit teams'],
       ['/instructor/projects/p1/teams/t1', 'Team explanation'],
     ];

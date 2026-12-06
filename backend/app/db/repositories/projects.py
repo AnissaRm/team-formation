@@ -352,3 +352,34 @@ def add_class_list_entries(
             .order_by(ClassListEntry.added_at, ClassListEntry.email)
         )
     )
+
+
+# ------------------------------------------------------------------ Find Teammates
+@dataclass(frozen=True)
+class LiveProfileRow:
+    """A registered student on the class list with their live (current) profile version,
+    or None if they never saved one. Used by Find Teammates (REQ-16: current profiles)."""
+
+    entry_id: uuid.UUID
+    student_id: uuid.UUID
+    full_name: str
+    version: ProfileVersion | None
+
+
+def class_list_live_profiles(session: Session, project_id: uuid.UUID) -> list[LiveProfileRow]:
+    """Every active student account on the class list with its live profile, in one query.
+    Entries without an account (not registered yet) are left out: they cannot use Find
+    Teammates and cannot be recommended (REQ-16, REQ-21)."""
+    rows = session.execute(
+        select(ClassListEntry.id, User.id, User.full_name, ProfileVersion)
+        .join(User, User.id == ClassListEntry.student_id)
+        .outerjoin(Profile, Profile.student_id == User.id)
+        .outerjoin(ProfileVersion, ProfileVersion.id == Profile.current_version_id)
+        .where(
+            ClassListEntry.project_id == project_id,
+            User.role == "student",
+            User.status == "active",
+        )
+        .order_by(User.full_name, User.id)
+    )
+    return [LiveProfileRow(e, s, n, v) for e, s, n, v in rows]

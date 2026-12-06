@@ -1,0 +1,40 @@
+{
+  "subtitle": "Aynı öğrenciler ve ayarlar. Her ölçüt ayrı; genel puan yok.",
+  "generate": "İki yeni seçenek oluştur",
+  "notStarted": "Seçenekler oluşturulmadı",
+  "running": "İki seçenek oluşturuluyor… Mevcut taslak olduğu gibi kalır.",
+  "failed": "Yeni seçenek yok",
+  "dismiss": "Tamam",
+  "published": "Takımlar yayınlandı, bu yüzden alternatifler artık kullanılamaz. Sonraki değişiklikler Takımları değiştir ile yapılır.",
+  "noDraft": "Karşılaştırılacak taslak henüz yok. Önce proje sayfasında takımları oluşturun.",
+  "none": "Henüz seçenek yok. Mevcut taslakla karşılaştırmak için iki yeni seçenek oluşturun.",
+  "table": "Mevcut taslak ve seçenekler, ölçüt ölçüt",
+  "draft": "Mevcut taslak",
+  "optionA": "Seçenek A",
+  "optionB": "Seçenek B",
+  "rows": {
+    "requiredSkills": "Gerekli beceriler",
+    "experience": "Deneyim",
+    "preferredRoles": "Tercih edilen roller",
+    "sharedHours": "Ortak saatler"
+  },
+  "noChange": "değişiklik yok",
+  "more_one": "+{{count}} takım",
+  "more_other": "+{{count}} takım",
+  "fewer_one": "−{{count}} takım",
+  "fewer_other": "−{{count}} takım",
+  "viewTeams": "Takımları gör",
+  "hideTeams": "Takımları gizle",
+  "viewTeamsOf": "{{label}} takımlarını gör",
+  "teamsOf": "{{label}} takımları",
+  "keep": "Mevcut taslağı koru",
+  "use": "Bu yapılandırmayı kullan",
+  "useOf": "{{label}} kullan",
+  "replaceNote": "Bir seçeneği kullanmak, elle yapılan düzenlemeler dahil mevcut taslağın yerini alır. Onayınız istenir.",
+  "confirm": {
+    "title": "{{label}} taslak olarak kullanılsın mı?",
+    "body": "Elle yapılan düzenlemeler dahil mevcut taslağın yerini alır. Bu geri alınamaz.",
+    "replace": "Taslağı değiştir",
+    "cancel": "İptal"
+  }
+}
