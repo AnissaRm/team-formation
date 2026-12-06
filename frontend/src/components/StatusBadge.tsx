@@ -9,13 +9,20 @@ const ICONS: Record<StatusKind, string> = {
   info: 'M12 11v6M12 7.3v.3',
 };
 
+/** Icons that replace the kind's own, e.g. a neutral pill with a clock for "Pending". */
+const EXTRA_ICONS = {
+  clock: 'M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17zM12 7.5V12l3 2',
+} as const;
+
 export interface StatusBadgeProps {
   kind: StatusKind;
   /** Translated label, e.g. t('status.covered'). The fixed SRS labels: Covered / Weak / Missing, Met / Not met. */
   label: string;
+  /** Replaces the kind's icon; the colour still comes from `kind`. */
+  icon?: keyof typeof EXTRA_ICONS;
 }
 
-export function StatusBadge({ kind, label }: StatusBadgeProps) {
+export function StatusBadge({ kind, label, icon }: StatusBadgeProps) {
   return (
     <span className="ek-status" data-kind={kind}>
       <svg
@@ -30,7 +37,7 @@ export function StatusBadge({ kind, label }: StatusBadgeProps) {
         aria-hidden="true"
         focusable="false"
       >
-        <path d={ICONS[kind]} />
+        <path d={icon ? EXTRA_ICONS[icon] : ICONS[kind]} />
       </svg>
       {label}
     </span>

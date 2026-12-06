@@ -98,5 +98,29 @@
       "stay": "Kal",
       "leave": "Çık"
     }
+  },
+  "teammates": {
+    "title": "Takım arkadaşı bul",
+    "tabs": {
+      "suggested": "Önerilenler",
+      "requests": "İstekler"
+    },
+    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "links": "Bağlantılarınız",
+    "linksCount": "{{used}} / {{max}}",
+    "loading": "Önerilen takım arkadaşları yükleniyor…",
+    "off": "Bu projede takım arkadaşı bulma kullanılamıyor.",
+    "seeRequests": "İsteklerinizi görün",
+    "incomplete": "Takım arkadaşı bulmak için profilinizi tamamlayın.",
+    "goToProfile": "Profilime git",
+    "empty": "Henüz önerilen takım arkadaşı bulunamadı.",
+    "status": {
+      "pending": "Beklemede",
+      "accepted": "Kabul edildi",
+      "declined": "Reddedildi",
+      "cancelled": "İptal edildi",
+      "expired": "Süresi doldu",
+      "withdrawn": "Geri çekildi"
+    }
   }
 }

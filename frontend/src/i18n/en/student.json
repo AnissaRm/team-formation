@@ -98,5 +98,29 @@
       "stay": "Stay",
       "leave": "Leave"
     }
+  },
+  "teammates": {
+    "title": "Find teammates",
+    "tabs": {
+      "suggested": "Suggested",
+      "requests": "Requests"
+    },
+    "subtitle": "Best fit for you and this project first, by skills, roles and shared hours.",
+    "links": "Your links",
+    "linksCount": "{{used}} of {{max}}",
+    "loading": "Loading suggested teammates…",
+    "off": "Find Teammates isn't available for this project.",
+    "seeRequests": "See your requests",
+    "incomplete": "Complete your profile to find teammates.",
+    "goToProfile": "Go to my profile",
+    "empty": "No recommended teammates found yet.",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    }
   }
 }
