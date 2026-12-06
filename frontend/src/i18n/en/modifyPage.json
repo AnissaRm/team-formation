@@ -42,6 +42,10 @@
   },
   "saved": "Change saved. The draft is still hidden from students.",
   "savedPublished": "Change saved. The students in the changed teams were notified.",
+  "savedNotNotified": {
+    "title": "Change saved, but students were not notified.",
+    "body": "The changed teams are saved and students can see them. The notifications could not be sent, so let the students in the changed teams know yourself."
+  },
   "notSaved": "The change was not saved",
   "noPreview": "This change can't be previewed"
 }

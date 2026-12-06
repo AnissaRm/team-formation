@@ -42,6 +42,10 @@
   },
   "saved": "Değişiklik kaydedildi. Taslak öğrencilerden hâlâ gizli.",
   "savedPublished": "Değişiklik kaydedildi. Değişen takımlardaki öğrencilere bildirim gitti.",
+  "savedNotNotified": {
+    "title": "Değişiklik kaydedildi, ancak öğrencilere bildirim gönderilemedi.",
+    "body": "Değişen takımlar kaydedildi ve öğrenciler görebilir. Bildirimler gönderilemediği için değişen takımlardaki öğrencilere kendiniz haber verin."
+  },
   "notSaved": "Değişiklik kaydedilmedi",
   "noPreview": "Bu değişiklik önizlenemiyor"
 }
