@@ -219,7 +219,7 @@ describe('AvailabilityGrid', () => {
         />,
       );
       expect(screen.getByRole('grid')).toHaveAccessibleDescription(
-        'Haftada 6 saat boş: Pzt 10–12, Çar 14–18. Ortak boş saatler, 1 saat: Pzt 11–12.',
+        'Haftada 6 saat boş: Pzt 10–12, Çar 14–18. Ortak 1 saat: Pzt 11–12.',
       );
       expect(screen.getByRole('gridcell', { name: 'Pazartesi 10:00' })).toHaveAttribute(
         'aria-selected',

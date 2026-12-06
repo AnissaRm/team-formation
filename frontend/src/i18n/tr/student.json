@@ -73,7 +73,7 @@
     },
     "slots": {
       "title": "Boş olduğunuz saatler",
-      "total": "{{count}} sa"
+      "total": "{{count}} sa."
     },
     "preferences": {
       "title": "Çalışma tercihleri",
@@ -105,7 +105,7 @@
       "suggested": "Önerilenler",
       "requests": "İstekler"
     },
-    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "subtitle": "Size ve bu projeye en uygun olanlar önce gösterilir: beceriler, roller ve ortak saatlere göre.",
     "links": "Bağlantılarınız",
     "linksCount": "{{used}} / {{max}}",
     "loading": "Önerilen takım arkadaşları yükleniyor…",
@@ -132,7 +132,7 @@
         "received": "Yanıtınızı bekleyenler",
         "sent": "Gönderdikleriniz",
         "accepted": "Bağlantılı takım arkadaşları",
-        "history": "Kapananlar"
+        "history": "Kapanan istekler"
       },
       "waitingCount": "{{count}} bekliyor",
       "dated": {

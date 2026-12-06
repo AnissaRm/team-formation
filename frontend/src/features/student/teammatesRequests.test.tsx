@@ -372,7 +372,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(
       screen.getByRole('button', { name: 'Ayla Demir adlı öğrencinin isteğini kabul et' }),
     ).toHaveTextContent('Kabul et');
-    expect(screen.getByRole('list', { name: 'Kapananlar' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Kapanan istekler' })).toBeInTheDocument();
     expect(
       screen.getByText(
         '22 Kas tarihinde reddedildi · yeni bir isteği yalnızca Elif Şahin gönderebilir',
