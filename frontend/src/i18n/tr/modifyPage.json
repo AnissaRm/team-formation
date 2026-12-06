@@ -1,0 +1,51 @@
+{
+  "subtitle": "Bir öğrenci seçin, ardından taşımak için başka bir takım ya da yer değiştirmek için başka takımdan bir öğrenci seçin. Sürükleyebilirsiniz de. Kaydedene kadar hiçbir şey kaydedilmez.",
+  "subtitlePublished": "Takımlar yayınlandı. Değiştirdiğiniz takımlardaki öğrencilere kaydettikten sonra bildirim gider.",
+  "exit": "Kaydetmeden çık",
+  "noDraft": "Düzenlenecek takım henüz yok. Önce proje sayfasında takımları oluşturun.",
+  "teams": "Takımlar",
+  "members_one": "{{count}} üye",
+  "members_other": "{{count}} üye",
+  "hint": "{{name}} seçildi. Taşımak için bir takım ya da yer değiştirmek için başka takımdan bir öğrenci seçin.",
+  "hintPlace": "{{name}} seçildi. Yerleştirileceği takımı seçin.",
+  "moveHere": "{{name}} öğrencisini Takım {{number}}'e taşı",
+  "placeHere": "{{name}} öğrencisini Takım {{number}}'e yerleştir",
+  "previewing": "Değişiklik kontrol ediliyor",
+  "unplaced": {
+    "title_one": "{{names}} henüz bir takımda değil.",
+    "title_other": "{{names}} henüz bir takımda değil.",
+    "body_one": "Yayınlamadan önce bir takıma yerleştirin.",
+    "body_other": "Yayınlamadan önce takımlara yerleştirin."
+  },
+  "criteria": {
+    "size": "Takım boyutu",
+    "requiredSkills": "Gerekli beceriler",
+    "experience": "Deneyim",
+    "preferredRoles": "Tercih edilen roller",
+    "sharedHours": "Ortak saatler"
+  },
+  "preview": {
+    "move": "{{name}} Takım {{number}}'e taşınırsa",
+    "place": "{{name}} Takım {{number}}'e yerleştirilirse",
+    "swap": "{{a}} ile {{b}} yer değiştirirse",
+    "notSaved": "Önizleme, kaydedilmedi",
+    "team": "Değişiklikten sonra Takım {{number}}",
+    "size_one": "{{before}} → {{count}} üye",
+    "size_other": "{{before}} → {{count}} üye",
+    "tooSmall": "Çok küçük",
+    "tooBig": "Çok büyük",
+    "stillUnplaced_one": "Hâlâ takımı olmayan: {{names}}",
+    "stillUnplaced_other": "Hâlâ takımı olmayan ({{count}}): {{names}}",
+    "acknowledge": "Uyarıları inceledim ve bu değişikliği kaydetmek istiyorum.",
+    "undo": "Geri al",
+    "save": "Değişikliği kaydet"
+  },
+  "saved": "Değişiklik kaydedildi. Taslak öğrencilerden hâlâ gizli.",
+  "savedPublished": "Değişiklik kaydedildi. Değişen takımlardaki öğrencilere bildirim gitti.",
+  "savedNotNotified": {
+    "title": "Değişiklik kaydedildi, ancak öğrencilere bildirim gönderilemedi.",
+    "body": "Değişen takımlar kaydedildi ve öğrenciler görebilir. Bildirimler gönderilemediği için değişen takımlardaki öğrencilere kendiniz haber verin."
+  },
+  "notSaved": "Değişiklik kaydedilmedi",
+  "noPreview": "Bu değişiklik önizlenemiyor"
+}

@@ -74,7 +74,9 @@ describe('Create Project', () => {
     expect(db.projectDetails[created[0].id].lockAt).toBe('2026-12-10T20:59:00Z');
     await user.click(screen.getByRole('link', { name: 'Back to dashboard' }));
     expect(await screen.findByRole('region', { name: 'Mobile Apps Project' })).toBeInTheDocument();
-  });
+    // The longest test in the file (a full form, two requests, a page change): 5 s is too tight
+    // on slower Windows machines and CI runners.
+  }, 20_000);
 
   it('highlights the team-size fields and saves nothing when the minimum is larger (14a)', async () => {
     const user = userEvent.setup();

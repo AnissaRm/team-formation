@@ -11,6 +11,20 @@
     "members": "Members",
     "experienced": "experienced"
   },
+  "studentCard": {
+    "skills": "Skills",
+    "roles": "Preferred roles",
+    "sharedHours": "Free at the same time as you",
+    "hoursWeek_one": "{{count}} shared hour a week",
+    "hoursWeek_other": "{{count}} shared hours a week",
+    "noSharedHours": "No free hour in common yet.",
+    "skillLevel": "{{skill}} · {{level}}",
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    }
+  },
   "criterion": {
     "covered": "Covered",
     "weak": "Weak",
@@ -55,6 +69,11 @@
     "gridReadOnly": "AvailabilityGrid · read-only (shared hours)",
     "gridLabel": "Shared hours",
     "gridHighlight": "AvailabilityGrid · read-only with shared hours highlighted",
-    "gridLabelHighlight": "Your free hours"
+    "gridLabelHighlight": "Your free hours",
+    "studentWithActions": "StudentCard · with request status and actions",
+    "studentPlain": "StudentCard · without status or actions",
+    "statusPending": "Pending",
+    "accept": "Accept",
+    "decline": "Decline"
   }
 }

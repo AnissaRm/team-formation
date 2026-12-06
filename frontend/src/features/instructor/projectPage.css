@@ -1,0 +1,501 @@
+/* Project page and Edit Project (Safa). Tokens from src/components/tokens.css; header after Figma frame 23. */
+
+.ek-project-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.ek-project-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.ek-project-title {
+  margin: 0;
+  font: var(--type-title);
+}
+
+.ek-project-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7.5rem, auto);
+  margin: 0;
+}
+
+.ek-project-stats > div {
+  padding: var(--space-4);
+  border-left: 1px solid var(--color-border-default);
+}
+
+.ek-project-stats dt {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-project-stats dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+}
+
+/* 360 px (USE-2): the numbers go under the title, two per row. */
+@media (max-width: 48em) {
+  .ek-project-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ek-project-stats {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .ek-project-stats > div {
+    border-left: 0;
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* Generate Teams: one row per criterion, name left and Low / Normal / High right. */
+.ek-importance {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-importance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-importance-name {
+  font-weight: 500;
+}
+
+@media (max-width: 36em) {
+  .ek-importance-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A running generation: spinner, title with the elapsed seconds, and the explanation. */
+.ek-run {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-status-info-bg);
+  border-left: 4px solid var(--color-status-info-edge);
+  font: var(--type-small);
+}
+
+.ek-run p {
+  margin: 0;
+}
+
+.ek-run-title {
+  font-weight: 600;
+}
+
+.ek-run-elapsed {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ek-suggestions {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+/* Settings summary: label column and value column, stacked on a phone. */
+.ek-settings-list {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font: var(--type-small);
+}
+
+.ek-settings-list dt {
+  color: var(--color-text-muted);
+}
+
+.ek-settings-list dd {
+  margin: 0;
+}
+
+@media (max-width: 36em) {
+  .ek-settings-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .ek-settings-list dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.ek-importance legend {
+  padding: 0;
+}
+
+/* Teams, draft (Figma frame 23): one tile per criterion, then the team table. */
+.ek-summary-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.ek-summary-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-summary-tile-label {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-summary-tile-value {
+  font-weight: 600;
+}
+
+.ek-teams-table {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  overflow: hidden;
+}
+
+.ek-team-row > td:first-child {
+  border-left: 4px solid transparent;
+}
+
+.ek-team-row[data-tone='negative'] > td:first-child {
+  border-left-color: var(--color-status-negative-edge);
+}
+
+.ek-team-row[data-tone='caution'] > td:first-child {
+  border-left-color: var(--color-status-caution-edge);
+}
+
+.ek-teams-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border-default);
+}
+
+/* Teams table: profile incomplete pill, phone layout (review on #54) */
+.ek-member-names .ek-status {
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.ek-members-inline {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  /* Team and statuses stay on screen; members move under the team name. */
+  .ek-teams-table .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0 !important;
+  }
+
+  .ek-teams-table thead th:nth-child(2),
+  .ek-team-row > td:nth-child(2) {
+    display: none;
+  }
+
+  .ek-members-inline {
+    display: block;
+  }
+
+  /* Tight enough for the longest Turkish pill ("Karşılanmadı") in four columns at 360 px. */
+  .ek-teams-table th,
+  .ek-teams-table td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .ek-teams-table .ek-status {
+    gap: 2px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .ek-teams-table .ek-status svg {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+.ek-avatars {
+  display: inline-flex;
+}
+
+.ek-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-left: -0.35rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-surface-card);
+  background: var(--color-action-tint);
+  color: var(--color-action-tint-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ek-avatar:first-child {
+  margin-left: 0;
+}
+
+/* Approve & Publish (design Figure 4.9) */
+.ek-panel {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-panel-title {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ek-panel-title-row {
+  padding-right: var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+section.ek-panel > .ek-panel-title:first-child {
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-panel-title-row > .ek-panel-title {
+  border-bottom: 0;
+}
+
+.ek-publish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ek-check-list,
+.ek-warning-list,
+.ek-publish-effects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ek-check-row,
+.ek-warning-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-check-row + .ek-check-row,
+.ek-warning-row + .ek-warning-row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ek-check-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ek-confirm-text {
+  margin: 0 0 var(--space-4);
+}
+
+.ek-warnings-none {
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-publish-effects {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-publish-confirm {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Modify Teams (design Figure 4.8) */
+.ek-modify-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.ek-modify-team {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-modify-team[data-target] {
+  border-style: dashed;
+  border-color: var(--color-action-primary);
+}
+
+.ek-modify-team-head {
+  margin-bottom: var(--space-2);
+}
+
+.ek-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-member-list-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.ek-member-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+}
+
+.ek-member-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.ek-member-button[aria-pressed='true'] {
+  border-color: var(--color-action-primary);
+  box-shadow: 0 0 0 1px var(--color-action-primary);
+  background: var(--color-action-tint);
+}
+
+.ek-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ek-member-button .ek-avatar {
+  margin-left: 0;
+}
+
+.ek-member-button .ek-status {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ek-drop-here {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-style: dashed;
+}
+
+.ek-modify-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ek-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.ek-preview-team {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.ek-preview-team + .ek-preview-team {
+  border-left: 1px solid var(--color-border-default);
+}
+
+.ek-preview-team .ek-check-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ek-preview-unplaced {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.ek-preview-footer {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ek-panel-title-row {
+  padding-left: 0;
+  row-gap: 0;
+}
+
+.ek-panel-title-row > :not(.ek-panel-title) {
+  padding-left: var(--space-4);
+}
+
+.ek-panel-title-row > .ek-panel-title + :not(.ek-panel-title) {
+  padding-left: 0;
+}
+
+@media (max-width: 40rem) {
+  .ek-panel-title-row > .ek-panel-title + :not(.ek-panel-title) {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .ek-preview-team + .ek-preview-team {
+    border-left: 0;
+    border-top: 1px solid var(--color-border-default);
+  }
+}
