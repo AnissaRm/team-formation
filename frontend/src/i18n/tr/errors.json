@@ -12,6 +12,7 @@
   "REQUESTS_OFF": "Bu proje için takım arkadaşı istekleri kapalı.",
   "REQUESTS_CLOSED": "Bu proje için istekler kapandı",
   "LINK_LIMIT_SELF": "{{pendingReceived}} bekleyen isteğiniz var. Yer açmak için birini reddedin.",
+  "LINK_LIMIT_SELF_one": "{{pendingReceived}} bekleyen isteğiniz var. Yer açmak için birini reddedin.",
   "RECEIVER_FULL": "Bu öğrenci daha fazla istek kabul edemez",
   "RECEIVER_PROFILE_INCOMPLETE": "Bu öğrenci profilini henüz tamamlamadığı için ona istek gönderemezsiniz.",
   "REQUEST_ALREADY_EXISTS": "Sizinle bu öğrenci arasında zaten bir istek var.",

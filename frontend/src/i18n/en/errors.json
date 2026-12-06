@@ -12,6 +12,7 @@
   "REQUESTS_OFF": "Teammate requests are not available for this project.",
   "REQUESTS_CLOSED": "Requests are closed for this project",
   "LINK_LIMIT_SELF": "You have {{pendingReceived}} pending requests. Decline one to free a slot.",
+  "LINK_LIMIT_SELF_one": "You have {{pendingReceived}} pending request. Decline one to free a slot.",
   "RECEIVER_FULL": "This student cannot accept more requests",
   "RECEIVER_PROFILE_INCOMPLETE": "This student has not completed their profile yet, so you cannot send them a request.",
   "REQUEST_ALREADY_EXISTS": "A request between you and this student already exists.",

@@ -36,11 +36,15 @@
   "grid": {
     "summary": "Haftada {{count}} saat boş: {{ranges}}.",
     "summaryNone": "İşaretli boş saat yok.",
-    "summaryShared": "Ekiple ortak, {{count}} saat: {{ranges}}."
+    "summaryShared": "Ortak boş saatler, {{count}} saat: {{ranges}}."
   },
   "gallery": {
     "title": "Bileşen galerisi",
     "intro": "Örnek verilerle tüm ortak bileşenler. Yalnızca geliştirme için.",
+    "buttons": "Button · ButtonLink (düğme görünümlü bağlantı)",
+    "buttonSample": "Kaydet",
+    "buttonSecondary": "İptal",
+    "buttonLinkSample": "Profilime git",
     "teamStudent": "TeamCard · öğrenci görünümü",
     "teamInstructor": "TeamCard · öğretim elemanı görünümü",
     "criteria": "CriterionRow · tüm durumlar",

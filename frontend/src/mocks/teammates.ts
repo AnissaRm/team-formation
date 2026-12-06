@@ -41,6 +41,9 @@ export function lockProject(projectId: string): void {
   project.state = 'locked';
   project.findTeammates = 'read_only';
   const now = new Date().toISOString();
+  // The instructor view of the same project shows the lock too.
+  const detail = db.projectDetails[projectId];
+  if (detail) Object.assign(detail, { state: 'locked', lockedAt: now });
   for (const r of db.teammateRequests) {
     if (r.projectId === projectId && r.status === 'pending')
       Object.assign(r, { status: 'expired', answeredAt: now });
@@ -137,6 +140,11 @@ function answerHandler(action: keyof typeof ANSWERS): HttpHandler {
     // Contract: no longer pending (answered, cancelled, or expired at the lock date, 9b / 9c / 7b).
     if (r.status !== 'pending')
       return error(409, 'REQUEST_NOT_PENDING', { details: { status: r.status } });
+    // Contract (#74): still pending, but requests were turned off meanwhile (REQ-14).
+    // REQUESTS_CLOSED is the safety net after the lock date (the lock expires pending requests first).
+    const project = db.projects.find((p) => p.id === r.projectId);
+    if (project?.findTeammates === 'off') return error(409, 'REQUESTS_OFF');
+    if (project?.findTeammates === 'read_only') return error(409, 'REQUESTS_CLOSED');
     Object.assign(r, { status: ANSWERS[action].status, answeredAt: new Date().toISOString() });
     return json<Schemas['TeammateRequest']>(requestOut(r, me.id));
   });

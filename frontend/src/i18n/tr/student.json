@@ -137,6 +137,7 @@
       "waitingCount": "{{count}} bekliyor",
       "dated": {
         "pending": "{{date}} tarihinde gönderildi",
+        "received": "{{date}} tarihinde alındı",
         "accepted": "{{date}} tarihinde kabul edildi",
         "declined": "{{date}} tarihinde reddedildi",
         "cancelled": "{{date}} tarihinde iptal edildi",
@@ -149,7 +150,16 @@
       "decline": "Reddet",
       "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
       "cancel": "İsteği iptal et",
-      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
+      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et",
+      "confirm": {
+        "declineTitle": "{{name}} adlı öğrencinin isteği reddedilsin mi?",
+        "declineBody": "{{name}} bu proje için size yeni bir istek gönderemeyecek.",
+        "declineConfirm": "İsteği reddet",
+        "cancelTitle": "{{name}} adlı öğrenciye gönderdiğiniz istek iptal edilsin mi?",
+        "cancelBody": "Bu proje için {{name}} adlı öğrenciye yeni bir istek gönderemeyeceksiniz.",
+        "cancelConfirm": "İsteği iptal et",
+        "keep": "Vazgeç"
+      }
     }
   }
 }
