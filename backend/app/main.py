@@ -20,6 +20,7 @@ from app.modules.evaluation.router import router as evaluation_router
 from app.modules.generation import service as generation_service
 from app.modules.generation.router import router as generation_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.profiles import lock_job
 from app.modules.profiles.router import router as profiles_router
 from app.modules.projects.router import router as projects_router
 from app.modules.publish.router import router as publish_router
@@ -31,11 +32,20 @@ API_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
     # Generation runs left "running" by a previous server process can never finish
     # (Back-End tab, step 4). Skipped in tests, which use their own database fixture.
-    if get_settings().app_env != "test":
+    if settings.app_env != "test":
         await run_in_threadpool(generation_service.fail_unfinished_runs)
-    yield
+    # Lock job (Yosr, REQ-26): locks projects whose lock date passed, every minute, so
+    # pending requests expire even if nobody opens the project. Off when
+    # LOCK_JOB_ENABLED=false (the tests).
+    if settings.lock_job_enabled:
+        lock_job.start_scheduler()
+    try:
+        yield
+    finally:
+        lock_job.stop_scheduler()
 
 
 def create_app() -> FastAPI:
