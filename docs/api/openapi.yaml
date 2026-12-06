@@ -924,7 +924,7 @@ paths:
       tags:
       - Alternatives
       summary: Draft and alternatives side by side (instructor)
-      description: 'Requirements: REQ-52.'
+      description: 'No draft yet -> NO_DRAFT. Requirements: REQ-52.'
       parameters:
       - $ref: '#/components/parameters/ProjectId'
       responses:
@@ -940,6 +940,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /projects/{projectId}/alternatives/{configId}:
     get:
       tags:
