@@ -6,8 +6,6 @@ Owner: Anissa. Sara's full property tests come later; these check the basics.
 from collections import Counter
 from uuid import UUID, uuid4
 
-import pytest
-
 from app.domain.types import ProjectSettings, SkillReq, StudentInput
 from app.modules.generation.engine import generate, greedy_assignment, team_sizes
 
@@ -74,11 +72,3 @@ def test_greedy_fallback_is_complete() -> None:
     team_of = greedy_assignment(students, settings)
     sizes = Counter(team_of).values()
     assert sorted(sizes, reverse=True) == team_sizes(23, 4, 5)
-
-
-def test_avoid_is_not_implemented_yet() -> None:
-    students = [student() for _ in range(8)]
-    settings = ProjectSettings(min_size=4, max_size=4)
-    earlier = generate(students, settings, [], time_limit_s=5)
-    with pytest.raises(NotImplementedError):
-        generate(students, settings, [], avoid=[earlier])
