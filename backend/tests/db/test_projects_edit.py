@@ -18,14 +18,12 @@ from sqlalchemy import select
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import create_session_token
-from app.db.models import ClassListEntry, Notification, ProfileSnapshot, TeammateRequest
+from app.db.models import ClassListEntry, Notification, ProfileSnapshot, Project, TeammateRequest
 from app.db.repositories import catalog, profiles, users
 from app.db.repositories import projects as project_repo
 from app.db.repositories import teammate_requests as request_repo
 from app.db.repositories.profiles import ProfileData
 from app.db.repositories.projects import NewProject, SkillReqData
-from app.db.session import get_db
-from app.main import create_app
 from app.modules.projects.service import link_new_account
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -45,11 +43,8 @@ def fixed_clock():
     clock.reset()
 
 
-@pytest.fixture()
-def app(db_session):
-    application = create_app()
-    application.dependency_overrides[get_db] = lambda: db_session
-    return application
+# `app` is the shared fixture in tests/conftest.py: each request runs in its own savepoint
+# and an error rolls it back, like get_db in production.
 
 
 def as_user(app, user) -> TestClient:
@@ -359,3 +354,25 @@ def test_link_new_account_links_and_notifies_once(w):
     assert _notes(w, zeynep) == [("added_to_project", {"projectTitle": "SE project"})]
     assert link_new_account(w.db, zeynep) == []
     assert len(_notes(w, zeynep)) == 1
+
+
+def test_lock_date_passed_keeps_the_lock_it_triggered(app, w):
+    """REQ-26 (Liwa's review of #58, same fix here): the first call after the lock date is
+    a lock-date change. It gets 409 LOCK_DATE_PASSED, and the lock stays: the project is
+    locked, the pending request expired and its sender notified."""
+    pending = _request(w, w.ali, w.ece)
+    clock.set_now(LOCK + timedelta(minutes=1))
+    r = _patch(app, w, lockAt=(LOCK + timedelta(days=5)).isoformat())
+    assert (r.status_code, r.json()) == (409, {"error": {"code": "LOCK_DATE_PASSED"}})
+    locked = w.db.scalar(select(Project.locked_at).where(Project.id == w.project.id))
+    assert locked == LOCK + timedelta(minutes=1)
+    assert _status(w, pending) == "expired"
+    assert [t for t, _ in _notes(w, w.ali)] == ["request_expired"]
+
+
+def test_failed_edit_without_a_lock_changes_nothing(app, w):
+    """An invalid edit before the lock date rolls back as usual."""
+    r = _patch(app, w, minTeamSize=9)
+    assert r.status_code == 422
+    assert w.db.scalar(select(Project.locked_at).where(Project.id == w.project.id)) is None
+    assert w.db.scalar(select(Project.min_team_size).where(Project.id == w.project.id)) == 2

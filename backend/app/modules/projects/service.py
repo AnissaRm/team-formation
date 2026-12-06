@@ -31,7 +31,8 @@ from app.db.repositories import users as user_repo
 from app.db.repositories.projects import NewProject, RoleReqData, SkillReqData
 from app.db.repositories.teammate_requests import ChangedRequest
 from app.modules.notifications.service import notify
-from app.modules.profiles.lock_job import ensure_locked, snapshot_for_new_entry
+from app.modules.profiles.lock_job import snapshot_for_new_entry
+from app.modules.projects.locking import lock_if_due
 from app.modules.projects.schemas import (
     AddStudentsResult,
     ClassListEntry,
@@ -384,7 +385,7 @@ def add_students(db: Session, project: Project, emails: Iterable[str]) -> AddStu
     frozen: 409 PROJECT_PUBLISHED. A student added after the lock date gets a snapshot of
     their profile at that moment (REQ-12, Create Project flow 15a).
     """
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
     valid, invalid = split_emails(emails)
@@ -444,7 +445,7 @@ def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
     and the classmates on the other side are notified. The removed student is not: the
     project is no longer theirs to open.
     """
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     entry = project_repo.get_entry(db, project.id, entry_id)
     if entry is None:
         raise not_found()
@@ -541,7 +542,7 @@ def update_project(
     - Lock date changed: every registered student on the class list is notified (REQ-39).
     """
     now = now or clock.now()
-    ensure_locked(db, project)
+    lock_if_due(db, project)
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
     sent = body.model_fields_set

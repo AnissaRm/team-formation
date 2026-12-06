@@ -24,6 +24,7 @@ from app.core.deps import DB, CurrentUser, Instructor, project_for_instructor, p
 from app.db.models import Project
 from app.db.repositories import idempotency
 from app.modules.projects import service
+from app.modules.projects.locking import keep_lock_on_error
 from app.modules.projects.schemas import (
     AddStudentsRequest,
     AddStudentsResult,
@@ -87,13 +88,16 @@ def get_class_list(project: OwnProject, db: DB) -> list[ClassListEntry]:
 
 @router.post("/projects/{project_id}/class-list", response_model=AddStudentsResult)
 def add_students(body: AddStudentsRequest, project: OwnProject, db: DB) -> AddStudentsResult:
-    return service.add_students(db, project, body.emails)
+    return keep_lock_on_error(db, lambda: service.add_students(db, project, body.emails))
 
 
 @router.patch("/projects/{project_id}", response_model=ProjectInstructorView)
 def update_project(body: ProjectUpdate, project: OwnProject, db: DB) -> ProjectInstructorView:
-    service.update_project(db, project, body)
-    return service.instructor_view(db, project)
+    def run() -> ProjectInstructorView:
+        service.update_project(db, project, body)
+        return service.instructor_view(db, project)
+
+    return keep_lock_on_error(db, run)
 
 
 @router.post("/projects/{project_id}/class-list/csv", response_model=AddStudentsResult)
@@ -101,7 +105,7 @@ def add_students_csv(
     project: OwnProject, db: DB, file: Annotated[UploadFile, File()]
 ) -> AddStudentsResult:
     data = file.file.read(service.MAX_CSV_BYTES + 1)
-    return service.add_students_from_csv(db, project, data)
+    return keep_lock_on_error(db, lambda: service.add_students_from_csv(db, project, data))
 
 
 @router.delete(
@@ -110,5 +114,7 @@ def add_students_csv(
 def remove_student(
     entry_id: Annotated[UUID, Path(alias="entryId")], project: OwnProject, db: DB
 ) -> Response:
-    service.remove_student(db, project, entry_id)
+    result = keep_lock_on_error(db, lambda: service.remove_student(db, project, entry_id))
+    if result is not None:
+        return result  # an error answered after the lock (REQ-26)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
