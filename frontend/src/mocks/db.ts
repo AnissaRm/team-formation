@@ -87,6 +87,8 @@ export interface MockRun {
   outcome: 'succeeded' | 'failed';
   /** Project state to return to when the run fails (the draft is kept, REQ-48). */
   previousState: Schemas['ProjectState'];
+  /** errorCode of a failed run; SOLVER_ERROR when not set. */
+  failCode?: Schemas['ErrorCode'];
 }
 
 export interface MockDb {
@@ -113,6 +115,8 @@ export interface MockDb {
   runPolls: number;
   /** Draft or published teams by project id (src/mocks/teams.ts). */
   configurations: Record<string, Schemas['Configuration']>;
+  /** The two alternatives of the current draft by project id (src/mocks/alternatives.ts). */
+  alternatives: Record<string, Schemas['Configuration'][]>;
   /** Notification id -> the only address that sees it. Seeded notifications have none: everyone sees them. */
   notificationRecipients: Record<string, string>;
   /** D32: the post-commit notification batch fails; the change stays saved (notificationFailed: true). */
@@ -329,6 +333,7 @@ export function createMockDb(role: MockRole): MockDb {
     runs: {},
     runPolls: 3,
     configurations: {},
+    alternatives: {},
     notificationRecipients: {},
     failNotifications: false,
     profile: emptyProfile(),
