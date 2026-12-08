@@ -13,7 +13,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core import clock
 from app.core.config import get_settings
@@ -313,6 +313,30 @@ def test_csv_unreadable_or_missing(app, w):
     assert (r.status_code, r.json()) == (422, {"error": {"code": "CSV_UNREADABLE"}})
     r = c.post(url, headers=FETCH)
     assert r.status_code == 422 and r.json()["error"]["fields"] == {"file": "REQUIRED"}
+
+
+def test_broken_csv_adds_nobody(app, w):
+    """Flow 4a (Liwa's review of #60): a valid row before a broken quote -> 422
+    CSV_UNREADABLE; the class list and the notifications stay as they were."""
+    can = _account(w.db, std("can"), "Can Er")
+    before = w.db.scalar(
+        select(func.count())
+        .select_from(ClassListEntry)
+        .where(ClassListEntry.project_id == w.project.id)
+    )
+    data = f'email,name\n{can.email},Can\n{std("eda")},"Eda\n'.encode()
+    files = {"file": ("list.csv", data, "text/csv")}
+    r = as_user(app, w.hoca).post(
+        f"/api/v1/projects/{w.project.id}/class-list/csv", files=files, headers=FETCH
+    )
+    assert (r.status_code, r.json()) == (422, {"error": {"code": "CSV_UNREADABLE"}})
+    after = w.db.scalar(
+        select(func.count())
+        .select_from(ClassListEntry)
+        .where(ClassListEntry.project_id == w.project.id)
+    )
+    assert after == before
+    assert _notes(w, can) == []
 
 
 def test_added_student_is_notified(app, w):

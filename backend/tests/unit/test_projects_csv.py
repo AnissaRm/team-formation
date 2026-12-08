@@ -40,6 +40,9 @@ def test_short_rows_give_an_empty_cell():
         "Öğrenci".encode("cp1254"),  # not UTF-8
         b"PK\x03\x04\x00\x00binary",  # an .xlsx renamed to .csv
         b"a" * (MAX_CSV_BYTES + 1),
+        # a valid row, then a quote that is never closed (Liwa's review of #60)
+        b'email,name\nali@std.medipol.edu.tr,Ali\nece@std.medipol.edu.tr,"Ece\n',
+        b'ali@std.medipol.edu.tr\n"ece@std.medipol.edu.tr\n',
     ],
 )
 def test_unreadable_files(data):

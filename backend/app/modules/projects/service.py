@@ -404,7 +404,8 @@ def read_csv_emails(data: bytes) -> list[str]:
 
     The column named "email" (any case) if the first row has one, otherwise the first
     column. Comma, semicolon (Excel with Turkish settings) and tab are all read. Anything
-    that is not a readable text table raises 422 CSV_UNREADABLE.
+    that is not a readable text table, including a broken quote anywhere in the file,
+    raises 422 CSV_UNREADABLE before any address is added.
     """
     unreadable = AppError("CSV_UNREADABLE", 422)
     if not data or len(data) > MAX_CSV_BYTES:
@@ -420,7 +421,10 @@ def read_csv_emails(data: bytes) -> list[str]:
     except csv.Error:
         dialect = csv.excel  # one column: no delimiter to find
     try:
-        rows = [r for r in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in r)]
+        # strict: a quote that is never closed is an error, not the rest of the file
+        # read as one cell (Liwa's review of #60, Create Project flow 4a).
+        reader = csv.reader(io.StringIO(text), dialect, strict=True)
+        rows = [r for r in reader if any(c.strip() for c in r)]
     except csv.Error:
         raise unreadable from None
     if not rows:
@@ -444,8 +448,14 @@ def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
     Until publication. All of the student's pending and accepted requests are withdrawn
     and the classmates on the other side are notified. The removed student is not: the
     project is no longer theirs to open.
+
+    The project row is locked first, the same lock send_request takes (Liwa's review of
+    #60): a send that arrives during the removal waits, then finds the student no longer
+    on the class list. Without it, a send could insert a pending request after the
+    withdrawal, and that request would survive the removal.
     """
     lock_if_due(db, project)
+    project = lock_repo.get_for_update(db, project.id) or project  # re-read under the lock
     entry = project_repo.get_entry(db, project.id, entry_id)
     if entry is None:
         raise not_found()
@@ -543,6 +553,9 @@ def update_project(
     """
     now = now or clock.now()
     lock_if_due(db, project)
+    # Same lock as send_request: turning requests off or lowering the maximum must not
+    # miss a request that is being sent at the same moment (REQ-40).
+    project = lock_repo.get_for_update(db, project.id) or project
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
     sent = body.model_fields_set
