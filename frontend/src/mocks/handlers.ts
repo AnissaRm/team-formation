@@ -9,6 +9,7 @@ import { teamHandlers } from './teams';
 import { publicationHandlers } from './publication';
 import { teamChangeHandlers } from './teamChanges';
 import { alternativeHandlers } from './alternatives';
+import { clockHandlers } from './clock';
 
 type Schemas = components['schemas'];
 
@@ -103,6 +104,7 @@ function profileProblems(
 }
 
 export const handlers: HttpHandler[] = [
+  ...clockHandlers,
   // --- Accounts ---------------------------------------------------------------------------
   http.post(api('/auth/register'), async ({ request }) => {
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
