@@ -108,13 +108,25 @@ describe('Reset password (REQ-5)', () => {
     );
   });
 
-  it('10c: an expired token offers to request a new link', async () => {
+  it('10c: an expired token says links work for 1 hour and offers to request a new one', async () => {
     const { router } = renderAuth('/reset-password?token=expired');
     await saveNewPassword('a-new-password');
     expect(
       await screen.findByRole('heading', { name: 'This reset link has expired.' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Reset links work for 1 hour.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+    expect(router.state.location.pathname).toBe('/forgot-password');
+  });
+
+  it('10c: the expired page is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    const { router } = renderAuth('/reset-password');
+    expect(
+      screen.getByRole('heading', { name: 'Bu sıfırlama bağlantısının süresi dolmuş.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Sıfırlama bağlantıları 1 saat geçerlidir.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Yeni bağlantı iste' }));
     expect(router.state.location.pathname).toBe('/forgot-password');
   });
 
