@@ -43,7 +43,7 @@ const TEXT = {
     removePython: 'Python becerisini kaldır',
     skillsMissing: 'Seviyesiyle birlikte en az bir beceri ekleyin.',
     nothingSaved: 'Bazı bölümlere bakmanız gerekiyor. Hiçbir şey kaydedilmedi.',
-    hours: (n: number) => `${n} sa`,
+    hours: (n: number) => `${n} sa.`,
   },
 } as const;
 

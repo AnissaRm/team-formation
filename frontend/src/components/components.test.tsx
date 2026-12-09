@@ -1,9 +1,11 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AppHeader,
   Button,
+  ButtonLink,
   Card,
   CardFooter,
   CardHeader,
@@ -39,6 +41,39 @@ describe('Button', () => {
     expect(button).toBeDisabled();
     await userEvent.click(button).catch(() => {});
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('ButtonLink', () => {
+  it('is a link with the primary look by default, and navigates', async () => {
+    renderUi(
+      <MemoryRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={<ButtonLink to="/student/profile">Go to my profile</ButtonLink>}
+          />
+          <Route path="/student/profile" element={<p>My profile page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'Go to my profile' });
+    expect(link).toHaveAttribute('href', '/student/profile');
+    expect(link).toHaveAttribute('data-kind', 'primary');
+    expect(link).toHaveClass('ek-btn');
+    await userEvent.click(link);
+    expect(screen.getByText('My profile page')).toBeInTheDocument();
+  });
+
+  it('takes the other kinds too', () => {
+    renderUi(
+      <MemoryRouter>
+        <ButtonLink to="/x" kind="secondary">
+          Back
+        </ButtonLink>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('data-kind', 'secondary');
   });
 });
 
