@@ -1,0 +1,76 @@
+{
+  "title": "Takımları onayla ve yayınla",
+  "subtitle": "Öğrenciler takımlarını görmeden önce son kontrol.",
+  "check": {
+    "title": "Son kontrol",
+    "placed": "Her öğrenci tam olarak bir takımda",
+    "placedDetail_one": "{{total}} öğrenciden {{placed}} öğrenci {{count}} takıma yerleştirildi",
+    "placedDetail_other": "{{total}} öğrenciden {{placed}} öğrenci {{count}} takıma yerleştirildi",
+    "unplaced_one": "Takımı olmayan: {{names}}",
+    "unplaced_other": "Takımı olmayan ({{count}}): {{names}}",
+    "twice_one": "İki takımda olan: {{names}}",
+    "twice_other": "İki takımda olan ({{count}}): {{names}}",
+    "classList": "Her takım üyesi sınıf listesinde",
+    "classListDetail": "Kilitlenen profillerle kontrol edildi",
+    "notOnList_one": "Sınıf listesinde olmayan: {{names}}",
+    "notOnList_other": "Sınıf listesinde olmayan ({{count}}): {{names}}",
+    "sizes": "Takım boyutları",
+    "sizesSame": "Tüm takımlarda {{count}} üye var",
+    "sizesRange": "Takımlarda {{min}} ile {{max}} arasında üye var",
+    "sizesWarning_one": "{{count}} takım boyut aralığının dışında. Uyarılara bakın.",
+    "sizesWarning_other": "{{count}} takım boyut aralığının dışında. Uyarılara bakın.",
+    "status": {
+      "passed": "Geçti",
+      "blocked": "Engellendi",
+      "warning": "Uyarı"
+    }
+  },
+  "warnings": {
+    "title": "Uyarılar",
+    "teams_one": "{{count}} takım",
+    "teams_other": "{{count}} takım",
+    "none": "Uyarı yok. Her takım tüm ölçütleri karşılıyor.",
+    "project": "Tüm proje",
+    "skillWeak": "{{name}} seviyenin altında",
+    "skillMissing": "{{name}} eksik",
+    "experience": "deneyimli üye yok",
+    "role": "{{name}} yok",
+    "hours": "{{minimum}} saatin {{hours}} saati ortak",
+    "sizeBadge": "Boyut",
+    "kind": {
+      "size": "Takım boyutu aralığın dışında",
+      "required_skill": "Gerekli beceriler karşılanmadı",
+      "experience": "Deneyimli üye yok",
+      "preferred_roles": "Tercih edilen roller karşılanmadı",
+      "shared_hours": "Ortak saat yetersiz"
+    }
+  },
+  "effects": {
+    "title": "Yayınlamak ne yapar",
+    "all_one": "Takım yayınlanır ve her öğrenci uygulama içi bildirim alır.",
+    "all_other": "{{count}} takımın tümü aynı anda yayınlanır ve her öğrenci uygulama içi bildirim alır.",
+    "visible": "Öğrenciler takımlarını, takım arkadaşlarının e-postalarını, seviyeli becerilerini ve rollerini görür. Açıklamalar ve eksik analizi yalnızca size görünür.",
+    "locked": "Takım oluşturma ve alternatifleri karşılaştırma kapanır, ayarlar kilitlenir. Sonraki değişiklikler Takımları düzenle ile yapılır."
+  },
+  "blocked": {
+    "title": "Yayınlama engellendi",
+    "body": "Sınıf listesindeki her öğrenci tam olarak bir takımda olmalı. Aşağıdaki öğrencileri yerleştirin ya da takımları yeniden oluşturun.",
+    "generate": "Yeniden oluştur"
+  },
+  "acknowledge_one": "Uyarıyı inceledim ve yine de yayınlamak istiyorum.",
+  "acknowledge_other": "{{count}} uyarıyı inceledim ve yine de yayınlamak istiyorum.",
+  "cancel": "İptal",
+  "publish": "Takımları yayınla",
+  "failed": "Takımlar yayınlanmadı",
+  "checkFailed": "Son kontrol yapılamadı",
+  "noDraft": "Yayınlanacak takım henüz yok. Önce proje sayfasında takımları oluşturun.",
+  "alreadyPublished": "Takımlar {{date}} tarihinde zaten yayınlandı. Öğrenciler takımlarını görebiliyor.",
+  "viewTeams": "Takımları gör",
+  "confirm": {
+    "title_one": "{{count}} takım yayınlansın mı?",
+    "title_other": "{{count}} takım yayınlansın mı?",
+    "body": "Her öğrenciye bildirim gider ve takımını görür. Bu geri alınamaz.",
+    "publish": "Yayınla",
+    "cancel": "İptal"
+  }
+}

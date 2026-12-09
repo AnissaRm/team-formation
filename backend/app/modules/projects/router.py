@@ -8,6 +8,9 @@ POST /projects                          instructor   create (REQ-30 - 37, REQ-39
 GET  /projects/{project_id}             both roles   one project; the view depends on the role
 GET  /projects/{project_id}/class-list  instructor   SEC-4
 POST /projects/{project_id}/class-list  instructor   add by paste or one address (REQ-31, 39)
+PATCH /projects/{project_id}            instructor   edit settings by state (REQ-36, 38 - 40)
+POST /projects/{project_id}/class-list/csv          instructor   add from a CSV file (REQ-31)
+DELETE /projects/{project_id}/class-list/{entryId}  instructor   remove a student (REQ-38, 40)
 
 Access follows core.deps (SEC-2): 401 not logged in, 403 wrong role, 404 not your project.
 """
@@ -15,12 +18,13 @@ Access follows core.deps (SEC-2): 401 not logged in, 403 wrong role, 404 not you
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Response, status
+from fastapi import APIRouter, Depends, File, Header, Path, Response, UploadFile, status
 
 from app.core.deps import DB, CurrentUser, Instructor, project_for_instructor, project_for_member
 from app.db.models import Project
 from app.db.repositories import idempotency
 from app.modules.projects import service
+from app.modules.projects.locking import keep_lock_on_error
 from app.modules.projects.schemas import (
     AddStudentsRequest,
     AddStudentsResult,
@@ -29,6 +33,7 @@ from app.modules.projects.schemas import (
     ProjectCreate,
     ProjectInstructorView,
     ProjectStudentView,
+    ProjectUpdate,
     StudentProjectListItem,
 )
 
@@ -83,4 +88,33 @@ def get_class_list(project: OwnProject, db: DB) -> list[ClassListEntry]:
 
 @router.post("/projects/{project_id}/class-list", response_model=AddStudentsResult)
 def add_students(body: AddStudentsRequest, project: OwnProject, db: DB) -> AddStudentsResult:
-    return service.add_students(db, project, body.emails)
+    return keep_lock_on_error(db, lambda: service.add_students(db, project, body.emails))
+
+
+@router.patch("/projects/{project_id}", response_model=ProjectInstructorView)
+def update_project(body: ProjectUpdate, project: OwnProject, db: DB) -> ProjectInstructorView:
+    def run() -> ProjectInstructorView:
+        service.update_project(db, project, body)
+        return service.instructor_view(db, project)
+
+    return keep_lock_on_error(db, run)
+
+
+@router.post("/projects/{project_id}/class-list/csv", response_model=AddStudentsResult)
+def add_students_csv(
+    project: OwnProject, db: DB, file: Annotated[UploadFile, File()]
+) -> AddStudentsResult:
+    data = file.file.read(service.MAX_CSV_BYTES + 1)
+    return keep_lock_on_error(db, lambda: service.add_students_from_csv(db, project, data))
+
+
+@router.delete(
+    "/projects/{project_id}/class-list/{entryId}", status_code=status.HTTP_204_NO_CONTENT
+)
+def remove_student(
+    entry_id: Annotated[UUID, Path(alias="entryId")], project: OwnProject, db: DB
+) -> Response:
+    result = keep_lock_on_error(db, lambda: service.remove_student(db, project, entry_id))
+    if result is not None:
+        return result  # an error answered after the lock (REQ-26)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -232,16 +232,22 @@
     display: block;
   }
 
+  /* Tight enough for the longest Turkish pill ("Karşılanmadı") in four columns at 360 px. */
   .ek-teams-table th,
   .ek-teams-table td {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 
   .ek-teams-table .ek-status {
-    gap: 3px;
-    padding: 0 7px;
-    font-size: 11px;
+    gap: 2px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .ek-teams-table .ek-status svg {
+    width: 10px;
+    height: 10px;
   }
 }
 
@@ -265,4 +271,325 @@
 
 .ek-avatar:first-child {
   margin-left: 0;
+}
+
+/* Approve & Publish (design Figure 4.9) */
+.ek-panel {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-panel-title {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ek-panel-title-row {
+  padding-right: var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+section.ek-panel > .ek-panel-title:first-child {
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-panel-title-row > .ek-panel-title {
+  border-bottom: 0;
+}
+
+.ek-publish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ek-check-list,
+.ek-warning-list,
+.ek-publish-effects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ek-check-row,
+.ek-warning-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-check-row + .ek-check-row,
+.ek-warning-row + .ek-warning-row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ek-check-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ek-confirm-text {
+  margin: 0 0 var(--space-4);
+}
+
+.ek-warnings-none {
+  padding: var(--space-3) var(--space-4);
+}
+
+.ek-publish-effects {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-publish-confirm {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Modify Teams (design Figure 4.8) */
+.ek-modify-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+
+.ek-modify-team {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.ek-modify-team[data-target] {
+  border-style: dashed;
+  border-color: var(--color-action-primary);
+}
+
+.ek-modify-team-head {
+  margin-bottom: var(--space-2);
+}
+
+.ek-member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ek-member-list-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.ek-member-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+}
+
+.ek-member-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.ek-member-button[aria-pressed='true'] {
+  border-color: var(--color-action-primary);
+  box-shadow: 0 0 0 1px var(--color-action-primary);
+  background: var(--color-action-tint);
+}
+
+.ek-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ek-member-button .ek-avatar {
+  margin-left: 0;
+}
+
+.ek-member-button .ek-status {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ek-drop-here {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-style: dashed;
+}
+
+.ek-modify-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ek-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.ek-preview-team {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.ek-preview-team + .ek-preview-team {
+  border-left: 1px solid var(--color-border-default);
+}
+
+.ek-preview-team .ek-check-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ek-preview-unplaced {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.ek-preview-footer {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.ek-panel-title-row {
+  padding-left: 0;
+  row-gap: 0;
+}
+
+.ek-panel-title-row > :not(.ek-panel-title) {
+  padding-left: var(--space-4);
+}
+
+.ek-panel-title-row > .ek-panel-title + :not(.ek-panel-title) {
+  padding-left: 0;
+}
+
+@media (max-width: 40rem) {
+  .ek-panel-title-row > .ek-panel-title + :not(.ek-panel-title) {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+
+  .ek-preview-team + .ek-preview-team {
+    border-left: 0;
+    border-top: 1px solid var(--color-border-default);
+  }
+}
+
+/* Compare alternatives (Figma frame 25) */
+.ek-compare-scroll {
+  overflow-x: auto;
+}
+
+.ek-compare {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+}
+
+.ek-compare th,
+.ek-compare td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ek-compare thead th {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.ek-compare tbody th {
+  font-weight: 500;
+  color: var(--color-text-muted);
+  width: 14rem;
+}
+
+.ek-compare [data-draft] {
+  background: var(--color-action-tint);
+}
+
+.ek-compare-value {
+  font-weight: 600;
+}
+
+.ek-compare-delta {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-compare-delta[data-sign='1'] {
+  color: var(--color-status-positive-text, inherit);
+}
+
+.ek-compare-delta[data-sign='-1'] {
+  color: var(--color-status-negative-text, inherit);
+}
+
+/* Compare on phone: one block per configuration (review on #62) */
+.ek-compare-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ek-compare-block[data-draft] {
+  background: var(--color-action-tint);
+}
+
+.ek-compare-rows {
+  margin: 0;
+  padding: 0 var(--space-4);
+}
+
+.ek-compare-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.ek-compare-rows dt {
+  color: var(--color-text-muted);
+}
+
+.ek-compare-rows dd {
+  margin: 0;
+  text-align: right;
+}
+
+.ek-compare-block-actions {
+  padding: var(--space-3) var(--space-4);
 }

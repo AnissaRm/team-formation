@@ -13,7 +13,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -352,3 +352,127 @@ def add_class_list_entries(
             .order_by(ClassListEntry.added_at, ClassListEntry.email)
         )
     )
+
+
+# ------------------------------------------------------------------ Find Teammates
+@dataclass(frozen=True)
+class LiveProfileRow:
+    """A registered student on the class list with their live (current) profile version,
+    or None if they never saved one. Used by Find Teammates (REQ-16: current profiles)."""
+
+    entry_id: uuid.UUID
+    student_id: uuid.UUID
+    full_name: str
+    version: ProfileVersion | None
+
+
+def class_list_live_profiles(session: Session, project_id: uuid.UUID) -> list[LiveProfileRow]:
+    """Every active student account on the class list with its live profile, in one query.
+    Entries without an account (not registered yet) are left out: they cannot use Find
+    Teammates and cannot be recommended (REQ-16, REQ-21)."""
+    rows = session.execute(
+        select(ClassListEntry.id, User.id, User.full_name, ProfileVersion)
+        .join(User, User.id == ClassListEntry.student_id)
+        .outerjoin(Profile, Profile.student_id == User.id)
+        .outerjoin(ProfileVersion, ProfileVersion.id == Profile.current_version_id)
+        .where(
+            ClassListEntry.project_id == project_id,
+            User.role == "student",
+            User.status == "active",
+        )
+        .order_by(User.full_name, User.id)
+    )
+    return [LiveProfileRow(e, s, n, v) for e, s, n, v in rows]
+
+
+# ------------------------------------------------------------------ edit (REQ-38 - 40)
+SETTING_COLUMNS = frozenset(
+    {
+        "title",
+        "course_name",
+        "description",
+        "min_team_size",
+        "max_team_size",
+        "experience_required",
+        "min_shared_hours",
+        "requests_enabled",
+        "max_links",
+        "lock_at",
+    }
+)
+
+
+def update_settings(session: Session, project: Project, changes: dict) -> None:
+    """Store the changed project columns (only the names in SETTING_COLUMNS). The service
+    has already validated them (REQ-36, REQ-38)."""
+    unknown = changes.keys() - SETTING_COLUMNS
+    if unknown:
+        raise ValueError(f"not a project setting: {sorted(unknown)}")
+    for name, value in changes.items():
+        setattr(project, name, value)
+    session.flush()
+
+
+def replace_skill_reqs(
+    session: Session, project_id: uuid.UUID, reqs: Sequence[SkillReqData]
+) -> None:
+    """The project's required skills become exactly `reqs` (REQ-33, edit)."""
+    session.execute(delete(ProjectSkillReq).where(ProjectSkillReq.project_id == project_id))
+    for req in reqs:
+        session.add(
+            ProjectSkillReq(
+                project_id=project_id,
+                skill_id=req.skill_id,
+                min_level=req.min_level,
+                members_needed=req.members_needed,
+            )
+        )
+    session.flush()
+
+
+def replace_role_reqs(session: Session, project_id: uuid.UUID, reqs: Sequence[RoleReqData]) -> None:
+    """The project's preferred roles become exactly `reqs` (REQ-33, edit)."""
+    session.execute(delete(ProjectRoleReq).where(ProjectRoleReq.project_id == project_id))
+    for req in reqs:
+        session.add(
+            ProjectRoleReq(
+                project_id=project_id, team_role_id=req.role_id, members_needed=req.members_needed
+            )
+        )
+    session.flush()
+
+
+def registered_student_ids(session: Session, project_id: uuid.UUID) -> list[uuid.UUID]:
+    """Accounts linked to the class list, for notices to all its students (REQ-39)."""
+    return list(
+        session.scalars(
+            select(ClassListEntry.student_id)
+            .where(ClassListEntry.project_id == project_id, ClassListEntry.student_id.is_not(None))
+            .order_by(ClassListEntry.added_at, ClassListEntry.id)
+        )
+    )
+
+
+def get_entry(
+    session: Session, project_id: uuid.UUID, entry_id: uuid.UUID
+) -> ClassListEntry | None:
+    """One class-list entry of this project (None if it belongs to another project)."""
+    return session.scalars(
+        select(ClassListEntry).where(
+            ClassListEntry.id == entry_id, ClassListEntry.project_id == project_id
+        )
+    ).one_or_none()
+
+
+def entries_by_ids(session: Session, entry_ids: Iterable[uuid.UUID]) -> list[ClassListEntry]:
+    ids = list(entry_ids)
+    if not ids:
+        return []
+    return list(session.scalars(select(ClassListEntry).where(ClassListEntry.id.in_(ids))))
+
+
+def remove_entry(session: Session, entry: ClassListEntry) -> None:
+    """Delete a class-list entry (REQ-38). Its snapshot and any draft team membership go
+    with it (ON DELETE CASCADE); requests are withdrawn by the service first (REQ-40)."""
+    session.delete(entry)
+    session.flush()

@@ -10,7 +10,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { errorMessage, hasErrorCode, type Schemas } from '../../api';
 import { QueryBoundary } from '../../app/QueryBoundary';
 import {
@@ -42,6 +42,15 @@ import './projectPage.css';
 
 type Project = Schemas['ProjectInstructorView'];
 
+/** Sent by Approve & Publish after a successful publication. */
+export interface TeamsPageState {
+  published?: boolean;
+  /** Compare: the option that became the draft ("Option A"). */
+  replacedBy?: string;
+  /** D32: published, but the "teams published" notifications could not be sent. */
+  notificationFailed?: boolean;
+}
+
 const KIND: Record<CriterionStatus, StatusKind> = {
   covered: 'positive',
   met: 'positive',
@@ -64,6 +73,9 @@ function TeamsView({ project }: { project: Project }) {
   const { t } = useTranslation();
   const teams = useTeams(project.id);
   const projectPath = `/instructor/projects/${project.id}`;
+  const navState = useLocation().state as TeamsPageState | null;
+  const justPublished = navState?.published === true;
+  const notNotified = justPublished && navState?.notificationFailed === true;
 
   let body;
   if (teams.isPending) {
@@ -109,12 +121,28 @@ function TeamsView({ project }: { project: Project }) {
         ← {project.title}
       </Anchor>
       <TeamsHeader project={project} configuration={teams.data} />
+      {navState?.replacedBy && (
+        <Notice tone="positive">
+          <p>{t('teamsPage.replacedNotice', { label: navState.replacedBy })}</p>
+        </Notice>
+      )}
+      {notNotified ? (
+        <Notice tone="caution" title={t('teamsPage.publishedNotNotified.title')}>
+          <p>{t('teamsPage.publishedNotNotified.body')}</p>
+        </Notice>
+      ) : (
+        justPublished && (
+          <Notice tone="positive">
+            <p>{t('teamsPage.publishedNotice')}</p>
+          </Notice>
+        )
+      )}
       {body}
     </Stack>
   );
 }
 
-function TeamsHeader({
+export function TeamsHeader({
   project,
   configuration,
 }: {
@@ -163,7 +191,11 @@ function TeamsHeader({
         {configuration && (
           <div>
             <dt>{t(published ? 'teamsPage.stats.published' : 'teamsPage.stats.draft')}</dt>
-            <dd>{formatDateTime(configuration.createdAt)}</dd>
+            <dd>
+              {formatDateTime(
+                published && project.publishedAt ? project.publishedAt : configuration.createdAt,
+              )}
+            </dd>
           </div>
         )}
       </dl>
@@ -206,6 +238,7 @@ function ConfigurationView({
             <ButtonLink to={base} kind="secondary">
               {t('teamsPage.actions.regenerate')}
             </ButtonLink>
+            <ButtonLink to={`${base}/teams/publish`}>{t('teamsPage.actions.publish')}</ButtonLink>
           </Group>
         )}
       </Group>
@@ -266,31 +299,12 @@ function ConfigurationView({
       </ul>
 
       <div className="ek-teams-table">
-        <Table.ScrollContainer minWidth={720}>
-          <Table verticalSpacing="sm" aria-label={t('teamsPage.table')}>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('teamsPage.columns.team')}</Table.Th>
-                <Table.Th>{t('teamsPage.columns.members')}</Table.Th>
-                <Table.Th>{t('teamsPage.columns.skills')}</Table.Th>
-                {showExperience && <Table.Th>{t('teamsPage.columns.experience')}</Table.Th>}
-                {showRoles && <Table.Th>{t('teamsPage.columns.roles')}</Table.Th>}
-                <Table.Th>{t('teamsPage.columns.sharedHours')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {teams.map((team) => (
-                <TeamRow
-                  key={team.id}
-                  team={team}
-                  to={`${base}/teams/${team.id}`}
-                  showExperience={showExperience}
-                  showRoles={showRoles}
-                />
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <TeamsTable
+          teams={teams}
+          base={base}
+          showExperience={showExperience}
+          showRoles={showRoles}
+        />
         <Group justify="space-between" className="ek-teams-footer" gap="sm">
           <Text size="sm" c="dimmed">
             {t('teamsPage.count', { count: teams.length })}
@@ -303,6 +317,50 @@ function ConfigurationView({
         </Group>
       </div>
     </Stack>
+  );
+}
+
+/** One row per team with the status of each criterion (frame 23); also used by Compare. */
+export function TeamsTable({
+  teams,
+  base,
+  showExperience,
+  showRoles,
+  label,
+}: {
+  teams: readonly Team[];
+  base: string;
+  showExperience: boolean;
+  showRoles: boolean;
+  label?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Table.ScrollContainer minWidth={720}>
+      <Table verticalSpacing="sm" aria-label={label ?? t('teamsPage.table')}>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>{t('teamsPage.columns.team')}</Table.Th>
+            <Table.Th>{t('teamsPage.columns.members')}</Table.Th>
+            <Table.Th>{t('teamsPage.columns.skills')}</Table.Th>
+            {showExperience && <Table.Th>{t('teamsPage.columns.experience')}</Table.Th>}
+            {showRoles && <Table.Th>{t('teamsPage.columns.roles')}</Table.Th>}
+            <Table.Th>{t('teamsPage.columns.sharedHours')}</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {teams.map((team) => (
+            <TeamRow
+              key={team.id}
+              team={team}
+              to={`${base}/teams/${team.id}`}
+              showExperience={showExperience}
+              showRoles={showRoles}
+            />
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   );
 }
 

@@ -15,8 +15,8 @@ export type TeamMember = Schemas['TeamMember'];
  * lands on a placeholder (review note on #54). Turn one on in the PR that adds the page.
  */
 export const linkedScreens = {
-  compare: false, // REQ-51 – 54
-  modify: false, // REQ-58 – 62
+  compare: true, // REQ-51 – 54
+  modify: true, // REQ-58 – 62
   teamDetails: false, // REQ-55 – 57
 } as const;
 

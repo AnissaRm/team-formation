@@ -8,5 +8,6 @@ export { AvailabilityGrid, type AvailabilityGridProps } from './AvailabilityGrid
 export { GRID_DAYS, GRID_HOURS, isGridSlot, normalizeSlots, slotOf } from './availability';
 export { CriterionRow, type CriterionRowProps, type CriterionStatus } from './CriterionRow';
 export { TeamCard, type TeamCardMember, type TeamCardProps } from './TeamCard';
+export { StudentCard, type StudentCardProps } from './StudentCard';
 export { dayName, slotsToRanges, type SlotRange } from './slotRanges';
 export { initialsOf } from './initials';
