@@ -1,6 +1,13 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
-import { db, type MockClassmate, type MockProject, type MockTeammateRequest } from './db';
+import {
+  db,
+  MOCK_STUDENT,
+  nextId,
+  type MockClassmate,
+  type MockProject,
+  type MockTeammateRequest,
+} from './db';
 
 type Schemas = components['schemas'];
 
@@ -70,9 +77,62 @@ function linksUsed(projectId: string, studentId: string): number {
 
 const maxLinks = (project: MockProject) => db.projectDetails[project.id]?.maxLinks ?? null;
 
+/** The address of a seeded demo account (db.accounts), if the student has one. */
+const emailOf = (studentId: string) =>
+  Object.values(db.accounts).find((u) => u.id === studentId)?.email;
+
+/** On the project's class list by address (a project created in the app, E2E-4). */
+const onClassList = (projectId: string, studentId: string) => {
+  const email = emailOf(studentId);
+  return !!email && (db.classLists[projectId] ?? []).some((e) => e.email === email);
+};
+
+/** MOCK_STUDENT (demo.student1) as others see them: the live profile in db.profile. */
+function mockStudent(): MockClassmate {
+  return {
+    studentId: MOCK_STUDENT.id,
+    fullName: MOCK_STUDENT.fullName,
+    skills: db.profile.skills,
+    roles: db.profile.roles,
+    slots: db.profile.slots,
+    complete: db.profile.isComplete,
+    projectIds: [],
+  };
+}
+
+const personById = (id: string): MockClassmate | undefined =>
+  id === MOCK_STUDENT.id ? mockStudent() : db.classmates.find((c) => c.studentId === id);
+
+/**
+ * In-app notification for a request (REQ-18, REQ-24, REQ-25), seen only by that student's address.
+ * Only students with a seeded account get one: the other seeded classmates never sign in.
+ */
+function notify(
+  recipientId: string,
+  type: Schemas['Notification']['type'],
+  projectId: string,
+  otherId: string,
+) {
+  const email = emailOf(recipientId);
+  if (!email) return;
+  const id = nextId();
+  db.notifications.push({
+    id,
+    type,
+    projectId,
+    payload: {
+      projectTitle: db.projects.find((p) => p.id === projectId)?.title ?? '',
+      otherStudentName: personById(otherId)?.fullName ?? '',
+    },
+    createdAt: new Date().toISOString(),
+    readAt: null,
+  });
+  db.notificationRecipients[id] = email;
+}
+
 /** The StudentCard fields only (SEC-3): never experience, email or link count. */
-function card(other: MockClassmate): Schemas['StudentCard'] {
-  const mine = new Set(db.profile.slots);
+function card(other: MockClassmate, viewerId: string): Schemas['StudentCard'] {
+  const mine = new Set(personById(viewerId)?.slots ?? []);
   const sharedSlots = other.slots.filter((s) => mine.has(s));
   return {
     studentId: other.studentId,
@@ -87,28 +147,33 @@ function card(other: MockClassmate): Schemas['StudentCard'] {
 function requestOut(r: MockTeammateRequest, viewerId: string): Schemas['TeammateRequest'] {
   const direction = r.senderId === viewerId ? 'sent' : 'received';
   const otherId = direction === 'sent' ? r.receiverId : r.senderId;
-  const other = db.classmates.find((c) => c.studentId === otherId)!;
+  const other = personById(otherId)!;
   return {
     id: r.id,
     projectId: r.projectId,
     status: r.status,
     direction,
-    other: card(other),
+    other: card(other, viewerId),
     createdAt: r.createdAt,
     answeredAt: r.answeredAt,
   };
 }
 
 /** REQ-14, flows 2a / 2b / 5a: on, and before the lock date. Then the own profile (2c, REQ-15). */
-function closedOrIncomplete(project: MockProject): Response | null {
+function closedOrIncomplete(project: MockProject, meId: string): Response | null {
   if (project.findTeammates === 'off') return error(409, 'REQUESTS_OFF');
   if (project.findTeammates === 'read_only') return error(409, 'REQUESTS_CLOSED');
-  if (!db.profile.isComplete) return error(409, 'PROFILE_INCOMPLETE');
+  if (!personById(meId)?.complete) return error(409, 'PROFILE_INCOMPLETE');
   return null;
 }
 
+/** The other students of the project: seeded classmates, and demo accounts on its class list. */
 const classmatesOf = (projectId: string, meId: string) =>
-  db.classmates.filter((c) => c.projectIds.includes(projectId) && c.studentId !== meId);
+  [...db.classmates, mockStudent()].filter(
+    (c) =>
+      c.studentId !== meId &&
+      (c.projectIds.includes(projectId) || onClassList(projectId, c.studentId)),
+  );
 
 /** The pending or accepted request between the two, either direction (REQ-23). */
 const openBetween = (projectId: string, a: string, b: string) =>
@@ -146,6 +211,14 @@ function answerHandler(action: keyof typeof ANSWERS): HttpHandler {
     if (project?.findTeammates === 'off') return error(409, 'REQUESTS_OFF');
     if (project?.findTeammates === 'read_only') return error(409, 'REQUESTS_CLOSED');
     Object.assign(r, { status: ANSWERS[action].status, answeredAt: new Date().toISOString() });
+    // The other side is told (REQ-24, REQ-25): the sender of an answer, the receiver of a cancel.
+    const NOTIFIED = {
+      accept: 'request_accepted',
+      decline: 'request_declined',
+      cancel: 'request_cancelled',
+    } as const;
+    const otherId = r.senderId === me.id ? r.receiverId : r.senderId;
+    notify(otherId, NOTIFIED[action], r.projectId, me.id);
     return json<Schemas['TeammateRequest']>(requestOut(r, me.id));
   });
 }
@@ -156,14 +229,14 @@ export const teammateHandlers: HttpHandler[] = [
     if (me instanceof Response) return me;
     const project = db.projects.find((p) => p.id === params.projectId);
     if (!project) return error(404, 'NOT_FOUND');
-    const refused = closedOrIncomplete(project);
+    const refused = closedOrIncomplete(project, me.id);
     if (refused) return refused;
     const used = linksUsed(project.id, me.id);
     const max = maxLinks(project) ?? 0;
     // Ranked best first (REQ-16); the mock ranks by shared hours. The score is never returned.
     const ranked = classmatesOf(project.id, me.id)
       .filter((c) => c.complete)
-      .map(card)
+      .map((c) => card(c, me.id))
       .sort((a, b) => b.sharedHours - a.sharedHours || a.fullName.localeCompare(b.fullName));
     const recommendations = ranked.map((c): Schemas['Recommendation'] => {
       const open = openBetween(project.id, me.id, c.studentId);
@@ -213,7 +286,7 @@ export const teammateHandlers: HttpHandler[] = [
     if (me instanceof Response) return me;
     const project = db.projects.find((p) => p.id === params.projectId);
     if (!project) return error(404, 'NOT_FOUND');
-    const refused = closedOrIncomplete(project);
+    const refused = closedOrIncomplete(project, me.id);
     if (refused) return refused;
     const { receiverId } = (await request.json()) as Partial<Schemas['SendRequest']>;
     // The contract does not name the 422 field problem; #58 answers NOT_IN_LIST.
@@ -242,6 +315,7 @@ export const teammateHandlers: HttpHandler[] = [
       answeredAt: null,
     };
     db.teammateRequests.push(created);
+    notify(other.studentId, 'request_received', project.id, me.id); // REQ-18
     return json<Schemas['TeammateRequest']>(requestOut(created, me.id), 201);
   }),
 
