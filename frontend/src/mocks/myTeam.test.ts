@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { client, isApiError, unwrap, type ApiError } from '../api';
 import { CLASSMATE, db, resetMockDb } from './db';
+import { addToClassList } from './projects';
+import { buildConfiguration } from './teams';
 import { changeMyTeam, publishMyTeam, removeMeFrom } from './myTeam';
 
 // The View Assigned Team mock follows docs/api/openapi.yaml; each test names its SRS 3.2 flow and REQ.
@@ -112,5 +114,74 @@ describe('mock: View Assigned Team (REQ-27 – 29)', () => {
     expect(await failure(myTeam())).toEqual({ status: 403, code: 'FORBIDDEN' });
     resetMockDb('none');
     expect(await failure(myTeam())).toEqual({ status: 401, code: 'NOT_AUTHENTICATED' });
+  });
+});
+
+describe('mock: View Assigned Team follows the published teams (E2E-7, REQ-28, REQ-29)', () => {
+  const demo = (n: number) => `demo.student${n}@std.medipol.edu.tr`;
+  const signIn = (n: number) => {
+    db.session = { ...db.accounts[demo(n)] };
+  };
+  const emails = async () => (await myTeam()).members.map((m) => m.email);
+
+  beforeEach(() => {
+    resetMockDb('student');
+    // 6 students in teams of up to 3: the class list order puts students 1 and 2 in one team,
+    // 3 and 4 in the other (the mock deals members round-robin); two more without an account fill them.
+    Object.assign(db.projectDetails[LOCKED], { maxTeamSize: 3 });
+    addToClassList(LOCKED, [demo(1), demo(3), demo(2), demo(4)]);
+    db.projectDetails[LOCKED].counts.students = 6; // after adding: the list sets the count
+    db.configurations[LOCKED] = buildConfiguration(LOCKED);
+    publishMyTeam(LOCKED);
+  });
+
+  it("3: each student sees their own published team and only their teammates' emails", async () => {
+    signIn(1);
+    const first = await myTeam();
+    expect(first.members.map((m) => [m.fullName, m.isMe])).toEqual([
+      ['Demo Student', true],
+      ['Demo Student 2', false],
+      [expect.any(String), false], // no account: name from the class list or null
+    ]);
+    expect(await emails()).toEqual(expect.arrayContaining([demo(1), demo(2)]));
+    expect(await emails()).not.toEqual(expect.arrayContaining([demo(3)]));
+    expect(await emails()).not.toContain(demo(4));
+
+    signIn(4);
+    const other = await myTeam();
+    expect(other.teamNumber).not.toBe(first.teamNumber);
+    expect(other.members[0]).toMatchObject({ fullName: 'Demo Student 4', isMe: true });
+    expect(await emails()).toContain(demo(3));
+    expect(await emails()).not.toContain(demo(1));
+    expect(await emails()).not.toContain(demo(2));
+  });
+
+  it('REQ-28, D5: profiles come from each account; no account means no skills or roles and no hours', async () => {
+    signIn(4);
+    const team = await myTeam();
+    const three = team.members.find((m) => m.email === demo(3))!;
+    expect(three.skills.map((s) => [s.name, s.level])).toEqual([['SQL', 'intermediate']]);
+    expect(three.roles.map((r) => r.name)).toEqual(['Back-End Developer']);
+    const noAccount = team.members.find((m) => !m.email.startsWith('demo.'))!;
+    expect(noAccount).toMatchObject({ skills: [], roles: [] });
+    // Students 3 and 4 share every slot; the member without a profile is left out (D5).
+    expect(team).toMatchObject({ sharedSlots: [9, 10, 34], sharedHours: 3 });
+  });
+
+  it("3b: after Modify Teams moves a student, they see the new team; former teammates' emails are gone", async () => {
+    signIn(4);
+    const before = await myTeam();
+    const config = db.configurations[LOCKED];
+    const from = config.teams.find((t) => t.members.some((m) => m.email === demo(4)))!;
+    const to = config.teams.find((t) => t !== from)!;
+    const moved = from.members.find((m) => m.email === demo(4))!;
+    from.members = from.members.filter((m) => m !== moved);
+    to.members = [...to.members, moved];
+
+    const after = await myTeam();
+    expect(after.teamNumber).toBe(to.number);
+    expect(after.teamNumber).not.toBe(before.teamNumber);
+    expect(await emails()).toEqual(expect.arrayContaining([demo(1), demo(2), demo(4)]));
+    expect(await emails()).not.toContain(demo(3));
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { logIn, target } from './support';
+import { logIn, navigate, target } from './support';
 
 // E2E-2 Complete the profile (REQ-8, REQ-9, REQ-10, REQ-11, REL-3). docs/test-plan.md §3.
 // Runs in English and in Turkish (USE-1), at 1280 px and at 360 px (USE-2).
@@ -48,17 +48,6 @@ const TEXT = {
 } as const;
 
 type Lang = keyof typeof TEXT;
-
-/** Clicks a main-navigation link; at 360 px the links sit in the side menu behind the burger. */
-async function navigate(page: Page, name: string) {
-  const burger = page.getByRole('button', { name: /Open menu|Menüyü aç/ });
-  if (await burger.isVisible()) {
-    await burger.click();
-    await page.locator('.mantine-AppShell-navbar').getByRole('link', { name, exact: true }).click();
-  } else {
-    await page.getByRole('banner').getByRole('link', { name, exact: true }).click();
-  }
-}
 
 async function openProfile(page: Page, t: (typeof TEXT)[Lang]) {
   await navigate(page, t.myProfile);
