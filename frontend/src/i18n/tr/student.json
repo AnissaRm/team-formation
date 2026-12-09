@@ -151,5 +151,30 @@
       "cancel": "İsteği iptal et",
       "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
     }
+  },
+  "myTeam": {
+    "status": "Takım yayınlandı",
+    "facts": {
+      "label": "Takım bilgileri",
+      "teamSize": "Takım büyüklüğü",
+      "published": "Yayınlandı"
+    },
+    "subtitle_one": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "subtitle_other": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "copyEmails": "Tüm e-postaları kopyala",
+    "copied": "E-postalar kopyalandı.",
+    "copyFailed": "E-postalar kopyalanamadı. Seçip kendiniz kopyalayın.",
+    "loading": "Takımınız yükleniyor…",
+    "retry": "Tekrar dene",
+    "noSkillsOrRoles": "Beceri veya rol belirtilmemiş",
+    "notPublished": {
+      "title": "Takımınız henüz yayınlanmadı",
+      "body": "Öğretim elemanınız takımları kilit tarihinden sonra yayınlar. Takımınız hazır olduğunda bildirim alacaksınız."
+    },
+    "notAvailable": {
+      "title": "Bu proje kullanılamıyor",
+      "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
+      "back": "Ana sayfaya dön"
+    }
   }
 }

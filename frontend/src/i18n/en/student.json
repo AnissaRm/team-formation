@@ -151,5 +151,30 @@
       "cancel": "Cancel request",
       "cancelTo": "Cancel the request to {{name}}"
     }
+  },
+  "myTeam": {
+    "status": "Team published",
+    "facts": {
+      "label": "Team facts",
+      "teamSize": "Team size",
+      "published": "Published"
+    },
+    "subtitle_one": "{{count}} member · emails are visible to your team only",
+    "subtitle_other": "{{count}} members · emails are visible to your team only",
+    "copyEmails": "Copy all emails",
+    "copied": "Emails copied.",
+    "copyFailed": "Couldn't copy the emails. Select them and copy them yourself.",
+    "loading": "Loading your team…",
+    "retry": "Retry",
+    "noSkillsOrRoles": "No skills or roles listed",
+    "notPublished": {
+      "title": "Your team isn't published yet",
+      "body": "Your instructor publishes the teams after the lock. You'll get a notification when your team is ready."
+    },
+    "notAvailable": {
+      "title": "This project isn't available",
+      "body": "The link may be wrong, or you are no longer on this project's class list.",
+      "back": "Back to Home"
+    }
   }
 }

@@ -9,6 +9,7 @@
     "hoursShort": "{{count}} h",
     "noSharedHours": "No common free hour yet.",
     "members": "Members",
+    "skills": "Skills",
     "experienced": "experienced"
   },
   "studentCard": {
