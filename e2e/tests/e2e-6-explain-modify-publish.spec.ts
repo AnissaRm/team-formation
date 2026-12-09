@@ -26,8 +26,9 @@ async function generateDraft(page: Page, title: string) {
     preferredRole: 'Tester',
     minSharedHours: 3,
   });
-  await page.getByRole('link', { name: 'Back to dashboard' }).click();
+  // Move the clock first: the dashboard then loads the project list again, now locked.
   await passLockDate(page);
+  await page.getByRole('link', { name: 'Back to dashboard' }).click();
   await page
     .getByRole('region', { name: title })
     .getByRole('link', { name: /^Generate teams/ })
