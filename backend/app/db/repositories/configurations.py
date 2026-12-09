@@ -8,6 +8,8 @@ Rules
 - At most one draft or published configuration per project (index
   uq_team_configurations_one_current). replace_draft is only called before publication.
 - A student is in at most one team per configuration (REQ-59, primary key of team_members).
+- Alternatives (kind alternative) are numbered by their revision, 1 and 2
+  (replace_alternatives); the draft keeps its own revision.
 - revision only grows: a new draft gets the old draft's revision + 1, so a page still
   showing the old draft gets STALE_REVISION instead of editing the new one by mistake.
 """
@@ -89,6 +91,63 @@ def entry_infos(session: Session, project_id: uuid.UUID) -> dict[uuid.UUID, Entr
         entry_id: EntryInfo(entry_id, student_id, full_name, email)
         for entry_id, student_id, full_name, email in rows
     }
+
+
+# ------------------------------------------------------------------ alternatives
+def get_alternatives(session: Session, project_id: uuid.UUID) -> list[TeamConfiguration]:
+    """The project's alternatives (Compare Alternatives, REQ-52), Alternative 1 first.
+
+    An alternative's revision is its number (1, 2): alternatives never change after they
+    are saved, and selecting one makes a new draft through replace_draft (old + 1, D34).
+    """
+    return list(
+        session.scalars(
+            select(TeamConfiguration)
+            .where(
+                TeamConfiguration.project_id == project_id,
+                TeamConfiguration.kind == "alternative",
+            )
+            .order_by(TeamConfiguration.revision)
+        )
+    )
+
+
+def replace_alternatives(
+    session: Session, project_id: uuid.UUID, assignments: Sequence[Sequence[Sequence[uuid.UUID]]]
+) -> list[TeamConfiguration]:
+    """Save `assignments` as the project's alternatives, numbered 1, 2 in their revision
+    (REQ-51); teams are numbered from 1.
+
+    Deletes the earlier alternatives first (their teams and members go with them, ON DELETE
+    CASCADE). The draft is never touched. Runs inside the caller's transaction: if anything
+    fails, the caller rolls back and the earlier alternatives stay (Compare Alternatives 3c).
+    """
+    session.flush()  # write the caller's pending changes before the bulk delete
+    session.execute(
+        delete(TeamConfiguration).where(
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind == "alternative",
+        )
+    )
+    saved = []
+    for number, assignment in enumerate(assignments, start=1):
+        configuration = TeamConfiguration(
+            project_id=project_id, kind="alternative", revision=number
+        )
+        session.add(configuration)
+        session.flush()
+        for team_number, entry_ids in enumerate(assignment, start=1):
+            team = Team(configuration_id=configuration.id, number=team_number)
+            session.add(team)
+            session.flush()
+            session.add_all(
+                TeamMember(configuration_id=configuration.id, team_id=team.id, entry_id=entry_id)
+                for entry_id in entry_ids
+            )
+        session.flush()
+        session.refresh(configuration)  # server default: created_at
+        saved.append(configuration)
+    return saved
 
 
 # ------------------------------------------------------------------ writes
