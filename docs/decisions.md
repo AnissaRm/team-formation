@@ -75,8 +75,13 @@ fill the gaps it leaves open.
 | D34 | Configuration and generation-run repository functions | Written by Anissa in `backend/app/db/repositories/configurations.py` and `generation_runs.py` (#49; Yosr reviewed as folder owner), as in D28. No schema change. Yosr's Mon 30 Nov item is the requests repository only (#51). A new draft's `revision` is the old draft's revision + 1 (1 only for the first draft), so a page still showing the old draft gets `STALE_REVISION`. | The generation-runs endpoints (G3) needed them before Yosr's repositories. A revision that only grows keeps the stale-data check of Modify Teams and Publish working after a regeneration (contract section 4). |
 | D35 | Where a generation run executes | On one background thread in the API process, not in a separate process. The run is committed before the job starts; one run at a time on the server; tests run the job inline. Runs left running are marked failed at server start-up and after 10 minutes (#50). | CP-SAT solves without holding Python's GIL, so the API stays responsive; no extra process on the 0.5-CPU server; nothing to pickle on Windows. Replaces the `ProcessPoolExecutor` of the roadmap's Back-End tab, step 4. |
 
+## Decided 3 Dec 2026 (posted in the group; objections until Fri 4 Dec, 15:35)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D17 | Turkish interface text | No outside proofreader. Each feature owner writes the Turkish keys of their own feature (`frontend/src/i18n/tr/<feature>.json`), and every pull request that adds or changes Turkish text is reviewed by a teammate who speaks Turkish. The full Turkish pass stays in Sprint 5 (Wed 16 Dec), and the usability test (Thu 17 Dec) is the final check. | USE-1 requires every text in Turkish. Checking the Turkish in each pull request catches mistakes when the text is written and does not depend on anyone outside the team; the full pass and the usability test with real students are the final checks. |
+
 ## Still open (see the roadmap for dates)
 
-D9 final delivery date, D13 data retention, D14 cut list,
-D17 Turkish proofreading, D20 usability-test participants, D21 working preferences in the
-instructor view.
+D9 final delivery date, D13 data retention, D14 cut list, D20 usability-test participants,
+D21 working preferences in the instructor view.
