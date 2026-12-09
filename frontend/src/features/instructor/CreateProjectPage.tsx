@@ -553,7 +553,7 @@ function FailedStep({
   );
 }
 
-function ClassListResult({ result }: { result: AddResult }) {
+export function ClassListResult({ result }: { result: AddResult }) {
   const { t } = useTranslation();
   return (
     <Stack gap={4}>

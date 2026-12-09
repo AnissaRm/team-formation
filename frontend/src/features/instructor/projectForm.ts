@@ -27,7 +27,11 @@ export interface ProjectFormText {
 }
 
 /** REQ-36 on the client: minimum ≤ maximum, members needed ≤ maximum size, lock date in the future. */
-export function makeProjectSchema(text: ProjectFormText, now: () => number = Date.now) {
+export function makeProjectSchema(
+  text: ProjectFormText,
+  now: () => number = Date.now,
+  options: { unchangedLockAt?: string } = {},
+) {
   const positive = (value: number | '') => value === '' || (Number.isInteger(value) && value >= 1);
   return z
     .object({
@@ -99,7 +103,8 @@ export function makeProjectSchema(text: ProjectFormText, now: () => number = Dat
         else if (!positive(v.maxLinks)) issue(['maxLinks'], text.atLeastOne);
       }
 
-      if (v.lockAt) {
+      // Edit Project (REQ-38): a lock date that is not changed is not checked again.
+      if (v.lockAt && v.lockAt !== options.unchangedLockAt) {
         let lock: number;
         try {
           lock = Date.parse(istanbulInputToUtc(v.lockAt));
@@ -182,6 +187,24 @@ export function copySettings(
     maxLinks: from.maxLinks ?? '',
     lockAt: utcToIstanbulInput(from.lockAt),
   };
+}
+
+/**
+ * The PATCH /projects/{id} body (REQ-38): only the settings that differ from the saved project.
+ * Both sides go through the same conversion, so formatting alone never counts as a change.
+ */
+export function toProjectUpdate(
+  values: ProjectFormValues,
+  saved: Schemas['ProjectInstructorView'],
+): Schemas['ProjectUpdate'] {
+  const next = toProjectCreate(values);
+  const before = toProjectCreate(copySettings(saved, EMPTY_FORM));
+  const update: Record<string, unknown> = {};
+  for (const key of Object.keys(next) as (keyof Schemas['ProjectCreate'])[]) {
+    if (key === 'emails') continue;
+    if (JSON.stringify(next[key]) !== JSON.stringify(before[key])) update[key] = next[key];
+  }
+  return update as Schemas['ProjectUpdate'];
 }
 
 /** Server field keys (contract names, "skillRequirements.0.membersNeeded") -> form field paths. */

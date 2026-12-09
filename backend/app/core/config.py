@@ -24,12 +24,20 @@ class Settings(BaseSettings):
     app_base_url: str = (
         "http://localhost:5173"  # front end; verification / reset links (REQ-3, REQ-5)
     )
-    email_backend: str = "console"
+    email_backend: str = "console"  # console (development, tests) or smtp (server, D2)
     email_from: str = "no-reply@example.com"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # Console backend only, never in production: also append each email as one JSON line
+    # to this file, so Playwright (a separate process) can read the verification link.
+    email_outbox_file: str = ""
 
     # --- added for core/ ----------------------------------------------------
     app_env: str = "development"  # development, test or production
     cookie_secure: bool | None = None  # Secure cookie flag (SEC-7); defaults to True in production
+    lock_job_enabled: bool = True  # every-minute lock job (REQ-26); the tests turn it off
 
     # Fixed by decisions D6, D7 and the API contract (section 4); not read from env.
     session_hours: int = 8
@@ -52,6 +60,8 @@ class Settings(BaseSettings):
             raise ValueError(
                 "SECRET_KEY must be set to at least 32 random characters in production"
             )
+        if self.is_production and self.email_outbox_file:
+            raise ValueError("EMAIL_OUTBOX_FILE is for local and CI test runs, not production")
         return self
 
     @property

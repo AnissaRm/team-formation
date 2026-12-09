@@ -5,6 +5,7 @@ import { AppProviders } from '../../app/providers';
 import { createQueryClient } from '../../app/queryClient';
 import { RequireAuth } from '../../app/RequireAuth';
 import { resetMockDb, type MockRole } from '../../mocks/db';
+import { FindTeammatesPage } from './FindTeammatesPage';
 import { HomePage } from './HomePage';
 import { ProfilePage } from './ProfilePage';
 
@@ -28,7 +29,7 @@ export function renderStudent(
         children: [
           { path: 'student', element: <HomePage /> },
           { path: 'student/profile', element: <ProfilePage /> },
-          { path: 'student/projects/:id/teammates', element: <p>find teammates</p> },
+          { path: 'student/projects/:id/teammates', element: <FindTeammatesPage /> },
           { path: 'student/projects/:id/team', element: <p>my team</p> },
         ],
       },

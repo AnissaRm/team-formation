@@ -1,0 +1,76 @@
+{
+  "title": "Approve and publish teams",
+  "subtitle": "Final check before students see their teams.",
+  "check": {
+    "title": "Final check",
+    "placed": "Every student is in exactly one team",
+    "placedDetail_one": "{{placed}} of {{total}} students placed in {{count}} team",
+    "placedDetail_other": "{{placed}} of {{total}} students placed in {{count}} teams",
+    "unplaced_one": "Not in a team: {{names}}",
+    "unplaced_other": "Not in a team ({{count}}): {{names}}",
+    "twice_one": "In two teams: {{names}}",
+    "twice_other": "In two teams ({{count}}): {{names}}",
+    "classList": "Every team member is on the class list",
+    "classListDetail": "Checked against the locked profiles",
+    "notOnList_one": "Not on the class list: {{names}}",
+    "notOnList_other": "Not on the class list ({{count}}): {{names}}",
+    "sizes": "Team sizes",
+    "sizesSame": "All teams have {{count}} members",
+    "sizesRange": "Teams have {{min}} to {{max}} members",
+    "sizesWarning_one": "{{count}} team is outside the size range. See the warnings.",
+    "sizesWarning_other": "{{count}} teams are outside the size range. See the warnings.",
+    "status": {
+      "passed": "Passed",
+      "blocked": "Blocked",
+      "warning": "Warning"
+    }
+  },
+  "warnings": {
+    "title": "Warnings",
+    "teams_one": "{{count}} team",
+    "teams_other": "{{count}} teams",
+    "none": "No warnings. Every team meets every criterion.",
+    "project": "Whole project",
+    "skillWeak": "{{name}} below the level",
+    "skillMissing": "{{name}} missing",
+    "experience": "no experienced member",
+    "role": "no {{name}}",
+    "hours": "{{hours}} h of {{minimum}} shared",
+    "sizeBadge": "Size",
+    "kind": {
+      "size": "Team size outside the range",
+      "required_skill": "Required skills not covered",
+      "experience": "No experienced member",
+      "preferred_roles": "Preferred roles not met",
+      "shared_hours": "Not enough shared hours"
+    }
+  },
+  "effects": {
+    "title": "What publishing does",
+    "all_one": "The team is published, and every student gets an in-app notification.",
+    "all_other": "All {{count}} teams are published at once, and every student gets an in-app notification.",
+    "visible": "Students see their team, teammates' emails, skills with levels and roles. Explanations and gap analysis stay visible to you only.",
+    "locked": "Generate teams and Compare alternatives close, and the settings lock. Later changes go through Edit teams."
+  },
+  "blocked": {
+    "title": "Publishing is blocked",
+    "body": "Every student on the class list must be in exactly one team. Place the students listed below, or generate the teams again.",
+    "generate": "Generate again"
+  },
+  "acknowledge_one": "I've reviewed the warning and want to publish anyway.",
+  "acknowledge_other": "I've reviewed the {{count}} warnings and want to publish anyway.",
+  "cancel": "Cancel",
+  "publish": "Publish teams",
+  "failed": "Teams were not published",
+  "checkFailed": "The final check could not be done",
+  "noDraft": "There are no teams to publish yet. Generate teams on the project page first.",
+  "alreadyPublished": "The teams were already published on {{date}}. Students can see their team.",
+  "viewTeams": "View teams",
+  "confirm": {
+    "title_one": "Publish {{count}} team?",
+    "title_other": "Publish {{count}} teams?",
+    "body": "Every student is notified and sees their team. This can't be undone.",
+    "publish": "Publish",
+    "cancel": "Cancel"
+  }
+}

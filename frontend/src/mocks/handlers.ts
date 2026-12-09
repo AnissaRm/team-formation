@@ -2,7 +2,13 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
 import { isGridSlot } from '../components/availability';
 import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
+import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
+import { teammateHandlers } from './teammates';
+import { teamHandlers } from './teams';
+import { publicationHandlers } from './publication';
+import { teamChangeHandlers } from './teamChanges';
+import { alternativeHandlers } from './alternatives';
 
 type Schemas = components['schemas'];
 
@@ -40,6 +46,15 @@ function error(
 }
 
 const unauthenticated = () => error(401, 'NOT_AUTHENTICATED');
+
+/** The signed-in person's notifications: the seeded ones, plus those addressed to their email. */
+function visibleNotifications(): Schemas['Notification'][] {
+  const email = db.session?.email.toLowerCase();
+  return db.notifications.filter((n) => {
+    const recipient = db.notificationRecipients[n.id];
+    return recipient === undefined || recipient === email;
+  });
+}
 
 // The contract: every state-changing request carries X-Requested-With: fetch.
 // The mock enforces it, so a client that forgets the header fails here as it would on the server.
@@ -130,8 +145,11 @@ export const handlers: HttpHandler[] = [
     if (!role || body.password === 'wrong') return error(401, 'INVALID_CREDENTIALS');
     if (body.email.toLowerCase().startsWith('unverified@'))
       return error(403, 'ACCOUNT_NOT_VERIFIED');
+    const email = body.email.trim().toLowerCase();
+    // A seeded demo account becomes that person (E2E-4: several students in one browser page).
+    const account = db.accounts[email];
     const base = role === 'student' ? MOCK_STUDENT : MOCK_INSTRUCTOR;
-    db.session = { ...base, email: body.email.trim().toLowerCase() };
+    db.session = account ? { ...account } : { ...base, email };
     return json<Schemas['User']>(db.session);
   }),
 
@@ -312,7 +330,7 @@ export const handlers: HttpHandler[] = [
   // --- Notifications ------------------------------------------------------------------------
   http.get(api('/notifications'), () => {
     if (!db.session) return unauthenticated();
-    const items = [...db.notifications].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const items = visibleNotifications().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json<Schemas['NotificationList']>({
       unreadCount: items.filter((n) => n.readAt === null).length,
       items,
@@ -323,7 +341,10 @@ export const handlers: HttpHandler[] = [
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     if (!db.session) return unauthenticated();
     const now = new Date().toISOString();
-    db.notifications = db.notifications.map((n) => ({ ...n, readAt: n.readAt ?? now }));
+    const mine = new Set(visibleNotifications().map((n) => n.id));
+    db.notifications = db.notifications.map((n) =>
+      mine.has(n.id) ? { ...n, readAt: n.readAt ?? now } : n,
+    );
     return empty(204);
   }),
 
@@ -338,4 +359,22 @@ export const handlers: HttpHandler[] = [
 
   // --- Project screens (create, read, class list): src/mocks/projects.ts ----------------------
   ...projectHandlers,
+
+  // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
+  ...teammateHandlers,
+
+  // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
+  ...generationHandlers,
+
+  // --- Teams, draft or published: src/mocks/teams.ts --------------------------------------------
+  ...teamHandlers,
+
+  // --- Approve & Publish Teams: src/mocks/publication.ts ------------------------------------------
+  ...publicationHandlers,
+
+  // --- Modify Teams (preview and save one change): src/mocks/teamChanges.ts ---------------------
+  ...teamChangeHandlers,
+
+  // --- Compare Alternative Configurations: src/mocks/alternatives.ts -------------------------------
+  ...alternativeHandlers,
 ];

@@ -244,3 +244,21 @@ def test_is_on_class_list_still_works(db_session):
     repo.add_class_list_entries(db_session, p.id, [std("ali")])
     assert repo.is_on_class_list(db_session, p.id, std("ali").replace("ali", "ALI", 1))
     assert not repo.is_on_class_list(db_session, p.id, std("ece"))
+
+
+def test_snapshot_is_complete(db_session):
+    """After the lock date, profileComplete reads the snapshot the project uses (REQ-12)."""
+    from sqlalchemy import text
+
+    p = _project(db_session, _instructor(db_session))
+    (entry,) = repo.add_class_list_entries(db_session, p.id, [std("ali")])
+    assert repo.snapshot_is_complete(db_session, p.id, std("ali")) is None  # not locked yet
+    db_session.execute(
+        text(
+            "INSERT INTO profile_snapshots (entry_id, profile_version_id, taken_at, is_complete) "
+            "VALUES (:e, NULL, :t, false)"
+        ),
+        {"e": entry.id, "t": T0},
+    )
+    assert repo.snapshot_is_complete(db_session, p.id, std("ali")) is False
+    assert repo.snapshot_is_complete(db_session, p.id, std("ece")) is None

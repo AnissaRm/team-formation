@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { isGridSlot, normalizeSlots, slotOf } from './availability';
+import { setLanguage } from '../i18n';
 import { renderUi } from '../test/renderUi';
 
 const total = (hours: number) => `${hours} h`;
@@ -119,5 +120,111 @@ describe('AvailabilityGrid', () => {
       'aria-selected',
       'false',
     );
+  });
+
+  describe('read-only mode (REQ-49: shared hours)', () => {
+    // Monday 10:00–12:00 and Wednesday 14:00–18:00: 6 hours.
+    const SLOTS = [10, 11, 62, 63, 64, 65];
+
+    it('renders the given slots and nothing else as free', () => {
+      renderUi(<AvailabilityGrid label="Shared hours" value={SLOTS} readOnly totalLabel={total} />);
+      const free = screen.getAllByRole('gridcell', { selected: true });
+      expect(free.map((c) => c.getAttribute('aria-label'))).toEqual([
+        'Monday 10:00',
+        'Monday 11:00',
+        'Wednesday 14:00',
+        'Wednesday 15:00',
+        'Wednesday 16:00',
+        'Wednesday 17:00',
+      ]);
+      expect(screen.getByText('6 h')).toBeInTheDocument();
+    });
+
+    it('a click or a drag changes nothing and no cell takes focus', async () => {
+      const spy = vi.fn();
+      renderUi(
+        <AvailabilityGrid
+          label="Shared hours"
+          value={SLOTS}
+          onChange={spy}
+          readOnly
+          totalLabel={total}
+        />,
+      );
+      const user = userEvent.setup();
+      const off = screen.getByRole('gridcell', { name: 'Tuesday 09:00' });
+      const on = screen.getByRole('gridcell', { name: 'Monday 10:00' });
+      await user.click(off);
+      await user.click(on);
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: off },
+        { target: on },
+        { keys: '[/MouseLeft]' },
+      ]);
+      await user.tab();
+      expect(spy).not.toHaveBeenCalled();
+      expect(off).toHaveAttribute('aria-selected', 'false');
+      expect(on).toHaveAttribute('aria-selected', 'true');
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('marks the highlighted hours as shared and names them in the summary', () => {
+      renderUi(
+        <AvailabilityGrid
+          label="Shared hours"
+          value={SLOTS}
+          highlight={[11, 62]}
+          readOnly
+          totalLabel={total}
+        />,
+      );
+      const marked = document.querySelectorAll('[role="gridcell"][data-shared]');
+      expect([...marked].map((c) => c.getAttribute('aria-label'))).toEqual([
+        'Monday 11:00',
+        'Wednesday 14:00',
+      ]);
+      expect(screen.getByRole('grid', { name: 'Shared hours' })).toHaveAccessibleDescription(
+        'Free 6 h a week: Mon 10–12, Wed 14–18. Shared with the team, 2 h: Mon 11–12, Wed 14–15.',
+      );
+    });
+
+    it('the editable grid ignores highlight and has no summary', () => {
+      renderUi(<Editable initial={[10]} />);
+      expect(document.querySelector('[data-shared]')).toBeNull();
+      expect(screen.getByRole('grid')).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('summary for screen readers in English, also when nothing is free', () => {
+      const { unmount } = renderUi(
+        <AvailabilityGrid label="Shared hours" value={SLOTS} readOnly totalLabel={total} />,
+      );
+      expect(screen.getByRole('grid')).toHaveAccessibleDescription(
+        'Free 6 h a week: Mon 10–12, Wed 14–18.',
+      );
+      unmount();
+      renderUi(<AvailabilityGrid label="Shared hours" value={[]} readOnly totalLabel={total} />);
+      expect(screen.getByRole('grid')).toHaveAccessibleDescription('No free hours marked.');
+    });
+
+    it('summary for screen readers in Turkish (D17)', async () => {
+      await setLanguage('tr');
+      renderUi(
+        <AvailabilityGrid
+          label="Ortak saatler"
+          value={SLOTS}
+          highlight={[11]}
+          readOnly
+          totalLabel={total}
+        />,
+      );
+      expect(screen.getByRole('grid')).toHaveAccessibleDescription(
+        'Haftada 6 saat boş: Pzt 10–12, Çar 14–18. Ekiple ortak, 1 saat: Pzt 11–12.',
+      );
+      expect(screen.getByRole('gridcell', { name: 'Pazartesi 10:00' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
   });
 });
