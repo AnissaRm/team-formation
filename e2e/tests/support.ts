@@ -90,6 +90,7 @@ export async function createProject(
     maxLinks = 2,
     requiredSkill,
     preferredRole,
+    minSharedHours,
   }: {
     title: string;
     emails: string[];
@@ -100,6 +101,8 @@ export async function createProject(
     requiredSkill?: string;
     /** One preferred role, picked from the shared list (e.g. "Tester"). */
     preferredRole?: string;
+    /** Minimum shared meeting hours per week (the form's default is 0, no minimum). */
+    minSharedHours?: number;
   },
 ) {
   await page.getByRole('link', { name: 'New project' }).last().click();
@@ -116,6 +119,8 @@ export async function createProject(
     await page.getByRole('button', { name: 'Add a preferred role' }).click();
     await pick(page, 'Role 1', preferredRole);
   }
+  if (minSharedHours !== undefined)
+    await page.getByLabel(/Minimum shared meeting hours/).fill(String(minSharedHours));
   await page.getByLabel(/Profile lock date and time/).fill(lockDateInput());
   await page.getByRole('switch', { name: 'Students can send teammate requests' }).check();
   await page.getByLabel(/Maximum requests per student/).fill(String(maxLinks));
