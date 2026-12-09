@@ -2,34 +2,154 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { db } from '../mocks/db';
 import { server } from '../mocks/server';
 import { renderApp } from '../test/utils';
 
 const url = (path: string) => `*/api/v1${path}`;
+const OPEN = '00000000-0000-4000-8000-000000000901';
+const LOCKED = '00000000-0000-4000-8000-000000000902';
+const mainNav = () => screen.findByRole('navigation', { name: 'Main navigation' });
 
 describe('AppLayout', () => {
-  it('shows the navigation of a student', async () => {
+  it('shows the navigation of a student, with My profile in the account menu', async () => {
     renderApp('/student', { role: 'student' });
     await screen.findByRole('heading', { name: 'Your projects' });
-    const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
-    expect(within(nav).getByRole('link', { name: 'My projects' })).toHaveAttribute(
-      'href',
-      '/student',
-    );
-    expect(within(nav).getByRole('link', { name: 'My profile' })).toHaveAttribute(
+    const nav = await mainNav();
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/student');
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    // One row per project; only the open project is expanded.
+    expect(
+      await within(nav).findByRole('link', { name: 'Software Engineering Term Project' }),
+    ).toHaveAttribute('href', `/student/projects/${OPEN}/teammates`);
+    expect(within(nav).getByRole('link', { name: 'Databases Group Assignment' })).toBeVisible();
+    expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
+    // Pages that do not exist yet have no item (Anissa, 9 Dec).
+    for (const name of ['Inbox', 'Requirements', 'Account'])
+      expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    expect(await screen.findByRole('menuitem', { name: 'My profile' })).toHaveAttribute(
       'href',
       '/student/profile',
     );
-    expect(within(nav).queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
   });
 
-  it('shows the navigation of an instructor', async () => {
-    renderApp('/instructor', { role: 'instructor' });
-    await screen.findByRole('heading', { name: 'Projects', level: 1 });
-    const nav = screen.getAllByRole('navigation', { name: 'Main navigation' })[0];
-    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+  it('expands the open project: requests badge, dimmed My team and Your links', async () => {
+    renderApp(`/student/projects/${OPEN}/teammates`, { role: 'student' });
+    const nav = await mainNav();
+    const find = await within(nav).findByRole('link', { name: 'Find teammates' });
+    expect(find).toHaveAttribute('aria-current', 'page');
+    // One request waits for this student's answer (seeded).
+    const requests = await within(nav).findByRole('link', { name: 'Requests, 1 waiting' });
+    expect(requests).toHaveAttribute('href', `/student/projects/${OPEN}/teammates?tab=requests`);
+    const myTeam = within(nav).getByRole('link', { name: 'My team' });
+    expect(myTeam).toHaveAttribute('aria-disabled', 'true');
+    expect(myTeam).toHaveAccessibleDescription('After the instructor publishes');
+    const links = await screen.findByRole('region', { name: 'Your links' });
+    expect(links).toHaveTextContent('1 of 2');
+    expect(links).toHaveTextContent('0 accepted · 1 pending · 1 free');
+
+    await userEvent.click(requests);
+    await waitFor(() => expect(requests).toHaveAttribute('aria-current', 'page'));
+    expect(find).not.toHaveAttribute('aria-current');
+  });
+
+  it('after the lock: rows stay, no requests badge, links still shown', async () => {
+    renderApp(`/student/projects/${LOCKED}/teammates?tab=requests`, { role: 'student' });
+    const nav = await mainNav();
+    expect(await within(nav).findByRole('link', { name: 'Requests' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Find teammates' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Your links' })).toHaveTextContent(
+      '1 accepted',
+    );
+  });
+
+  it('hides Find teammates, Requests and Your links when requests are off; My team once published', async () => {
+    renderApp(`/student`, { role: 'student' });
+    db.projects[0]!.findTeammates = 'off';
+    db.projects[0]!.teamsPublished = true;
+    const nav = await mainNav();
+    await userEvent.click(
+      await within(nav).findByRole('link', { name: 'Software Engineering Term Project' }),
+    );
+    const myTeam = await within(nav).findByRole('link', { name: 'My team' });
+    expect(myTeam).toHaveAttribute('href', `/student/projects/${OPEN}/team`);
+    expect(myTeam).toHaveAttribute('aria-current', 'page');
+    expect(myTeam).not.toHaveAttribute('aria-disabled');
+    expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: /^Requests/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Your links' })).not.toBeInTheDocument();
+  });
+
+  it('shows the navigation of an instructor, with the open project and its lock date', async () => {
+    renderApp(`/instructor/projects/${OPEN}`, { role: 'instructor' });
+    const nav = await mainNav();
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/instructor');
     expect(within(nav).getByRole('link', { name: 'New project' })).toBeInTheDocument();
+    expect(await within(nav).findByRole('link', { name: 'Overview' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Teams' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${OPEN}/teams`,
+    );
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${OPEN}/edit`,
+    );
+    expect(within(nav).queryByRole('link', { name: 'Students' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
+    const lock = await screen.findByRole('region', { name: 'Profile lock' });
+    expect(lock).toHaveTextContent('11 Dec, 23:59');
+    expect(lock).not.toHaveTextContent('Draft hidden from students');
+  });
+
+  it('marks Teams with "!" while the draft has warnings, and says the draft is hidden', async () => {
+    renderApp(`/instructor/projects/${LOCKED}/teams`, { role: 'instructor' });
+    db.projectDetails[LOCKED]!.state = 'drafted';
+    server.use(
+      http.get(url('/projects/:projectId/publication-check'), () =>
+        HttpResponse.json({
+          revision: 1,
+          blocking: [],
+          warnings: [{ kind: 'team_size', teamId: 't1', teamNumber: 1, detail: {} }],
+        }),
+      ),
+      http.get(url('/projects/:projectId/teams'), () =>
+        HttpResponse.json({ code: 'NO_DRAFT', message: 'No draft' }, { status: 409 }),
+      ),
+    );
+    const nav = await mainNav();
+    expect(
+      await within(nav).findByRole('link', { name: 'Teams, Draft has warnings' }),
+    ).toHaveAttribute('aria-current', 'page');
+    const lock = screen.getByRole('region', { name: 'Profile lock' });
+    expect(lock).toHaveTextContent('Passed 04 Dec');
+    expect(lock).toHaveTextContent('Draft hidden from students');
+  });
+
+  it('opens the drawer with the burger, moves the focus into it and closes it with Escape', async () => {
+    renderApp('/student', { role: 'student' });
+    await screen.findByRole('heading', { name: 'Your projects' });
+    // jsdom applies Mantine's `hiddenFrom="sm"` at any width, so the burger has no accessible
+    // name here; find it by its label.
+    const burgerNamed = (name: string) => screen.getByLabelText(name, { selector: 'button' });
+    const burger = burgerNamed('Open menu');
+    expect(burger).toHaveAttribute('aria-expanded', 'false');
+    expect(burger).toHaveAttribute('aria-controls', (await mainNav()).id);
+    await userEvent.click(burger);
+    expect(burger).toHaveAttribute('aria-expanded', 'true');
+    expect(within(await mainNav()).getByRole('link', { name: 'Home' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(burgerNamed('Open menu')).toHaveAttribute('aria-expanded', 'false');
+    // Focus returning to the burger is checked in the browser: jsdom will not focus an element
+    // that the `hiddenFrom` class hides.
   });
 
   it('switches the language, saves it with PATCH /auth/me and keeps it', async () => {
@@ -88,6 +208,24 @@ describe('AppLayout', () => {
     expect(await screen.findByText('You received a teammate request')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Mark all as read' }));
     expect(await screen.findByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  it('links a published-teams notification to My team', async () => {
+    const { router } = renderApp('/student', { role: 'student' });
+    db.notifications.unshift({
+      id: '00000000-0000-4000-8000-000000000899',
+      type: 'teams_published',
+      projectId: OPEN,
+      payload: { projectTitle: 'Software Engineering Term Project' },
+      createdAt: '2026-12-01T09:00:00Z',
+      readAt: null,
+    });
+    await userEvent.click(await screen.findByRole('button', { name: '3 unread notifications' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Teams were published' }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/student/projects/${OPEN}/team`),
+    );
+    expect(screen.queryByRole('link', { name: 'Teams were published' })).not.toBeInTheDocument();
   });
 
   it('logs out, clears the session and returns to /login', async () => {

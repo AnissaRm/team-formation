@@ -55,7 +55,7 @@ async function completeProfile(page: Page) {
 
 /** From the student home: the project's card, then Find Teammates. */
 async function openTeammates(page: Page, title: string) {
-  await navigate(page, 'My projects');
+  await navigate(page, 'Home');
   await page
     .getByRole('region', { name: title })
     .getByRole('button', { name: 'Open project' })
