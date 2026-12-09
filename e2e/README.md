@@ -10,6 +10,7 @@ Playwright tests of the use-case flows (E2E-1 … E2E-8 and the full chain), as 
 | E2E-2 Complete the profile | `tests/e2e-2-profile.spec.ts` | G2 |
 | E2E-3 Create a project with a pasted class list | `tests/e2e-3-create-project.spec.ts` | G3 |
 | E2E-4 Teammate request at the maximum | `tests/e2e-4-teammate-requests.spec.ts` | G3 |
+| E2E-5 After the lock date, generate teams | `tests/e2e-5-lock-and-generate.spec.ts` | G4 |
 
 ## Run locally (Windows PowerShell or any shell)
 
@@ -33,9 +34,15 @@ Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright sho
   E2E-4 takes turns as one instructor and four students (`demo.student1` … `demo.student4`) in
   one page, so it logs out and in instead of reloading. The mock seeds students 2 to 4 as
   classmates with complete profiles; they join a project when its class list names them.
+  E2E-5 passes the lock date by moving the page's clock (`page.clock.setSystemTime`): the mock
+  runs in the page and locks a project created in the app once its lock date has passed, expiring
+  its pending requests (`frontend/src/mocks/clock.ts`). Students 5 and 6 are only class-list
+  members, so they need no account.
 - `E2E_TARGET=stack`: a running stack at `E2E_BASE_URL` (back end + test database + built front end).
   Also needs `E2E_PASSWORD` (`SEED_DEMO_PASSWORD`). Runs one scenario at a time, because the
   runs share the seeded accounts. Switch CI to this once auth and profiles run on the test server.
+- Lock date on the stack (E2E-5): the test plan's "test hook moves the server clock"
+  (`core.clock.now()`) is not built yet; `passLockDate()` stops with a clear error there.
 - Verification links on the stack: not decided. There are no test-only endpoints (agreed 24 Nov);
   one option is the console email backend writing to a file that Playwright reads, outside
   production only. To be agreed with Yosr before it is built. Until then E2E-1 runs on the mock
