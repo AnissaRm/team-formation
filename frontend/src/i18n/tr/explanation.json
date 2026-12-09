@@ -43,12 +43,6 @@
   },
   "summary": {
     "title": "Yapılandırma özeti",
-    "requiredSkills": "Gerekli beceriler",
-    "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
-    "experience": "Deneyim",
-    "preferredRoles": "Tercih edilen roller",
-    "sharedHours": "Ortak saatler",
-    "teamsMet": "{{total}} takımdan {{met}} tanesi Karşılandı",
     "incomplete_one": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu.",
     "incomplete_other": "Kilit anında {{count}} öğrencinin tamamlanmış profili yoktu."
   },

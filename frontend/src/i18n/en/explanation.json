@@ -43,12 +43,6 @@
   },
   "summary": {
     "title": "Configuration summary",
-    "requiredSkills": "Required skills",
-    "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
-    "experience": "Experience",
-    "preferredRoles": "Preferred roles",
-    "sharedHours": "Shared hours",
-    "teamsMet": "{{met}} of {{total}} teams Met",
     "incomplete_one": "{{count}} student had no complete profile at the lock.",
     "incomplete_other": "{{count}} students had no complete profile at the lock."
   },

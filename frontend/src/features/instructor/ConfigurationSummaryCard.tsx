@@ -10,7 +10,8 @@ export interface ConfigurationSummaryCardProps {
 }
 
 /**
- * Counts per criterion for one configuration (REQ-52). Shows each criterion on its own and never
+ * Counts per criterion for one configuration (REQ-52), in the Teams page's words
+ * (teamsPage.criteria / teamsPage.summary, as agreed on #54 and #62), so the two never drift. Shows each criterion on its own and never
  * a combined score. Criteria the project does not configure (null) are left out.
  */
 export function ConfigurationSummaryCard({ summary, title }: ConfigurationSummaryCardProps) {
@@ -22,25 +23,25 @@ export function ConfigurationSummaryCard({ summary, title }: ConfigurationSummar
   const rows: { label: string; value: string }[] = [];
   if (hasSkills) {
     rows.push({
-      label: t('explanation.summary.requiredSkills'),
-      value: t('explanation.summary.skillCounts', skills),
+      label: t('teamsPage.criteria.requiredSkills'),
+      value: t('teamsPage.summary.skillCounts', skills),
     });
   }
   if (summary.experience) {
     rows.push({
-      label: t('explanation.summary.experience'),
-      value: t('explanation.summary.teamsMet', { ...summary.experience }),
+      label: t('teamsPage.criteria.experience'),
+      value: t('teamsPage.summary.met', { ...summary.experience }),
     });
   }
   if (summary.preferredRoles) {
     rows.push({
-      label: t('explanation.summary.preferredRoles'),
-      value: t('explanation.summary.teamsMet', { ...summary.preferredRoles }),
+      label: t('teamsPage.criteria.preferredRoles'),
+      value: t('teamsPage.summary.met', { ...summary.preferredRoles }),
     });
   }
   rows.push({
-    label: t('explanation.summary.sharedHours'),
-    value: t('explanation.summary.teamsMet', { ...summary.sharedHours }),
+    label: t('teamsPage.criteria.sharedHours'),
+    value: t('teamsPage.summary.met', { ...summary.sharedHours }),
   });
 
   return (

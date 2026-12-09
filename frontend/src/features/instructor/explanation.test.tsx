@@ -209,8 +209,8 @@ describe('ConfigurationSummaryCard', () => {
   it('shows a count per configured criterion and no combined score', () => {
     renderUi(<ConfigurationSummaryCard summary={summary} />);
     expect(screen.getByText('4 Covered / 1 Weak / 1 Missing')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2 teams Met')).toBeInTheDocument();
-    expect(screen.getByText('2 of 2 teams Met')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 met')).toBeInTheDocument();
+    expect(screen.getByText('2 of 2 met')).toBeInTheDocument();
     expect(screen.queryByText('Experience')).not.toBeInTheDocument();
     expect(screen.getByText('1 student had no complete profile at the lock.')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
