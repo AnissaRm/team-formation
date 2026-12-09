@@ -1,6 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
-import { CLASSMATE, db, type MockMyTeam } from './db';
+import { CLASSMATE, db, MOCK_STUDENT, type MockMyTeam } from './db';
 
 type Schemas = components['schemas'];
 
@@ -8,9 +8,15 @@ type Schemas = components['schemas'];
 // GET /projects/{projectId}/my-team, as in docs/api/openapi.yaml. The real endpoint is Liwa's (D16).
 //
 // Before publication: published=false and every other field empty or null (REQ-27, 2a).
-// After publication: the student's current team from the snapshots (REQ-28): Team 3 with Ayla,
-// Kerem and Deniz unless a test sets another team. Deniz has no complete profile, so she has no
-// skills or roles and is left out of the shared hours (D5).
+// After publication: the student's current team (REQ-28), found in this order:
+//  1. a team set with changeMyTeam() (tests);
+//  2. the team of the published configuration (db.configurations: Generate, Modify, Publish) that
+//     lists the signed-in account's email, so each demo student sees their own team (E2E-7) and a
+//     change in Modify Teams shows at once (3b);
+//  3. otherwise Team 3 with Ayla, Kerem and Deniz.
+// Skills, roles and slots come from the person's profile: the demo student's own (db.profile),
+// the demo classmates' and seeded classmates'. Nobody else has one: empty skills and roles, and
+// left out of the shared hours like any incomplete profile (D5).
 // Test helpers: publishMyTeam(id) (Approve & Publish), changeMyTeam(id, ...) (Modify Teams, 3b),
 // removeMeFrom(id) (removed from the class list before publication: 404, "not available").
 
@@ -77,41 +83,91 @@ function notPublished(): Schemas['MyTeam'] {
   };
 }
 
-function myTeam(projectId: string, me: Schemas['User']): Schemas['MyTeam'] {
-  const team = teamOf(projectId);
+interface Person {
+  studentId: string | null;
+  fullName: string | null;
+  email: string;
+  skills: Schemas['SkillLevel'][];
+  roles: Schemas['TeamRole'][];
+  /** null: no complete profile, left out of the shared hours (D5). */
+  slots: number[] | null;
+}
+
+/** Skills, roles and slots of a student account; empty when they have no profile. */
+function profileOf(studentId: string | null): Pick<Person, 'skills' | 'roles' | 'slots'> {
+  if (studentId === MOCK_STUDENT.id) {
+    const p = db.profile;
+    return { skills: p.skills, roles: p.roles, slots: p.isComplete ? p.slots : null };
+  }
+  const c = db.classmates.find((m) => m.studentId === studentId);
+  if (!c) return { skills: [], roles: [], slots: null };
+  return { skills: c.skills, roles: c.roles, slots: c.complete ? c.slots : null };
+}
+
+const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** A member of a published team, by email: the account behind it, if there is one. */
+function personFromMember(member: Schemas['TeamMember'], me: Schemas['User']): Person {
+  const account = sameEmail(member.email, me.email) ? me : db.accounts[member.email.toLowerCase()];
+  const studentId = account?.id ?? member.studentId;
+  return {
+    studentId,
+    fullName: account?.fullName ?? member.fullName,
+    email: member.email,
+    ...(account ? profileOf(account.id) : { skills: [], roles: [], slots: null }),
+  };
+}
+
+/** Number and people of the signed-in student's current team (see the order above). */
+function currentTeam(projectId: string, me: Schemas['User']): { number: number; people: Person[] } {
+  const meAsPerson: Person = {
+    studentId: me.id,
+    fullName: me.fullName,
+    email: me.email,
+    ...profileOf(me.id),
+  };
+  const set = db.myTeams[projectId];
+  const published = db.configurations[projectId]?.teams.find((t) =>
+    t.members.some((m) => sameEmail(m.email, me.email)),
+  );
+  if (!set && published) {
+    const people = published.members.map((m) => personFromMember(m, me));
+    return { number: published.number, people };
+  }
+  const team = set ?? DEFAULT_TEAM;
   const others = team.memberIds
     .map((id) => db.classmates.find((c) => c.studentId === id))
-    .filter((c) => c !== undefined);
-  const profile = db.profile;
-
-  // Only the Teammate fields (REQ-28, SEC-3): never experience, explanations or statuses.
-  const members: Schemas['Teammate'][] = [
-    {
-      studentId: me.id,
-      fullName: me.fullName,
-      email: me.email,
-      skills: profile.skills,
-      roles: profile.roles,
-      isMe: true,
-    },
-    ...others.map((c) => ({
+    .filter((c) => c !== undefined)
+    .map((c) => ({
       studentId: c.studentId,
       fullName: c.fullName,
       email: emailOf(c.fullName),
       skills: c.skills,
       roles: c.roles,
-      isMe: false,
-    })),
-  ];
+      slots: c.complete ? c.slots : null,
+    }));
+  return { number: team.number, people: [meAsPerson, ...others] };
+}
 
-  const sharedSlots = sharedSlotsOf([
-    ...(profile.isComplete ? [profile.slots] : []),
-    ...others.filter((c) => c.complete).map((c) => c.slots),
-  ]);
+function myTeam(projectId: string, me: Schemas['User']): Schemas['MyTeam'] {
+  const { number, people } = currentTeam(projectId, me);
+  const isMe = (p: Person) => sameEmail(p.email, me.email);
+  const ordered = [...people.filter(isMe), ...people.filter((p) => !isMe(p))];
+
+  // Only the Teammate fields (REQ-28, SEC-3): never experience, explanations or statuses.
+  const members: Schemas['Teammate'][] = ordered.map((p) => ({
+    studentId: p.studentId,
+    fullName: p.fullName,
+    email: p.email,
+    skills: p.skills,
+    roles: p.roles,
+    isMe: isMe(p),
+  }));
+  const sharedSlots = sharedSlotsOf(ordered.map((p) => p.slots).filter((slots) => slots !== null));
 
   return {
     published: true,
-    teamNumber: team.number,
+    teamNumber: number,
     members,
     sharedHours: sharedSlots.length,
     sharedSlots,
