@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { client, isApiError, unwrap, unwrapWithStatus, type ApiError } from '../api';
-import { CLASSMATE, db, resetMockDb } from './db';
+import { CLASSMATE, DEMO_STUDENT, db, resetMockDb } from './db';
 import { lockProject } from './teammates';
 
 // The Find Teammates mock follows docs/api/openapi.yaml; each test names its SRS 3.2 flow and REQ.
@@ -233,5 +233,49 @@ describe('Find Teammates mock: answering (REQ-24 – 26)', () => {
       details: { status: 'expired' },
     });
     expect((await myRequests()).state).toBe('read_only');
+  });
+});
+
+describe('Find Teammates mock: demo classmates for E2E-4', () => {
+  const demo = (n: number) => `demo.student${n}@std.medipol.edu.tr`;
+  const logIn = (email: string) =>
+    unwrap(client.POST('/auth/login', { body: { email, password: 'longenough' } }));
+  const latest = async () => (await unwrap(client.GET('/notifications'))).items[0];
+
+  it('a demo address signs in as that student', async () => {
+    expect(await logIn(demo(2))).toMatchObject({
+      id: DEMO_STUDENT[2].id,
+      fullName: 'Demo Student 2',
+      role: 'student',
+    });
+  });
+
+  it('a classmate on the class list is recommended; send and accept notify the other side', async () => {
+    resetMockDb('instructor');
+    await unwrap(
+      client.POST('/projects/{projectId}/class-list', {
+        ...project(OPEN),
+        body: { emails: [demo(1), demo(2)] },
+      }),
+    );
+    await logIn(demo(1));
+    completeProfile();
+    const names = (await recommendations()).recommendations.map((c) => c.fullName);
+    expect(names).toContain('Demo Student 2');
+    expect(names).not.toContain('Demo Student 3'); // not on the class list
+
+    const { data } = await send(DEMO_STUDENT[2].id);
+    await logIn(demo(2));
+    expect(await latest()).toMatchObject({
+      type: 'request_received',
+      payload: { otherStudentName: 'Demo Student' },
+    });
+    await accept(data.id);
+
+    await logIn(demo(1));
+    expect(await latest()).toMatchObject({
+      type: 'request_accepted',
+      payload: { otherStudentName: 'Demo Student 2' },
+    });
   });
 });

@@ -121,6 +121,12 @@ export interface MockDb {
   notificationRecipients: Record<string, string>;
   /** D32: the post-commit notification batch fails; the change stays saved (notificationFailed: true). */
   failNotifications: boolean;
+  /**
+   * Seeded sign-in accounts by email (the test plan's demo accounts): logging in with one of these
+   * addresses becomes that person. demo.student1 is MOCK_STUDENT (profile: db.profile); students 2 – 4
+   * are classmates with complete profiles, on the class list of any project that lists their address.
+   */
+  accounts: Record<string, Schemas['User']>;
   /** The signed-in student's team per published project, when not the default (src/mocks/myTeam.ts). */
   myTeams: Record<string, MockMyTeam>;
 }
@@ -319,6 +325,62 @@ function seedTeammateRequests(): MockTeammateRequest[] {
   ];
 }
 
+/** The test plan's demo students 2 – 4 (E2E-4): their ids and names. */
+export const DEMO_STUDENT = {
+  2: { id: uuid(312), fullName: 'Demo Student 2' },
+  3: { id: uuid(313), fullName: 'Demo Student 3' },
+  4: { id: uuid(314), fullName: 'Demo Student 4' },
+} as const;
+
+const demoEmail = (n: number) => `demo.student${n}@std.medipol.edu.tr`;
+
+function seedAccounts(): Record<string, Schemas['User']> {
+  const student = (id: string, fullName: string, n: number): Schemas['User'] => ({
+    id,
+    email: demoEmail(n),
+    fullName,
+    role: 'student',
+    language: 'en',
+  });
+  return {
+    [demoEmail(1)]: { ...MOCK_STUDENT, email: demoEmail(1) },
+    ...Object.fromEntries(
+      ([2, 3, 4] as const).map((n) => [
+        demoEmail(n),
+        student(DEMO_STUDENT[n].id, DEMO_STUDENT[n].fullName, n),
+      ]),
+    ),
+  };
+}
+
+/** Demo students 2 – 4 with complete profiles; on no seeded project (only on class lists that name them). */
+function seedDemoClassmates(): MockClassmate[] {
+  const skill = (i: number, level: Schemas['Level']) => ({
+    skillId: uuid(100 + i),
+    name: SKILLS[i],
+    level,
+  });
+  const role = (i: number) => ({ id: uuid(200 + i), name: ROLES[i] });
+  const person = (
+    n: 2 | 3 | 4,
+    skills: Schemas['SkillLevel'][],
+    roles: Schemas['TeamRole'][],
+  ): MockClassmate => ({
+    studentId: DEMO_STUDENT[n].id,
+    fullName: DEMO_STUDENT[n].fullName,
+    skills,
+    roles,
+    slots: [9, 10, 34], // Monday 09:00 – 11:00, Tuesday 10:00
+    complete: true,
+    projectIds: [],
+  });
+  return [
+    person(2, [skill(1, 'advanced')], [role(3)]),
+    person(3, [skill(3, 'intermediate')], [role(4)]),
+    person(4, [skill(4, 'beginner')], [role(2)]),
+  ];
+}
+
 export function userForRole(role: MockRole): Schemas['User'] | null {
   if (role === 'student') return { ...MOCK_STUDENT };
   if (role === 'instructor') return { ...MOCK_INSTRUCTOR };
@@ -333,7 +395,7 @@ export function createMockDb(role: MockRole): MockDb {
     teamRoles: ROLES.map((name, i) => ({ id: uuid(200 + i), name })),
     notifications: seedNotifications(),
     projects,
-    classmates: seedClassmates(projects),
+    classmates: [...seedClassmates(projects), ...seedDemoClassmates()],
     teammateRequests: seedTeammateRequests(),
     projectDetails: Object.fromEntries(projects.map((p) => [p.id, seedDetail(p)])),
     classLists: Object.fromEntries(projects.map((p) => [p.id, []])),
@@ -344,6 +406,7 @@ export function createMockDb(role: MockRole): MockDb {
     alternatives: {},
     notificationRecipients: {},
     failNotifications: false,
+    accounts: seedAccounts(),
     myTeams: {},
     profile: emptyProfile(),
   };
