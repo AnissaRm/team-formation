@@ -121,6 +121,14 @@ export interface MockDb {
   notificationRecipients: Record<string, string>;
   /** D32: the post-commit notification batch fails; the change stays saved (notificationFailed: true). */
   failNotifications: boolean;
+  /** The signed-in student's team per published project, when not the default (src/mocks/myTeam.ts). */
+  myTeams: Record<string, MockMyTeam>;
+}
+
+/** A student's team: its number and the classmates in it (the student is always in it). */
+export interface MockMyTeam {
+  number: number;
+  memberIds: string[];
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -336,6 +344,7 @@ export function createMockDb(role: MockRole): MockDb {
     alternatives: {},
     notificationRecipients: {},
     failNotifications: false,
+    myTeams: {},
     profile: emptyProfile(),
   };
 }
