@@ -76,5 +76,23 @@
   "publishedNotNotified": {
     "title": "Takımlar yayınlandı, ancak öğrencilere bildirim gönderilemedi.",
     "body": "Takımlar kaydedildi ve öğrenciler projede görebilir. Bildirimler gönderilemediği için öğrencilere kendiniz haber verin."
+  },
+  "teamDetails": {
+    "title": "Takım",
+    "previous": "Önceki takım",
+    "next": "Sonraki takım",
+    "criteria": "Ölçütler",
+    "atLock": "Kilit anında kaydedilen profiller",
+    "noName": "Ad bilgisi yok",
+    "allMet": "Bu takım kontrol edilen gereksinimleri karşılıyor.",
+    "partial": "Bazı veriler yüklenemedi, bu yüzden bu analiz eksik.",
+    "summary": {
+      "met_one": "{{count}} ölçüt karşılandı",
+      "met_other": "{{count}} ölçüt karşılandı",
+      "weak_one": "{{count}} zayıf",
+      "weak_other": "{{count}} zayıf",
+      "notMet_one": "{{count}} karşılanmadı",
+      "notMet_other": "{{count}} karşılanmadı"
+    }
   }
 }

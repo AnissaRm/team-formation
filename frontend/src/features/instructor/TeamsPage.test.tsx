@@ -144,8 +144,11 @@ describe('Teams, draft (Figma frame 23)', () => {
       ),
     ).toBeInTheDocument();
 
-    // Team details is not built yet: no link leads to a placeholder.
-    expect(within(rows[0]).queryByRole('link')).not.toBeInTheDocument();
+    // Each team opens its Team details (frame 26).
+    expect(within(rows[0]).getByRole('link', { name: 'Team 1 details' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${LOCKED}/teams/team-1`,
+    );
     expect(screen.getByRole('link', { name: 'Compare alternatives' })).toHaveAttribute(
       'href',
       `/instructor/projects/${LOCKED}/teams/compare`,

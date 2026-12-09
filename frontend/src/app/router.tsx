@@ -24,6 +24,7 @@ import { ComparePage } from '../features/instructor/ComparePage';
 import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
+import { TeamDetailsPage } from '../features/instructor/TeamDetailsPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -93,10 +94,7 @@ export const routes: RouteObject[] = [
                   { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   { path: 'projects/:id/teams/compare', element: <ComparePage /> },
                   { path: 'projects/:id/teams/modify', element: <ModifyTeamsPage /> },
-                  {
-                    path: 'projects/:id/teams/:teamId',
-                    element: placeholder('explanation', 'Safa', 'REQ-55 – 57'),
-                  },
+                  { path: 'projects/:id/teams/:teamId', element: <TeamDetailsPage /> },
                 ],
               },
               ...devRoutes,
