@@ -9,25 +9,66 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, not_found
 from app.db.models import Project, TeamConfiguration
-from app.db.repositories import configurations, idempotency
+from app.db.repositories import catalog, configurations, idempotency
 from app.db.repositories.lock import get_for_update
 from app.db.session import get_sessionmaker
 from app.modules.generation.schemas import ConfigurationOut, TeamOut
 from app.modules.generation.service import configuration_view
 from app.modules.notifications.service import write_team_notifications
+from app.modules.profiles.schemas import SkillLevel, TeamRole
 from app.modules.teams.schemas import (
     ChangePreview,
     Move,
+    MyTeam,
     Operation,
     Place,
     PreviewRequest,
     SaveChangeRequest,
     SaveChangeResult,
     Swap,
+    Teammate,
     Warning,
 )
 
 log = logging.getLogger(__name__)
+
+
+def my_team(db: Session, project: Project, email: str) -> MyTeam:
+    if project.published_at is None:
+        return MyTeam(published=False)
+    rows = configurations.published_teammates(db, project.id, email)
+    result = MyTeam(published=True, published_at=project.published_at)
+    if not rows:
+        return result  # listed after publication and not yet placed
+
+    skills = catalog.skills_by_ids(db, (UUID(s["skillId"]) for r in rows for s in r.skills or []))
+    roles = catalog.roles_by_ids(db, (UUID(i) for r in rows for i in r.role_ids or []))
+    result.team_number = rows[0].number
+    availability = [set(r.slots) for r in rows if r.slots is not None]
+    result.shared_slots = sorted(set.intersection(*availability)) if availability else []
+    result.shared_hours = len(result.shared_slots)
+    for row in rows:
+        member_skills = [
+            SkillLevel(skill_id=i, name=skills[i].name, level=s["level"])
+            for s in row.skills or []
+            if (i := UUID(s["skillId"])) in skills
+        ]
+        member_roles = [
+            TeamRole(id=i, name=roles[i].name)
+            for raw in row.role_ids or []
+            if (i := UUID(raw)) in roles
+        ]
+        result.members.append(
+            Teammate(
+                student_id=row.student_id,
+                full_name=row.full_name,
+                email=row.email,
+                skills=sorted(member_skills, key=lambda s: s.name.casefold()),
+                roles=sorted(member_roles, key=lambda r: r.name.casefold()),
+                is_me=row.email == email,
+            )
+        )
+    return result
 
 
 def _destinations(
