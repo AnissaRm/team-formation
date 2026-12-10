@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { client, isApiError, unwrap, type Schemas } from '../../api';
-import type { ExplanationItem, ExplanationLine } from './explanation';
+import { client, isApiError, unwrap } from '../../api';
+import type { ExplanationLine } from './explanation';
 
 // Team details (REQ-55 – 57): GET /projects/{id}/teams/{teamId}/explanation, instructor only.
 
@@ -21,10 +21,6 @@ export function useTeamExplanation(projectId: string, teamId: string) {
     meta: { silent: true },
   });
 }
-
-/** The contract's params are open (additionalProperties); the explanation keys use strings and numbers. */
-export const asItems = (items: Schemas['ExplanationItem'][]): ExplanationItem[] =>
-  items.map(({ key, params }) => ({ key, params: params as ExplanationItem['params'] }));
 
 /** "1 criterion met · 1 weak · 2 not met": the explanation's own statuses, never a score. */
 export function statusCounts(lines: readonly ExplanationLine[]) {

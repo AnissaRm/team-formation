@@ -9,7 +9,7 @@ import { currentLanguage } from '../../i18n';
 import { useInstructorProject } from './api';
 import { ButtonLink } from './ButtonLink';
 import { explanationLines, type ExplanationLine } from './explanation';
-import { asItems, statusCounts, useTeamExplanation } from './teamDetails';
+import { statusCounts, useTeamExplanation } from './teamDetails';
 import { TeamExplanationList } from './TeamExplanationList';
 import { TeamsHeader } from './TeamsPage';
 import { useTeams } from './teams';
@@ -44,7 +44,7 @@ function TeamDetailsView({ project, teamId }: { project: Project; teamId: string
     return <NotFoundPage />;
 
   const lines = explanation.data
-    ? explanationLines(asItems(explanation.data.items), explanation.data.evaluation, t)
+    ? explanationLines(explanation.data.items, explanation.data.evaluation, t)
     : [];
   const ordered = [...(teams.data?.teams ?? [])].sort((a, b) => a.number - b.number);
   const index = ordered.findIndex((team) => team.id === teamId);
@@ -150,11 +150,7 @@ function Details({
   const allMet =
     criteria.length > 0 && criteria.every((l) => l.status === 'covered' || l.status === 'met');
   // 4a: a skill or role the evaluation no longer names; the analysis is shown, but incomplete.
-  const partial = lines.some(
-    (l) =>
-      l.label.includes(t('explanation.unknownSkill')) ||
-      l.label.includes(t('explanation.unknownRole')),
-  );
+  const partial = lines.some((l) => l.unknown);
 
   return (
     <Stack gap="md">
@@ -171,10 +167,7 @@ function Details({
       <div className="ek-details-grid">
         <Card label={t('teamsPage.teamDetails.criteria')}>
           <CardHeader title={t('teamsPage.teamDetails.criteria')} />
-          <TeamExplanationList
-            items={asItems(explanation.items)}
-            evaluation={explanation.evaluation}
-          />
+          <TeamExplanationList items={explanation.items} evaluation={explanation.evaluation} />
         </Card>
         <Members members={explanation.members} />
       </div>
@@ -195,6 +188,8 @@ function Members({ members }: { members: Explanation['members'] }) {
         <ul className="ek-team-members">
           {members.map((m) => {
             const name = m.fullName ?? t('teamsPage.teamDetails.noName');
+            // No name: a plain avatar, not initials of the placeholder text.
+            const initials = m.fullName ? initialsOf(m.fullName, language) : null;
             const details = [
               m.roles.map((r) => r.name).join(', '),
               m.skills.map((s) => s.name).join(', '),
@@ -203,7 +198,7 @@ function Members({ members }: { members: Explanation['members'] }) {
             return (
               <li key={m.entryId} className="ek-team-member">
                 <Avatar radius="xl" size="md" aria-hidden="true">
-                  {initialsOf(name, language)}
+                  {initials}
                 </Avatar>
                 <div className="ek-team-member-text">
                   <p className="ek-team-member-name">{name}</p>
