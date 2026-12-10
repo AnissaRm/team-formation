@@ -70,7 +70,8 @@ describe('role routing', () => {
       ['/student', 'Your projects'],
       ['/student/profile', 'Demo Student'],
       ['/student/projects/p1/teammates', 'Find teammates'],
-      ['/student/projects/p1/team', 'My team'],
+      // My Team: p1 is not one of this student's projects, so the page says it isn't available.
+      ['/student/projects/p1/team', "This project isn't available"],
     ];
     for (const [path, title] of student) {
       const { unmount } = renderApp(path, { role: 'student' });
