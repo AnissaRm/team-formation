@@ -1,5 +1,6 @@
 import { Button as MantineButton, type ButtonProps as MantineButtonProps } from '@mantine/core';
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { Link } from 'react-router';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -24,5 +25,28 @@ export function Button({ kind = 'primary', className, loading, disabled, ...rest
       data-kind={kind}
       className={className ? `ek-btn ${className}` : 'ek-btn'}
     />
+  );
+}
+
+/** A link (it navigates: new tab, announced as a link) with a button's look. */
+export function ButtonLink({
+  to,
+  kind = 'primary',
+  children,
+}: {
+  to: string;
+  kind?: ButtonKind;
+  children: ReactNode;
+}) {
+  return (
+    <MantineButton
+      component={Link}
+      to={to}
+      variant={kind === 'primary' ? 'filled' : 'default'}
+      data-kind={kind}
+      className="ek-btn"
+    >
+      {children}
+    </MantineButton>
   );
 }

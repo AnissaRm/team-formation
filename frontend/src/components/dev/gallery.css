@@ -23,3 +23,9 @@
   color: var(--color-text-muted);
   font: var(--type-small);
 }
+
+.ek-gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

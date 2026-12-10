@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../i18n';
 import { renderUi } from '../test/renderUi';
@@ -161,8 +162,18 @@ describe('CriterionRow (REQ-55 – 57, REQ-52/56: no score, no percentage)', () 
 
 describe('/dev/components gallery', () => {
   it('shows both TeamCard views and every criterion status', () => {
-    renderUi(<ComponentGallery />);
+    renderUi(
+      <MemoryRouter>
+        <ComponentGallery />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('heading', { name: 'Component gallery' })).toBeInTheDocument();
+    // Button and ButtonLink side by side; ButtonLink is a real link.
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-kind', 'primary');
+    expect(screen.getByRole('link', { name: 'Go to my profile' })).toHaveAttribute(
+      'data-kind',
+      'primary',
+    );
     expect(screen.getAllByRole('region', { name: 'Team 3' })).toHaveLength(2);
     expect(screen.getByRole('grid', { name: 'Shared hours' })).toHaveAttribute(
       'aria-readonly',
