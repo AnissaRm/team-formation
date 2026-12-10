@@ -25,8 +25,28 @@
   font: var(--type-caption);
   color: var(--color-header-muted);
 }
-.ek-header-icon {
+.ek-header .ek-header-icon,
+.ek-header .ek-header-icon:hover {
   color: var(--color-header-text);
+}
+
+/* Skip link: off screen until it gets the focus, then over the top bar's left edge. */
+.ek-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: var(--type-small);
+  transform: translateY(-200%);
+}
+.ek-skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--color-action-focus);
+  outline-offset: 2px;
 }
 
 .ek-sidebar {

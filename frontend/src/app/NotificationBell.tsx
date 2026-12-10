@@ -65,15 +65,26 @@ export function NotificationBell() {
       withinPortal
       opened={opened}
       onChange={(value) => (value ? undefined : close())}
+      onDismiss={close}
     >
       <Popover.Target>
-        <Indicator label={unread} disabled={unread === 0} size={16} offset={4} color="red">
+        <Indicator
+          label={unread}
+          disabled={unread === 0}
+          size={16}
+          offset={4}
+          color="var(--color-danger-text)"
+        >
           <ActionIcon
             variant="transparent"
             size="lg"
             aria-label={label}
             className="ek-header-icon"
             onClick={toggle}
+            // Mantine closes on Escape only inside the dropdown; the focus stays here after a click.
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') close();
+            }}
           >
             <BellIcon />
           </ActionIcon>

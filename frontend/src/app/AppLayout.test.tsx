@@ -210,6 +210,26 @@ describe('AppLayout', () => {
     expect(await screen.findByRole('button', { name: 'Notifications' })).toBeInTheDocument();
   });
 
+  it('closes the notifications with Escape', async () => {
+    renderApp('/student', { role: 'student' });
+    await userEvent.click(await screen.findByRole('button', { name: '2 unread notifications' }));
+    expect(await screen.findByText('You received a teammate request')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByText('You received a teammate request')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('starts with a skip link to the page', async () => {
+    renderApp('/student', { role: 'student' });
+    await screen.findByRole('heading', { name: 'Your projects' });
+    await userEvent.tab();
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveFocus();
+    expect(skip).toHaveAttribute('href', '#main-content');
+    expect(document.getElementById('main-content')).toHaveAttribute('tabindex', '-1');
+  });
+
   it('links a published-teams notification to My team', async () => {
     const { router } = renderApp('/student', { role: 'student' });
     db.notifications.unshift({

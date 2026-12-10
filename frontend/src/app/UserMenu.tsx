@@ -18,7 +18,7 @@ export function UserMenu({ user }: { user: User }) {
     <Menu position="bottom-end" withinPortal>
       <Menu.Target>
         <UnstyledButton aria-label={t('common.header.userMenu')} className="ek-header-user">
-          <Avatar size="sm" radius="xl" color="blue" variant="filled">
+          <Avatar size="sm" radius="xl" variant="filled">
             {initialsOf(user.fullName, currentLanguage())}
           </Avatar>
           <Box component="span" className="ek-header-user-name" visibleFrom="sm" aria-hidden>

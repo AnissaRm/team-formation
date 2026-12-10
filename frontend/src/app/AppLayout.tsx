@@ -50,6 +50,10 @@ export function AppLayout() {
       navbar={{ width: 288, breakpoint: 'sm', collapsed: { mobile: !opened } }}
       padding="md"
     >
+      {/* First Tab stop: past the top bar and the sidebar, straight to the page. */}
+      <a href="#main-content" className="ek-skip-link">
+        {t('common.nav.skipToContent')}
+      </a>
       <AppHeader
         className="ek-app-header"
         appName={t('common.app.title')}
@@ -90,7 +94,7 @@ export function AppLayout() {
         <SideNav role={user.role} onNavigate={close} />
       </AppShell.Navbar>
 
-      <AppShell.Main id="main-content">
+      <AppShell.Main id="main-content" tabIndex={-1}>
         <Outlet />
       </AppShell.Main>
     </AppShell>
