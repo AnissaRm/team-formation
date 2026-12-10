@@ -9,6 +9,8 @@ P3: can_split false exactly for the impossible cases; n = 0 always false (REQ-43
 P4: suggest_ranges gives at most 3 ranges, each min >= 2 and possible (REQ-43, D4)
 P5: incomplete profiles are placed, even when everyone is incomplete (REQ-45, D5)
 P6: generate returns within time_limit_s + 5 s and never raises (REQ-47, PERF-2)
+P8: an alternative gives max(2, n/10) students other teammates, or NoAlternativeFound
+    (REQ-51 to 54, D24)
 """
 
 from __future__ import annotations
@@ -16,11 +18,12 @@ from __future__ import annotations
 import time
 from collections import Counter
 
+import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from app.domain.types import GRID_SLOTS, ProjectSettings, RoleReq, SkillReq
-from app.modules.generation.engine import can_split, generate, suggest_ranges
+from app.modules.generation.engine import NoAlternativeFound, can_split, generate, suggest_ranges
 
 from .students import ROLES, SKILLS, make_students
 
@@ -133,3 +136,72 @@ def test_make_students_stays_inside_the_d3_grid_and_is_repeatable():
     assert make_students(200, seed=7, avail_density=0.5) == students
     incomplete = [s for s in make_students(50, seed=1, incomplete_share=1.0)]
     assert all(not s.skills and not s.roles and not s.slots for s in incomplete)
+
+
+# ------------------------------------------------------------------ P8 (alternatives)
+def _teammates(assignment) -> dict:
+    """Each student's set of teammates. Compared here independently of the engine."""
+    return {e: frozenset(team) - {e} for team in assignment for e in team}
+
+
+def _changed(new, old) -> int:
+    a, b = _teammates(new), _teammates(old)
+    return sum(a[e] != b.get(e) for e in a)
+
+
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    n=st.integers(4, 30),
+    lo=st.integers(2, 4),
+    extra=st.integers(0, 2),
+    seed=st.integers(0, 10_000),
+    incomplete=st.sampled_from([0.0, 0.3]),
+)
+def test_p8_alternative_differs_enough_or_none_exists(n, lo, extra, seed, incomplete):
+    """P8 (REQ-51 to 54, D24): against the draft, an alternative gives at least
+    max(2, n/10) students a different set of teammates, keeps P1 and P2, or the engine
+    raises NoAlternativeFound. A second alternative differs from both the draft and the
+    first one."""
+    hi = lo + extra
+    assume(can_split(n, lo, hi))
+    students = make_students(n, seed=seed, incomplete_share=incomplete)
+    project = _project(lo, hi, True, 1)
+    need = max(2, -(-n // 10))  # max(2, n/10), rounded up
+    draft = generate(students, project, [], time_limit_s=LIMIT, workers=1)
+    try:
+        first = generate(students, project, [], time_limit_s=LIMIT, workers=1, avoid=[draft])
+    except NoAlternativeFound:
+        return
+    _check_teams(students, first, lo, hi)
+    assert _changed(first, draft) >= need
+    try:
+        second = generate(
+            students, project, [], time_limit_s=LIMIT, workers=1, avoid=[draft, first]
+        )
+    except NoAlternativeFound:
+        return
+    _check_teams(students, second, lo, hi)
+    assert _changed(second, draft) >= need and _changed(second, first) >= need
+
+
+def test_p8_only_one_partition_raises():
+    """P8 fixed case: 4 students in teams of exactly 4 have no alternative (REQ-54)."""
+    students = make_students(4, seed=3, incomplete_share=0)
+    project = _project(4, 4, False, 0)
+    draft = generate(students, project, [], time_limit_s=LIMIT)
+    with pytest.raises(NoAlternativeFound):
+        generate(students, project, [], time_limit_s=LIMIT, avoid=[draft])
+
+
+def test_p8_two_teams_of_two_has_exactly_two_alternatives():
+    """P8 fixed case: 4 students in teams of 2 can be paired 3 ways, so the draft has
+    exactly two alternatives, and a third request finds none (D24)."""
+    students = make_students(4, seed=4, incomplete_share=0)
+    project = _project(2, 2, False, 0)
+    draft = generate(students, project, [], time_limit_s=LIMIT, workers=1)
+    first = generate(students, project, [], time_limit_s=LIMIT, workers=1, avoid=[draft])
+    second = generate(students, project, [], time_limit_s=LIMIT, workers=1, avoid=[draft, first])
+    pairings = {frozenset(frozenset(t) for t in a) for a in (draft, first, second)}
+    assert len(pairings) == 3
+    with pytest.raises(NoAlternativeFound):
+        generate(students, project, [], time_limit_s=LIMIT, workers=1, avoid=[draft, first, second])

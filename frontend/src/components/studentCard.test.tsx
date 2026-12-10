@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../api/schema';
 import { setLanguage } from '../i18n';
@@ -89,7 +90,11 @@ describe('StudentCard (REQ-17, SEC-3)', () => {
   });
 
   it('the component gallery shows both StudentCard samples', () => {
-    renderUi(<ComponentGallery />);
+    renderUi(
+      <MemoryRouter>
+        <ComponentGallery />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('region', { name: 'Malek Demo' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Samar Demo' })).toBeInTheDocument();
   });
