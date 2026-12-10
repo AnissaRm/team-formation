@@ -77,7 +77,8 @@ def test_published_snapshots_privacy_and_current_membership(
             db_session, student.id, replace(data, slots=frozenset([20])), movable_clock.now()
         )
     cfg.kind = "published"
-    project.published_at = movable_clock.now()
+    project.locked_at = project.lock_at
+    project.published_at = project.locked_at
     db_session.flush()
     url = f"/api/v1/projects/{project.id}/my-team"
     login_as(first)
