@@ -246,7 +246,7 @@ def configuration_view(
                 id=row.team_id,
                 number=row.number,
                 members=[member(e) for e in row.entry_ids],
-                evaluation=_evaluation_out(evaluation, skill_names, role_names),
+                evaluation=evaluation_out(evaluation, skill_names, role_names),
             )
             for row, evaluation in zip(team_rows, evaluations, strict=True)
         ],
@@ -273,7 +273,7 @@ def _run_out(run: GenerationRun) -> GenerationRunOut:
     )
 
 
-def _evaluation_out(
+def evaluation_out(
     evaluation: TeamEvaluation, skill_names: dict, role_names: dict
 ) -> TeamEvaluationOut:
     """TeamEvaluation (snake_case dataclass) -> the contract's JSON, with names."""
