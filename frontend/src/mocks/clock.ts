@@ -13,11 +13,11 @@ export function applyLockDates(now = Date.now()): void {
   for (const id of Object.values(db.createdByKey)) {
     const detail = db.projectDetails[id];
     if (!detail || detail.state !== 'open' || Date.parse(detail.lockAt) > now) continue;
-    detail.state = 'locked';
-    detail.lockedAt = detail.lockAt;
     const item = db.projects.find((p) => p.id === id);
     const off = item?.findTeammates === 'off';
     lockProject(id);
+    // lockProject stamps the current time; the lock job locks at the lock date itself.
+    Object.assign(detail, { state: 'locked', lockedAt: detail.lockAt });
     if (item && off) item.findTeammates = 'off'; // requests stay off, not "closed"
   }
 }
