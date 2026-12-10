@@ -137,6 +137,7 @@
       "waitingCount": "{{count}} waiting",
       "dated": {
         "pending": "Sent {{date}}",
+        "received": "Received {{date}}",
         "accepted": "Accepted {{date}}",
         "declined": "Declined {{date}}",
         "cancelled": "Cancelled {{date}}",
@@ -149,7 +150,16 @@
       "decline": "Decline",
       "declineFrom": "Decline the request from {{name}}",
       "cancel": "Cancel request",
-      "cancelTo": "Cancel the request to {{name}}"
+      "cancelTo": "Cancel the request to {{name}}",
+      "confirm": {
+        "declineTitle": "Decline {{name}}'s request?",
+        "declineBody": "{{name}} won't be able to send you another request for this project.",
+        "declineConfirm": "Decline request",
+        "cancelTitle": "Cancel your request to {{name}}?",
+        "cancelBody": "You won't be able to send {{name}} another request for this project.",
+        "cancelConfirm": "Cancel request",
+        "keep": "Keep it"
+      }
     }
   }
 }

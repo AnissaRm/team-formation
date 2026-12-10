@@ -19,9 +19,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import ClassListEntry, Team, TeamConfiguration, TeamMember, User
+from app.db.repositories.lock import get_for_update
 
 
 @dataclass(frozen=True)
@@ -103,6 +105,7 @@ def replace_draft(
     publication; the service checks that first.
     """
     session.flush()  # write the caller's pending changes before the bulk delete
+    get_for_update(session, project_id)  # serialize revision allocation with manual changes
     previous = session.scalar(
         select(TeamConfiguration.revision).where(
             TeamConfiguration.project_id == project_id, TeamConfiguration.kind == "draft"
@@ -131,3 +134,23 @@ def replace_draft(
     session.flush()
     session.refresh(configuration)  # server default: created_at
     return configuration
+
+
+def apply_memberships(
+    session: Session, configuration: TeamConfiguration, destinations: dict[uuid.UUID, uuid.UUID]
+) -> None:
+    """Apply one validated change while the caller holds the project row lock."""
+    members = insert(TeamMember).values(
+        [
+            {"configuration_id": configuration.id, "entry_id": entry, "team_id": team}
+            for entry, team in destinations.items()
+        ]
+    )
+    session.execute(
+        members.on_conflict_do_update(
+            index_elements=["configuration_id", "entry_id"],
+            set_={"team_id": members.excluded.team_id},
+        )
+    )
+    configuration.revision += 1
+    session.flush()

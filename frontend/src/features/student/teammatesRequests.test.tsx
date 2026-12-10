@@ -57,6 +57,12 @@ const group = (name: string) => screen.getByRole('list', { name });
 const card = (name: string) => screen.getByRole('region', { name });
 const tabBody = () => screen.getByRole('region', { name: 'Requests' });
 
+/** Decline and Cancel ask first (REQ-22); this answers the dialog. */
+async function confirmWith(user: ReturnType<typeof userEvent.setup>, button: string) {
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: button }));
+}
+
 describe('Find Teammates · Requests (REQ-24 – 26)', () => {
   it('USE-5: skeleton cards while loading', async () => {
     renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, { setup: completeProfile });
@@ -82,7 +88,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(within(card('Ayla Demir')).getByText('Pending')).toHaveAttribute('data-kind', 'neutral');
     expect(within(card('Elif Şahin')).getByText('Declined')).toBeInTheDocument();
     // Dated in Istanbul time (D18); after my declined or cancelled request only they can send (REQ-22).
-    expect(within(card('Ayla Demir')).getByText('Sent 21 Nov')).toBeInTheDocument();
+    expect(within(card('Ayla Demir')).getByText('Received 21 Nov')).toBeInTheDocument(); // review on #69
     expect(
       within(card('Elif Şahin')).getByText(
         'Declined 22 Nov · only Elif Şahin can send a new request',
@@ -162,6 +168,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
   it('9a REQ-24: decline -> Closed, Declined, my link freed', async () => {
     const user = await openTab();
     await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
+    await confirmWith(user, 'Decline request');
     await waitFor(() =>
       expect(within(group('Closed')).getByText('Ayla Demir')).toBeInTheDocument(),
     );
@@ -174,9 +181,62 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     let id = '';
     const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
     await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await confirmWith(user, 'Cancel request');
     await waitFor(() => expect(request(id).status).toBe('cancelled'));
     expect(await screen.findAllByText('Cancelled')).toHaveLength(2); // Zeynep's and Kerem's
     expect(screen.queryByRole('button', { name: /Cancel the request/ })).not.toBeInTheDocument();
+  });
+
+  it('REQ-22: Decline asks first; "Keep it" closes the dialog and sends nothing', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/teammate-requests/:requestId/decline', () => {
+        calls += 1;
+        return undefined;
+      }),
+    );
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
+    const dialog = await screen.findByRole('dialog', { name: "Decline Ayla Demir's request?" });
+    expect(
+      within(dialog).getByText(
+        "Ayla Demir won't be able to send you another request for this project.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(calls).toBe(0);
+    expect(request(AYLA_PENDING).status).toBe('pending');
+    expect(within(card('Ayla Demir')).getByText('Pending')).toBeInTheDocument();
+  });
+
+  it('REQ-22, REL-2: Cancel asks first; while it saves, both dialog buttons are disabled', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.post('*/api/v1/teammate-requests/:requestId/cancel', async () => {
+        await held;
+        return undefined;
+      }),
+    );
+    let id = '';
+    const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
+    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Cancel your request to Kerem Aydın?',
+    });
+    expect(
+      within(dialog).getByText(
+        "You won't be able to send Kerem Aydın another request for this project.",
+      ),
+    ).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Cancel request' });
+    await user.click(confirm);
+    await waitFor(() => expect(confirm).toBeDisabled());
+    expect(within(dialog).getByRole('button', { name: 'Keep it' })).toBeDisabled();
+    release();
+    await waitFor(() => expect(request(id).status).toBe('cancelled'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('7b REQ-25: accepted before I cancel -> REQUEST_NOT_PENDING banner, Accepted, no second answer', async () => {
@@ -184,9 +244,10 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
     request(id).status = 'accepted'; // Kerem accepts meanwhile
     await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await confirmWith(user, 'Cancel request');
     expect(
       await screen.findByText(
-        'This request has already been answered or cancelled. The list has been refreshed.',
+        'This request has already been answered, cancelled or has expired. The list has been refreshed.',
       ),
     ).toBeInTheDocument();
     await waitFor(() =>
@@ -199,7 +260,9 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     const user = await openTab();
     lockProject(OPEN);
     await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
-    expect(await screen.findByText(/already been answered or cancelled/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/already been answered, cancelled or has expired/),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(within(card('Ayla Demir')).getByText('Expired')).toBeInTheDocument(),
     );
@@ -214,7 +277,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     await waitFor(() =>
       expect(within(card('Ayla Demir')).getByText('Declined')).toBeInTheDocument(),
     );
-    expect(screen.getByText(/already been answered or cancelled/)).toBeInTheDocument();
+    expect(screen.getByText(/already been answered, cancelled or has expired/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Accept the request/ })).not.toBeInTheDocument();
   });
 
@@ -244,6 +307,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     const user = await openTab();
     db.projects[0].findTeammates = 'read_only';
     await user.click(screen.getByRole('button', { name: 'Decline the request from Ayla Demir' }));
+    await confirmWith(user, 'Decline request');
     expect(await screen.findByText('Requests are closed for this project')).toBeInTheDocument();
     expect(within(card('Ayla Demir')).getByText('Pending')).toBeInTheDocument();
     expect(within(tabBody()).queryByRole('button')).not.toBeInTheDocument();
@@ -306,11 +370,11 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
       },
     });
     expect(await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler' })).toBeInTheDocument();
-    expect(screen.getByText('21 Kas tarihinde gönderildi')).toBeInTheDocument();
+    expect(screen.getByText('21 Kas tarihinde alındı')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Ayla Demir adlı öğrencinin isteğini kabul et' }),
     ).toHaveTextContent('Kabul et');
-    expect(screen.getByRole('list', { name: 'Kapananlar' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Kapanan istekler' })).toBeInTheDocument();
     expect(
       screen.getByText(
         '22 Kas tarihinde reddedildi · yeni bir isteği yalnızca Elif Şahin gönderebilir',
