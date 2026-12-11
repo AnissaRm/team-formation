@@ -44,9 +44,9 @@ Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright sho
   instructor steps (project, lock date passed, teams generated) before its own.
   E2E-7 "continues from E2E-6" the same way (E2E-6's instructor steps, then publish), and runs
   the student part in English and in Turkish. After E2E-6 moves student 1 to Team 2, students
-  1, 2, 4 and 6 share a team on the mock, so the student from another team is **student 3**, not
-  student 4 as in the test plan's account table. On the stack the solver may place students
-  differently; the chain there needs a fixed seed or a check of who landed where.
+  1, 2, 4 and 6 share a team on the mock, so the student from another team is **student 3**
+  (test plan §2 and §3). On the server (Sun 20) the engine decides the teams, so E2E-6 and E2E-7
+  will read who is in which team from the page instead of assuming the mock's teams.
 - `E2E_TARGET=stack`: a running stack at `E2E_BASE_URL` (back end + test database + built front end).
   Also needs `E2E_PASSWORD` (`SEED_DEMO_PASSWORD`). Runs one scenario at a time, because the
   runs share the seeded accounts. Switch CI to this once auth and profiles run on the test server.

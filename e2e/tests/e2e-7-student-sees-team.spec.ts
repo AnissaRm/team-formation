@@ -8,8 +8,8 @@ import { createProject, logIn, passLockDate, switchTo } from './support';
 // E2E-6's instructor steps without its checks: project, lock date passed, teams generated,
 // student 1 moved to Team 2, published. The mock builds team 1 = students 1, 3, 5 and team 2 =
 // 2, 4, 6; after the move Team 2 = 2, 4, 6, 1 and Team 1 = 3, 5. So student 2 is in student 1's
-// team, and the student from another team is student 3 (the test plan names student 4, who is
-// in student 1's team after E2E-6's move; see e2e/README.md).
+// team, and the student from another team is student 3 (test plan §3). On the server the engine
+// decides the teams; see e2e/README.md.
 
 const INSTRUCTOR = process.env.E2E_INSTRUCTOR ?? 'demo.instructor@medipol.edu.tr';
 const STUDENTS = [1, 2, 3, 4, 5, 6].map(
