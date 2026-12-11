@@ -126,9 +126,11 @@ student project page yet.
 
 - Starts on: the My Profile page, right after Task 2.
 - Instruction (test plan §6): "Show me how you would go back to the project page."
-- Success on the pages built today: the participant reaches the test project's page from My
-  Profile without an assist: back to the home page, then the project's card, which opens the
-  project's Find Teammates page.
+- Success on the pages built today: the participant reaches the test project's Find Teammates
+  page from My Profile without an assist, by either route:
+  - the sidebar: the project's name under "Projects" (at 360 px the sidebar is inside the menu
+    button in the header), or
+  - "Home" in the sidebar, then the project's card on the home page.
 - Record: completed, time, errors (e.g. a wrong page opened), assists, and in the note the path
   the participant took.
 
@@ -147,12 +149,11 @@ Thank the participant and sign them out of the app.
 
 ## 7. What the built pages cannot test yet
 
-- **USE-4 "return to the project page":** on main today there is no student project page. From
-  My Profile a student can only go back to the home page and open the project from its card,
-  which leads to Find Teammates. The sidebar with the project's own items (app shell, PR #92) and
-  the project's Requirements page (D25) are not merged. Task 3 therefore tests the home-page route.
-  If either is merged before Thu 17 Dec, Task 3's success criterion is updated in this file before
-  the session.
+- **USE-4 "return to the project page":** on main there is no separate student project page;
+  the project opens on Find Teammates. The app shell (PR #92, merged 11 Dec) adds the sidebar, so
+  Task 3 accepts the sidebar route and the home-page route. The project's Requirements page (D25)
+  is not merged; if it is merged before Thu 17 Dec, Task 3's success criterion is updated in this
+  file before the session.
 - **Front-end address of the test server:** the test plan names the test server but not the
   address participants open. Safa and Lina confirm it with Yosr before the session.
 - **Accounts:** the 10 `usability` accounts are not in the seed script (test plan §2, seeded demo
