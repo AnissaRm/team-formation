@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { lockDateInput, logIn, navigate, switchTo } from './support';
+import {
+  completeProfile,
+  createProject,
+  logIn,
+  navigate,
+  openTeammates,
+  switchTo,
+} from './support';
 
 // E2E-4 Teammate request at the maximum (REQ-17, REQ-18, REQ-19, REQ-20, REQ-24).
 // docs/test-plan.md §3. Runs at 1280 px and at 360 px (USE-2).
@@ -19,50 +26,6 @@ const NAME = {
   3: process.env.E2E_STUDENT3_NAME ?? 'Demo Student 3',
 } as const;
 
-async function createProject(page: Page, title: string) {
-  await page.getByRole('link', { name: 'New project' }).last().click();
-  await expect(page.getByRole('heading', { name: 'Create project' })).toBeVisible();
-  await page.getByLabel(/Project title/).fill(title);
-  await page.getByLabel(/Course name/).fill('SE 302');
-  await page.getByLabel(/Minimum team size/).fill('2');
-  await page.getByLabel(/Maximum team size/).fill('4');
-  await page.getByLabel(/Profile lock date and time/).fill(lockDateInput());
-  await page.getByRole('switch', { name: 'Students can send teammate requests' }).check();
-  await page.getByLabel(/Maximum requests per student/).fill('2');
-  await page
-    .getByLabel('Paste email addresses')
-    .fill([1, 2, 3, 4].map((n) => student(n as 1 | 2 | 3 | 4)).join('\n'));
-  await page.getByRole('button', { name: 'Create project' }).click();
-  await expect(page.getByText('Project created')).toBeVisible();
-  await expect(page.getByText('4 students added.')).toBeVisible();
-}
-
-/** Student 1 saves a complete profile (free Monday 09:00, like the other demo students). */
-async function completeProfile(page: Page) {
-  await navigate(page, 'My profile');
-  await page.getByRole('combobox', { name: /^Select( skill)?$/ }).click();
-  await page.getByRole('option', { name: 'Python', exact: true }).click();
-  await page
-    .getByRole('region', { name: 'Skills' })
-    .getByRole('radio', { name: 'Intermediate' })
-    .click();
-  await page.getByRole('checkbox', { name: 'Tester' }).click();
-  await page.getByRole('radio', { name: 'No', exact: true }).click();
-  await page.getByRole('button', { name: 'Monday 09:00' }).click();
-  await page.getByRole('button', { name: /^Save( profile)?$/ }).click();
-  await expect(page.getByText('Profile saved')).toBeVisible();
-}
-
-/** From the student home: the project's card, then Find Teammates. */
-async function openTeammates(page: Page, title: string) {
-  await navigate(page, 'Home');
-  await page
-    .getByRole('region', { name: title })
-    .getByRole('button', { name: 'Open project' })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Find teammates', level: 1 })).toBeVisible();
-}
-
 /** The newest notification in the bell's list. */
 async function expectNotification(page: Page, text: string) {
   await page.getByRole('button', { name: /unread notification/ }).click();
@@ -80,7 +43,11 @@ test('E2E-4 Teammate request at the maximum', async ({ page }, testInfo) => {
   // Setup: requests on, at most 2 links, students 1 – 4 on the class list.
   await logIn(page, INSTRUCTOR);
   await expect(page).toHaveURL(/\/instructor$/);
-  await createProject(page, title);
+  await createProject(page, {
+    title,
+    maxLinks: 2,
+    emails: [1, 2, 3, 4].map((n) => student(n as 1 | 2 | 3 | 4)),
+  });
 
   // 1. Student 1 sends a request to student 2: pending, one of my two links.
   await switchTo(page, student(1));

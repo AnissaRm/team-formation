@@ -66,6 +66,27 @@ describe('Project page', () => {
     );
   });
 
+  it('shows the class-list count only once the list is in (part 3 review, frame 22)', async () => {
+    server.use(
+      http.get(url('/projects/:projectId/class-list'), () =>
+        HttpResponse.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500 }),
+      ),
+    );
+    openPage(LOCKED);
+    await screen.findByRole('heading', { name: 'Databases Group Assignment', level: 1 });
+    expect(within(classListSection()).queryByText(/^\d+ students?$/)).not.toBeInTheDocument();
+    expect(
+      await within(classListSection()).findByRole('button', { name: 'Try again' }),
+    ).toBeInTheDocument();
+    expect(within(classListSection()).queryByText(/^\d+ students?$/)).not.toBeInTheDocument();
+
+    server.resetHandlers();
+    await userEvent
+      .setup()
+      .click(within(classListSection()).getByRole('button', { name: 'Try again' }));
+    expect(await within(classListSection()).findByText('60 students')).toBeInTheDocument();
+  });
+
   it('says when teams can be generated before the lock date (2a)', async () => {
     openPage(OPEN);
     await screen.findByRole('heading', { name: 'Software Engineering Term Project', level: 1 });
@@ -191,6 +212,11 @@ describe('Project page', () => {
     expect(db.projectDetails[LOCKED].state).toBe('locked');
     // and the instructor can try again
     expect(within(generateSection()).getByRole('button', { name: 'Generate teams' })).toBeEnabled();
+
+    // 8b Retry (part 3 review): the same settings again, from the failure notice.
+    await user.click(within(generateSection()).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Teams were not generated')).toBeInTheDocument();
+    expect(db.projectDetails[LOCKED].state).toBe('locked');
   });
 
   it('explains a run that failed with TEAM_SIZE_NOT_POSSIBLE and links to the settings', async () => {

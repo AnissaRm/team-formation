@@ -50,6 +50,7 @@ _IN_PROGRESS: dict[str, Any] = {}  # placeholder until save(); never seen by ano
 class StoredResponse:
     status_code: int
     body: Any
+    pending_notification: dict | None = None
 
     def as_response(self) -> JSONResponse:
         """The first response again, with its status code."""
@@ -82,17 +83,31 @@ def begin(
         row.response = _IN_PROGRESS
         session.flush()
         return None
-    return StoredResponse(status_code=row.response["status"], body=row.response["body"])
+    return StoredResponse(
+        status_code=row.response["status"],
+        body=row.response["body"],
+        pending_notification=row.response.get("pendingNotification"),
+    )
 
 
 def save(
-    session: Session, *, user_id: uuid.UUID, key: uuid.UUID, status_code: int, body: Any
+    session: Session,
+    *,
+    user_id: uuid.UUID,
+    key: uuid.UUID,
+    status_code: int,
+    body: Any,
+    pending_notification: dict | None = None,
 ) -> None:
     """Store the response of the request that claimed `key` (or replace it, see D32)."""
+    response = {"status": status_code, "body": jsonable_encoder(body, by_alias=True)}
+    if pending_notification is not None:
+        # Private replay metadata; a retry can finish D32 if the first worker stopped after commit.
+        response["pendingNotification"] = jsonable_encoder(pending_notification)
     session.execute(
         update(IdempotencyKey)
         .where(IdempotencyKey.key == key, IdempotencyKey.user_id == user_id)
-        .values(response={"status": status_code, "body": jsonable_encoder(body, by_alias=True)})
+        .values(response=response)
     )
     session.flush()
 

@@ -234,6 +234,40 @@ describe('Find Teammates mock: answering (REQ-24 – 26)', () => {
     });
     expect((await myRequests()).state).toBe('read_only');
   });
+
+  it('REQ-14 (#74): turned off while pending -> REQUESTS_OFF on accept, decline and cancel; nothing changes', async () => {
+    const { data } = await send(CLASSMATE.kerem);
+    db.projects.find((p) => p.id === OPEN)!.findTeammates = 'off';
+    for (const answer of [accept(AYLA_PENDING), decline(AYLA_PENDING), cancel(data.id)])
+      expect(await failure(answer)).toMatchObject({ status: 409, code: 'REQUESTS_OFF' });
+    const statuses = db.teammateRequests
+      .filter((r) => r.id === AYLA_PENDING || r.id === data.id)
+      .map((r) => r.status);
+    expect(statuses).toEqual(['pending', 'pending']);
+  });
+
+  it('REQ-26 (#74): REQUESTS_CLOSED is the safety net; no longer pending still answers REQUEST_NOT_PENDING first', async () => {
+    const { data } = await send(CLASSMATE.kerem);
+    await cancel(data.id);
+    db.projects.find((p) => p.id === OPEN)!.findTeammates = 'read_only'; // pending, but not expired
+    expect(await failure(accept(AYLA_PENDING))).toMatchObject({
+      status: 409,
+      code: 'REQUESTS_CLOSED',
+    });
+    expect(await failure(cancel(data.id))).toMatchObject({
+      code: 'REQUEST_NOT_PENDING',
+      details: { status: 'cancelled' },
+    });
+  });
+});
+
+describe('Find Teammates mock: the lock (REQ-26)', () => {
+  it("lockProject() also locks the instructor's view of the project (review on #64)", async () => {
+    resetMockDb('instructor');
+    lockProject(OPEN);
+    const view = await unwrap(client.GET('/projects/{projectId}', project(OPEN)));
+    expect(view).toMatchObject({ state: 'locked', lockedAt: expect.any(String) });
+  });
 });
 
 describe('Find Teammates mock: demo classmates for E2E-4', () => {

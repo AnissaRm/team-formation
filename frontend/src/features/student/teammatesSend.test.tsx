@@ -62,7 +62,7 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
     expect(sentToKerem()).toHaveLength(1);
     // Now at my maximum (REQ-19): no Send buttons, and why.
     expect(
-      await screen.findByText('You have 1 pending requests. Decline one to free a slot.'),
+      await screen.findByText('You have 1 pending request. Decline one to free a slot.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument();
   });
@@ -86,6 +86,14 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
       expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument(),
     );
     expect(sentToKerem()).toHaveLength(0);
+  });
+
+  it('5b REQ-19: one request waiting for my answer -> the singular "1 pending request"', async () => {
+    await openPage(() => addRequest(me, CLASSMATE.kerem, 'accepted')); // Ayla pending + Kerem: 2 of 2
+    expect(
+      await screen.findByText('You have 1 pending request. Decline one to free a slot.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument();
   });
 
   it('5b REQ-19: at my maximum with nothing to decline -> "You\'ve used all your links", before sending', async () => {

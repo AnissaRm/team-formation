@@ -17,7 +17,7 @@ export type TeamMember = Schemas['TeamMember'];
 export const linkedScreens = {
   compare: true, // REQ-51 – 54
   modify: true, // REQ-58 – 62
-  teamDetails: false, // REQ-55 – 57
+  teamDetails: true, // REQ-55 – 57
 } as const;
 
 export const teamsKey = (projectId: string) => ['projects', projectId, 'teams'] as const;

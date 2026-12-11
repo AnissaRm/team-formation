@@ -9,6 +9,7 @@
     "hoursShort": "{{count}} h",
     "noSharedHours": "No common free hour yet.",
     "members": "Members",
+    "skills": "Skills",
     "experienced": "experienced"
   },
   "studentCard": {
@@ -36,11 +37,15 @@
   "grid": {
     "summary": "Free {{count}} h a week: {{ranges}}.",
     "summaryNone": "No free hours marked.",
-    "summaryShared": "Shared with the team, {{count}} h: {{ranges}}."
+    "summaryShared": "Shared free hours, {{count}} h: {{ranges}}."
   },
   "gallery": {
     "title": "Component gallery",
     "intro": "Every shared component with sample data. Development only.",
+    "buttons": "Button · ButtonLink (a link with a button's look)",
+    "buttonSample": "Save",
+    "buttonSecondary": "Cancel",
+    "buttonLinkSample": "Go to my profile",
     "teamStudent": "TeamCard · student view",
     "teamInstructor": "TeamCard · instructor view",
     "criteria": "CriterionRow · every status",

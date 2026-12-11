@@ -151,12 +151,18 @@ function Editor({ project, configuration }: { project: Project; configuration: C
       setSaved(notificationFailed ? 'notNotified' : 'notified');
     },
     onError: (error) => {
-      // 8a: the teams changed meanwhile: reload them and start again from step 2.
-      if (hasErrorCode(error, 'STALE_REVISION') || hasErrorCode(error, 'INVALID_CHANGE')) {
+      // 8a: the teams changed meanwhile (409 STALE_REVISION, or 409 WARNINGS_NOT_ACKNOWLEDGED
+      // when the box was ticked: the warnings changed), or the change is no longer possible
+      // (422 INVALID_CHANGE). The preview and the tick are out of date: clear both, reload the
+      // teams and start again from step 2 (part 3 review, frame 27 8a).
+      if (
+        hasErrorCode(error, 'STALE_REVISION') ||
+        hasErrorCode(error, 'WARNINGS_NOT_ACKNOWLEDGED') ||
+        hasErrorCode(error, 'INVALID_CHANGE')
+      ) {
         discard();
         reloadTeams();
       }
-      if (hasErrorCode(error, 'WARNINGS_NOT_ACKNOWLEDGED')) setAcknowledged(false);
       // 8b: anything else keeps the preview; Save again uses the same key, so it is saved once.
     },
   });

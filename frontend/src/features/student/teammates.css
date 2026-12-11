@@ -190,3 +190,8 @@
   color: var(--color-text-muted);
   font: var(--type-small);
 }
+
+/* Decline / Cancel confirmation (REQ-22). */
+.ek-request-confirm {
+  margin: 0 0 var(--space-4);
+}
