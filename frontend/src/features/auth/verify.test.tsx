@@ -27,6 +27,28 @@ describe('Verify (Register / Log In, REQ-3)', () => {
     expect(await screen.findByText('We sent a new link. Check your inbox.')).toBeInTheDocument();
   });
 
+  it('6a/7a: the expired page says how long links work and leads back to Log in', async () => {
+    const { router } = renderAuth('/verify?token=expired');
+    await screen.findByRole('heading', { name: "This link has expired or isn't valid." });
+    expect(
+      screen.getByText('Verification links work for 24 hours. Enter your email to get a new one.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to log in' }));
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('6a/7a: the expired page is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    const { router } = renderAuth('/verify');
+    expect(
+      screen.getByText(
+        'Doğrulama bağlantıları 24 saat geçerlidir. Yeni bir bağlantı almak için e-postanızı girin.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Girişe dön' }));
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
   it('6a/7a: a link without a token is treated as not valid, without calling the server', () => {
     renderAuth('/verify');
     expect(

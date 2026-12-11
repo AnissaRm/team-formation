@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Schemas } from '../../api';
 import { db } from '../../mocks/db';
 import { server } from '../../mocks/server';
+import { explain } from '../../mocks/teams';
 import { renderApp } from '../../test/utils';
 import { statusCounts } from './teamDetails';
 
@@ -107,6 +108,7 @@ function openDetails(teamId = 'team-2', config: Schemas['Configuration'] = draft
 }
 
 const SUMMARY = '1 criterion met · 1 weak · 2 not met';
+const PARTIAL = "Some data couldn't be loaded, so this analysis is incomplete.";
 
 describe('Team details (Figma frame 26)', () => {
   it('shows each criterion on its own with the reason, the members at the lock, and no score (REQ-55 – 57)', async () => {
@@ -140,6 +142,33 @@ describe('Team details (Figma frame 26)', () => {
     expect(within(members).getByText('Demo Student 2')).toBeInTheDocument();
     expect(within(members).getByText('Incomplete')).toBeInTheDocument();
     expect(within(members).getByText('No profile saved before the lock')).toBeInTheDocument();
+    // No account yet: the placeholder name, and a plain avatar without initials from it.
+    const noName = within(members).getByText('Name not available').closest('li')!;
+    expect(noName.querySelector('.mantine-Avatar-root')).toHaveTextContent(/^$/);
+    expect(within(members).getByText('DS')).toBeInTheDocument();
+    expect(screen.queryByText(PARTIAL)).not.toBeInTheDocument();
+  });
+
+  it('says the analysis is incomplete when a skill or role is no longer named (4a)', async () => {
+    const config = draft();
+    openDetails('team-2', config);
+    server.use(
+      http.get(url('/projects/:projectId/teams/:teamId/explanation'), () => {
+        const answer = explain(config.teams[1]!);
+        answer.items.push({
+          key: 'explanation.role.not_met',
+          params: { roleId: 'role-removed', membersNeeded: 1, membersWithRole: 0 },
+        });
+        return HttpResponse.json(answer);
+      }),
+    );
+    expect(await screen.findByText(PARTIAL)).toBeInTheDocument();
+    const criteria = screen.getByRole('region', { name: 'Criteria' });
+    expect(
+      within(criteria).getByText('Preferred role · Role no longer in the list'),
+    ).toBeInTheDocument();
+    // The named criteria are still shown.
+    expect(within(criteria).getByText('Required skill · Python')).toBeInTheDocument();
   });
 
   it('steps to the previous and next team and opens Edit teams', async () => {

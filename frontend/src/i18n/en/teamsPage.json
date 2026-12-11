@@ -22,6 +22,7 @@
     "modify": "Modify teams",
     "publish": "Approve and publish"
   },
+  "generating": "Teams are being generated. Compare, Regenerate, Publish and Edit teams come back when the new draft is ready.",
   "unplaced": {
     "title": "Publishing is blocked.",
     "body_one": "{{names}} was added after the draft was generated and isn't in a team.",

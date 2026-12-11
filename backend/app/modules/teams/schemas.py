@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from app.modules.generation.schemas import ConfigurationOut, TeamMemberOut, TeamOut
+from app.modules.profiles.schemas import SkillLevel, TeamRole, UtcDatetime
 
 
 class CamelModel(BaseModel):
@@ -59,3 +60,21 @@ class ChangePreview(CamelModel):
 
 class SaveChangeResult(ConfigurationOut):
     notification_failed: bool
+
+
+class Teammate(CamelModel):
+    student_id: UUID | None
+    full_name: str | None
+    email: str
+    skills: list[SkillLevel]
+    roles: list[TeamRole]
+    is_me: bool
+
+
+class MyTeam(CamelModel):
+    published: bool
+    team_number: int | None = None
+    members: list[Teammate] = Field(default_factory=list)
+    shared_hours: int | None = None
+    shared_slots: list[int] = Field(default_factory=list)
+    published_at: UtcDatetime | None = None

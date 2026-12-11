@@ -8,6 +8,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 
 from app.core.deps import DB, Instructor, project_for_instructor
 from app.db.models import Project
@@ -18,6 +19,7 @@ from app.modules.generation.schemas import (
     GenerationRunRequest,
     RunStarted,
 )
+from app.modules.projects.locking import keep_lock_on_error
 
 router = APIRouter(tags=["generation"])
 
@@ -39,8 +41,12 @@ def start_generation_run(
     body: GenerationRunRequest,
     db: DB,
     starter: Annotated[service.JobStarter, Depends(get_job_starter)],
-) -> RunStarted:
-    return RunStarted(run_id=service.start_generation(db, project, body, starter))
+) -> RunStarted | JSONResponse:
+    # REQ-26: if this request locked the project (the lock date just passed) and then
+    # answers an error such as TEAM_SIZE_NOT_POSSIBLE, the lock is kept (Sara's #60).
+    return keep_lock_on_error(
+        db, lambda: RunStarted(run_id=service.start_generation(db, project, body, starter))
+    )
 
 
 @router.get("/generation-runs/{run_id}", response_model=GenerationRunOut)

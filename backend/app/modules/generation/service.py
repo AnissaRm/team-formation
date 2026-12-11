@@ -53,7 +53,7 @@ from app.modules.generation.schemas import (
     TeamMemberOut,
     TeamOut,
 )
-from app.modules.profiles.lock_job import ensure_locked
+from app.modules.projects.locking import lock_if_due
 
 log = logging.getLogger(__name__)
 
@@ -99,8 +99,10 @@ def start_generation(
     project = run_repo.get_project_for_update(session, project.id)
     now = clock.now()
     # The lock date may have passed before the lock job's next minute: lock now, so the
-    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26).
-    ensure_locked(session, project)
+    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26). If this
+    # request locked it and then answers an error below, the router keeps the lock
+    # (keep_lock_on_error, Sara's review of #50).
+    lock_if_due(session, project)
     if project.published_at is not None or (project.locked_at is None and now < project.lock_at):
         raise AppError("GENERATION_NOT_ALLOWED", 409)
 
