@@ -9,11 +9,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
 
-from app.core.deps import DB, Instructor, project_for_instructor
+from app.core.deps import DB, Instructor, Student, project_for_instructor, project_for_student
 from app.db.models import Project
 from app.modules.teams import service
 from app.modules.teams.schemas import (
     ChangePreview,
+    MyTeam,
     PreviewRequest,
     SaveChangeRequest,
     SaveChangeResult,
@@ -21,6 +22,11 @@ from app.modules.teams.schemas import (
 
 router = APIRouter(tags=["teams"])
 OwnProject = Annotated[Project, Depends(project_for_instructor)]
+
+
+@router.get("/projects/{project_id}/my-team", response_model=MyTeam)
+def my_team(project: Annotated[Project, Depends(project_for_student)], user: Student, db: DB):
+    return service.my_team(db, project, user)
 
 
 @router.post("/projects/{project_id}/teams/changes/preview", response_model=ChangePreview)

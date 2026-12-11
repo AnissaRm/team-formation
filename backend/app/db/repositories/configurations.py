@@ -24,7 +24,15 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import ClassListEntry, Team, TeamConfiguration, TeamMember, User
+from app.db.models import (
+    ClassListEntry,
+    ProfileSnapshot,
+    ProfileVersion,
+    Team,
+    TeamConfiguration,
+    TeamMember,
+    User,
+)
 from app.db.repositories.lock import get_for_update
 
 
@@ -48,6 +56,47 @@ class EntryInfo:
 
 
 # ------------------------------------------------------------------ reads
+def published_teammates(session: Session, project_id: uuid.UUID, email: str):
+    """Read the caller's assignment and its members in one statement, including during moves."""
+    own_team = (
+        select(TeamMember.team_id)
+        .join(TeamConfiguration, TeamConfiguration.id == TeamMember.configuration_id)
+        .join(ClassListEntry, ClassListEntry.id == TeamMember.entry_id)
+        .where(
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind == "published",
+            ClassListEntry.project_id == project_id,
+            ClassListEntry.email == email,
+        )
+        .correlate(None)
+        .scalar_subquery()
+    )
+    return session.execute(
+        select(
+            Team.number,
+            ClassListEntry.email,
+            ClassListEntry.student_id,
+            User.full_name,
+            ProfileVersion.skills,
+            ProfileVersion.role_ids,
+            ProfileVersion.slots,
+        )
+        .select_from(TeamMember)
+        .join(Team, Team.id == TeamMember.team_id)
+        .join(ClassListEntry, ClassListEntry.id == TeamMember.entry_id)
+        .outerjoin(User, User.id == ClassListEntry.student_id)
+        .outerjoin(ProfileSnapshot, ProfileSnapshot.entry_id == ClassListEntry.id)
+        .outerjoin(
+            ProfileVersion,
+            (ProfileVersion.id == ProfileSnapshot.profile_version_id)
+            & ProfileSnapshot.is_complete
+            & ClassListEntry.student_id.is_not(None),
+        )
+        .where(Team.id == own_team, ClassListEntry.project_id == project_id)
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    ).all()
+
+
 def get_current(session: Session, project_id: uuid.UUID) -> TeamConfiguration | None:
     """The project's draft or published configuration; None if teams were never generated."""
     return session.scalars(
