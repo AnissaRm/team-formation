@@ -161,5 +161,49 @@
         "keep": "Keep it"
       }
     }
+  },
+  "requirements": {
+    "eyebrow": "{{course}} · {{project}}",
+    "title": "What this project asks for, next to your profile",
+    "titleLocked": "What this project asked for, next to your current profile",
+    "intro": "Only add what's true. Changes save to your one profile and count until the lock on {{date}}. After that this page is read-only.",
+    "introShort": "Changes save to your profile until the lock on {{date}}.",
+    "locked": "Profiles locked on {{date}}. The project uses your profile as saved then. This page is read-only; changes now count only for future projects.",
+    "lockedShort": "Read-only since the lock on {{date}}.",
+    "incomplete": "Finish your profile first. This page can't save until your profile is complete.",
+    "toProfile": "Go to My Profile",
+    "none": "This project has no skill or role requirements.",
+    "loading": "Loading the project's requirements…",
+    "status": "Status",
+    "skills": {
+      "title": "Required skills",
+      "skill": "Skill",
+      "needs": "Project needs",
+      "yours": "Your profile",
+      "notInProfile": "Not in your profile",
+      "needsYou": "Needs {{level}} · you: {{yourLevel}}",
+      "needsNone": "Needs {{level}} · you: not in your profile",
+      "status": {
+        "covered": "Covered",
+        "below": "Below the level",
+        "missing": "Missing"
+      }
+    },
+    "roles": {
+      "title": "Preferred roles",
+      "role": "Role",
+      "perTeam": "Per team",
+      "chosen": "Chosen",
+      "notChosen": "Not chosen",
+      "perTeamCount_one": "{{count}} per team",
+      "perTeamCount_other": "{{count}} per team",
+      "perTeamNotAmong_one": "{{count}} per team · not among your roles",
+      "perTeamNotAmong_other": "{{count}} per team · not among your roles"
+    },
+    "notAvailable": {
+      "title": "This project isn't available",
+      "body": "The link may be wrong, or you are no longer on this project's class list.",
+      "back": "Back to Home"
+    }
   }
 }
