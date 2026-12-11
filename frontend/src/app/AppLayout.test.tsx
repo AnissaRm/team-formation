@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../mocks/db';
 import { server } from '../mocks/server';
 import { renderApp } from '../test/utils';
@@ -12,6 +12,15 @@ const LOCKED = '00000000-0000-4000-8000-000000000902';
 const mainNav = () => screen.findByRole('navigation', { name: 'Main navigation' });
 
 describe('AppLayout', () => {
+  // A fixed day before seed project 901's lock date (11 Dec, 23:59), so the dates in the sidebar
+  // don't change with the calendar.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-09T12:00:00Z'), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the navigation of a student, with My profile in the account menu', async () => {
     renderApp('/student', { role: 'student' });
     await screen.findByRole('heading', { name: 'Your projects' });
@@ -107,6 +116,7 @@ describe('AppLayout', () => {
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
     const lock = await screen.findByRole('region', { name: 'Profile lock' });
     expect(lock).toHaveTextContent('11 Dec, 23:59');
+    expect(lock).toHaveTextContent('In 2 days');
     expect(lock).not.toHaveTextContent('Draft hidden from students');
   });
 
