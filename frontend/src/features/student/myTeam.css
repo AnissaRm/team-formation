@@ -1,0 +1,97 @@
+/* My Team (Figma frame 17): tokens only */
+.ek-myteam {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1040px;
+}
+
+.ek-myteam-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+}
+
+.ek-myteam-heading {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.ek-myteam-eyebrow {
+  margin: 0 0 var(--space-1);
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ek-myteam h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-myteam-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--type-small);
+}
+
+.ek-myteam-facts div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ek-myteam-facts dt {
+  color: var(--color-text-muted);
+}
+
+.ek-myteam-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.ek-myteam-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font: var(--type-body);
+}
+
+.ek-myteam-empty h1,
+.ek-myteam-empty h2 {
+  margin: 0;
+  font: var(--type-heading);
+  color: var(--color-text-primary);
+}
+
+.ek-myteam-empty p {
+  margin: 0;
+}
+
+.ek-myteam-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-status-negative-edge);
+  background: var(--color-status-negative-bg);
+  color: var(--color-status-negative-text);
+}
+
+.ek-myteam-notice p {
+  margin: 0;
+}

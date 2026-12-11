@@ -127,6 +127,14 @@ export interface MockDb {
    * are classmates with complete profiles, on the class list of any project that lists their address.
    */
   accounts: Record<string, Schemas['User']>;
+  /** The signed-in student's team per published project, when not the default (src/mocks/myTeam.ts). */
+  myTeams: Record<string, MockMyTeam>;
+}
+
+/** A student's team: its number and the classmates in it (the student is always in it). */
+export interface MockMyTeam {
+  number: number;
+  memberIds: string[];
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -399,6 +407,7 @@ export function createMockDb(role: MockRole): MockDb {
     notificationRecipients: {},
     failNotifications: false,
     accounts: seedAccounts(),
+    myTeams: {},
     profile: emptyProfile(),
   };
 }

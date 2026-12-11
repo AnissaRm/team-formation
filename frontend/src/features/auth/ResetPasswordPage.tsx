@@ -29,6 +29,7 @@ export function ResetPasswordPage() {
     return (
       <>
         <h1>{t('auth.reset.expired.title')}</h1>
+        <p className="ek-auth-muted">{t('auth.reset.expired.body')}</p>
         <Button onClick={() => void navigate('/forgot-password')}>
           {t('auth.reset.expired.requestNew')}
         </Button>

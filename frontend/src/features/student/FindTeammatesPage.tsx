@@ -3,9 +3,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage, hasErrorCode, isApiError, type Schemas } from '../../api';
-import { Button, StudentCard } from '../../components';
+import { Button, ButtonLink, StudentCard } from '../../components';
 import { RequestPill } from './RequestPill';
 import { RequestsTab } from './RequestsTab';
 import {
@@ -64,7 +64,6 @@ export function FindTeammatesPage() {
 
 function Suggested({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const query = useQuery({
     queryKey: recommendationsKey(projectId),
     queryFn: () => fetchRecommendations(projectId),
@@ -116,9 +115,8 @@ function Suggested({ projectId }: { projectId: string }) {
       return (
         <div className="ek-teammates-empty">
           <p>{t('student.teammates.incomplete')}</p>
-          <Button onClick={() => void navigate('/student/profile')}>
-            {t('student.teammates.goToProfile')}
-          </Button>
+          {/* A link (it navigates), with the primary button's look (review on #66). */}
+          <ButtonLink to="/student/profile">{t('student.teammates.goToProfile')}</ButtonLink>
         </div>
       );
     // 3b: anything else: the reason and Try again.
@@ -140,7 +138,7 @@ function Suggested({ projectId }: { projectId: string }) {
         <div className="ek-teammates-notice" data-tone="caution" role="status">
           <p>
             {pendingReceived > 0
-              ? t('errors.LINK_LIMIT_SELF', { pendingReceived })
+              ? t('errors.LINK_LIMIT_SELF', { pendingReceived, count: pendingReceived })
               : t('student.teammates.linksFull')}
           </p>
         </div>

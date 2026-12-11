@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { AvailabilityGrid } from '../AvailabilityGrid';
-import { Button } from '../Button';
+import { Button, ButtonLink } from '../Button';
 import { CriterionRow } from '../CriterionRow';
 import { StatusBadge } from '../StatusBadge';
 import { StudentCard } from '../StudentCard';
@@ -55,6 +55,15 @@ export function ComponentGallery() {
         <h1>{g('title')}</h1>
         <p>{g('intro')}</p>
       </header>
+
+      <section aria-labelledby="g-buttons">
+        <h2 id="g-buttons">{g('buttons')}</h2>
+        <div className="ek-gallery-row">
+          <Button>{g('buttonSample')}</Button>
+          <Button kind="secondary">{g('buttonSecondary')}</Button>
+          <ButtonLink to="/student/profile">{g('buttonLinkSample')}</ButtonLink>
+        </div>
+      </section>
 
       <section aria-labelledby="g-team-student">
         <h2 id="g-team-student">{g('teamStudent')}</h2>

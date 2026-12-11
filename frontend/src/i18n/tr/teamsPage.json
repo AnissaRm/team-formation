@@ -22,6 +22,7 @@
     "modify": "Takımları değiştir",
     "publish": "Onayla ve yayınla"
   },
+  "generating": "Takımlar oluşturuluyor. Karşılaştırma, yeniden oluşturma, yayınlama ve düzenleme yeni taslak hazır olunca açılır.",
   "unplaced": {
     "title": "Yayınlama engellendi.",
     "body_one": "{{names}} taslak oluşturulduktan sonra eklendi ve bir takımda değil.",

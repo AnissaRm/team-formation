@@ -73,7 +73,7 @@
     },
     "slots": {
       "title": "Boş olduğunuz saatler",
-      "total": "{{count}} sa"
+      "total": "{{count}} sa."
     },
     "preferences": {
       "title": "Çalışma tercihleri",
@@ -105,7 +105,7 @@
       "suggested": "Önerilenler",
       "requests": "İstekler"
     },
-    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "subtitle": "Size ve bu projeye en uygun olanlar önce gösterilir: beceriler, roller ve ortak saatlere göre.",
     "links": "Bağlantılarınız",
     "linksCount": "{{used}} / {{max}}",
     "loading": "Önerilen takım arkadaşları yükleniyor…",
@@ -132,11 +132,12 @@
         "received": "Yanıtınızı bekleyenler",
         "sent": "Gönderdikleriniz",
         "accepted": "Bağlantılı takım arkadaşları",
-        "history": "Kapananlar"
+        "history": "Kapanan istekler"
       },
       "waitingCount": "{{count}} bekliyor",
       "dated": {
         "pending": "{{date}} tarihinde gönderildi",
+        "received": "{{date}} tarihinde alındı",
         "accepted": "{{date}} tarihinde kabul edildi",
         "declined": "{{date}} tarihinde reddedildi",
         "cancelled": "{{date}} tarihinde iptal edildi",
@@ -149,7 +150,41 @@
       "decline": "Reddet",
       "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
       "cancel": "İsteği iptal et",
-      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
+      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et",
+      "confirm": {
+        "declineTitle": "{{name}} adlı öğrencinin isteği reddedilsin mi?",
+        "declineBody": "{{name}} bu proje için size yeni bir istek gönderemeyecek.",
+        "declineConfirm": "İsteği reddet",
+        "cancelTitle": "{{name}} adlı öğrenciye gönderdiğiniz istek iptal edilsin mi?",
+        "cancelBody": "Bu proje için {{name}} adlı öğrenciye yeni bir istek gönderemeyeceksiniz.",
+        "cancelConfirm": "İsteği iptal et",
+        "keep": "Vazgeç"
+      }
+    }
+  },
+  "myTeam": {
+    "status": "Takım yayınlandı",
+    "facts": {
+      "label": "Takım bilgileri",
+      "teamSize": "Takım büyüklüğü",
+      "published": "Yayınlandı"
+    },
+    "subtitle_one": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "subtitle_other": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "copyEmails": "Tüm e-postaları kopyala",
+    "copied": "E-postalar kopyalandı.",
+    "copyFailed": "E-postalar kopyalanamadı. Seçip kendiniz kopyalayın.",
+    "loading": "Takımınız yükleniyor…",
+    "retry": "Tekrar dene",
+    "noSkillsOrRoles": "Beceri veya rol belirtilmemiş",
+    "notPublished": {
+      "title": "Takımınız henüz yayınlanmadı",
+      "body": "Öğretim elemanınız takımları kilit tarihinden sonra yayınlar. Takımınız hazır olduğunda bildirim alacaksınız."
+    },
+    "notAvailable": {
+      "title": "Bu proje kullanılamıyor",
+      "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
+      "back": "Ana sayfaya dön"
     }
   }
 }
