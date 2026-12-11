@@ -81,7 +81,16 @@ fill the gaps it leaves open.
 |---|---|---|---|
 | D17 | Turkish interface text | No outside proofreader. Each feature owner writes the Turkish keys of their own feature (`frontend/src/i18n/tr/<feature>.json`), and every pull request that adds or changes Turkish text is reviewed by a teammate who speaks Turkish. The full Turkish pass stays in Sprint 5 (Wed 16 Dec), and the usability test (Thu 17 Dec) is the final check. | USE-1 requires every text in Turkish. Checking the Turkish in each pull request catches mistakes when the text is written and does not depend on anyone outside the team; the full pass and the usability test with real students are the final checks. |
 
+## Decided 9 Dec 2026 (posted in the group; objections until Thu 10 Dec, 13:30 for D36 and 17:00 for D21; no objection)
+
+| # | Topic | Decision | Reason |
+|---|---|---|---|
+| D9 | Final delivery | Wed 23 Dec 2026. Part 4 Final Report and each member's peer evaluation form are due that day (time: see the course page). That day's class is the live demo of the deployed app: one presenter with screen sharing and microphone, no slides or camera; the professor asks us to click around; no alternative date, everybody present. The repository link goes in Part 4 section 3.1 and must open for the professor, so the repository is made public on Wed 23 after a secret check, if all six agree. | Given by the course instructor in the Week 12 and 13 lectures (2 and 9 Dec); not a team decision. |
+| D21 | Working preferences in the instructor view | Instructors see a student's working preferences only in the full-profile view (`GET /projects/{id}/class-list/{entryId}/profile`, SEC-3; Sara, #95). No criterion and no other screen uses them, and students never see them. | REQ-8 stores them, but no criterion of REQ-46 uses them; SEC-3 shows classmates only name, skills with levels, preferred roles and shared hours (input: Sara). |
+| D36 | Phone navigation (360 px) | The app keeps the burger menu with a drawer below 768 px and the sidebar from 768 px. Lina moves the 360 px Figma frames to the burger. | Part 3 section 4.1 described a bottom tab bar, but the SRS only asks that every screen works from 360 px (USE-2), and Part 4 grades screenshots of the real app (question: Safa, Lina; both agreed). |
+| D37 | Removing a student from the class list | The removed student is one of the affected students: they also get `request_withdrawn` for each of their withdrawn requests, with the other student's name. Opening it shows the "not available" state, because the project is no longer theirs. Follow-up to #60 in #94 (Sara). | REQ-40 and Create Project 15a: when a student is removed, their requests are withdrawn and the affected students are notified in-app. |
+| D38 | Alternatives when only one is found | If the engine finds only one alternative within the time limit, it is kept and the run succeeds. Only when none is found does the run fail with `NO_ALTERNATIVE_FOUND`, keeping the current draft (#86). | Compare Alternatives 3b keeps the best alternatives found so far; REQ-54 covers the case with none. |
+
 ## Still open (see the roadmap for dates)
 
-D9 final delivery date, D13 data retention, D14 cut list, D20 usability-test participants,
-D21 working preferences in the instructor view.
+D13 data retention, D14 cut list, D20 usability-test participants.
