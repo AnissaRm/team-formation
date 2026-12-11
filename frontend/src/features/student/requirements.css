@@ -40,6 +40,12 @@
 .ek-req-notice p {
   margin: 0;
 }
+.ek-req-notice-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .ek-req-notice[data-tone='info'] {
   background: var(--color-status-info-bg);
   border-color: var(--color-status-info-border);
@@ -96,6 +102,10 @@
 }
 .ek-req-table tbody tr:last-child > * {
   border-bottom: 0;
+}
+.ek-req-action {
+  text-align: right !important;
+  white-space: nowrap;
 }
 
 .ek-req-list {
@@ -154,4 +164,13 @@
 }
 .ek-req-unavailable p {
   margin: 0;
+}
+
+.ek-req-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

@@ -174,7 +174,9 @@
     "toProfile": "Go to My Profile",
     "none": "This project has no skill or role requirements.",
     "loading": "Loading the project's requirements…",
+    "dismiss": "Close",
     "status": "Status",
+    "action": "Action",
     "skills": {
       "title": "Required skills",
       "skill": "Skill",
@@ -187,7 +189,11 @@
         "covered": "Covered",
         "below": "Below the level",
         "missing": "Missing"
-      }
+      },
+      "raise": "Raise to {{level}}",
+      "add": "Add to my profile",
+      "raiseOf": "Raise {{skill}} to {{level}}",
+      "addOf": "Add {{skill}} at {{level}} to my profile"
     },
     "roles": {
       "title": "Preferred roles",
@@ -198,7 +204,9 @@
       "perTeamCount_one": "{{count}} per team",
       "perTeamCount_other": "{{count}} per team",
       "perTeamNotAmong_one": "{{count}} per team · not among your roles",
-      "perTeamNotAmong_other": "{{count}} per team · not among your roles"
+      "perTeamNotAmong_other": "{{count}} per team · not among your roles",
+      "add": "Add role",
+      "addOf": "Add the role {{role}}"
     },
     "notAvailable": {
       "title": "This project isn't available",
