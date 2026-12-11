@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, not_found
-from app.db.models import Project, TeamConfiguration
+from app.db.models import Project, TeamConfiguration, User
 from app.db.repositories import catalog, configurations, idempotency
 from app.db.repositories.lock import get_for_update
 from app.db.session import get_sessionmaker
@@ -33,10 +33,10 @@ from app.modules.teams.schemas import (
 log = logging.getLogger(__name__)
 
 
-def my_team(db: Session, project: Project, email: str) -> MyTeam:
+def my_team(db: Session, project: Project, user: User) -> MyTeam:
     if project.published_at is None:
         return MyTeam(published=False)
-    rows = configurations.published_teammates(db, project.id, email)
+    rows = configurations.published_teammates(db, project.id, user.email)
     result = MyTeam(published=True, published_at=project.published_at)
     if not rows:
         return result  # listed after publication and not yet placed
@@ -65,7 +65,7 @@ def my_team(db: Session, project: Project, email: str) -> MyTeam:
                 email=row.email,
                 skills=sorted(member_skills, key=lambda s: s.name.casefold()),
                 roles=sorted(member_roles, key=lambda r: r.name.casefold()),
-                is_me=row.email == email,
+                is_me=row.student_id == user.id,
             )
         )
     return result

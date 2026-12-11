@@ -26,7 +26,7 @@ OwnProject = Annotated[Project, Depends(project_for_instructor)]
 
 @router.get("/projects/{project_id}/my-team", response_model=MyTeam)
 def my_team(project: Annotated[Project, Depends(project_for_student)], user: Student, db: DB):
-    return service.my_team(db, project, user.email)
+    return service.my_team(db, project, user)
 
 
 @router.post("/projects/{project_id}/teams/changes/preview", response_model=ChangePreview)

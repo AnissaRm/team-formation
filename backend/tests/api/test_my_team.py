@@ -49,6 +49,28 @@ def test_access_and_hidden_draft(roster, client, login_as, user_factory):
     )
 
 
+def test_is_me_when_class_list_email_has_different_case(
+    db_session, project_factory, user_factory, client, login_as
+):
+    project = project_factory()
+    student = user_factory(email="ayla@std.medipol.edu.tr")
+    teammate = user_factory()
+    listed_email = "AyLa@std.medipol.edu.tr"
+    entries = projects.add_class_list_entries(db_session, project.id, [listed_email, teammate.email])
+    cfg = configurations.replace_draft(db_session, project.id, [[entry.id for entry in entries]])
+    cfg.kind = "published"
+    project.locked_at = project.published_at = project.lock_at
+    db_session.flush()
+
+    login_as(student)
+    response = client.get(f"/api/v1/projects/{project.id}/my-team")
+    assert response.status_code == 200, response.text
+    assert {member["email"]: member["isMe"] for member in response.json()["members"]} == {
+        listed_email: True,
+        teammate.email: False,
+    }
+
+
 def test_published_snapshots_privacy_and_current_membership(
     roster, db_session, movable_clock, client, login_as
 ):
