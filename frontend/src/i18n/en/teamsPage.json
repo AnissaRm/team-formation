@@ -77,5 +77,23 @@
   "publishedNotNotified": {
     "title": "Teams are published, but students were not notified.",
     "body": "The teams are saved and students can see them in the project. The notifications could not be sent, so let the students know yourself."
+  },
+  "teamDetails": {
+    "title": "Team",
+    "previous": "Previous team",
+    "next": "Next team",
+    "criteria": "Criteria",
+    "atLock": "Profiles saved at the lock",
+    "noName": "Name not available",
+    "allMet": "This team satisfies the checked requirements.",
+    "partial": "Some data couldn't be loaded, so this analysis is incomplete.",
+    "summary": {
+      "met_one": "{{count}} criterion met",
+      "met_other": "{{count}} criteria met",
+      "weak_one": "{{count}} weak",
+      "weak_other": "{{count}} weak",
+      "notMet_one": "{{count}} not met",
+      "notMet_other": "{{count}} not met"
+    }
   }
 }

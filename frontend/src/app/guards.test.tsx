@@ -87,7 +87,8 @@ describe('role routing', () => {
       [`/instructor/projects/${SEEDED_PROJECT}/teams/publish`, 'Approve and publish teams'],
       [`/instructor/projects/${SEEDED_PROJECT}/teams/compare`, 'Compare alternatives'],
       [`/instructor/projects/${SEEDED_PROJECT}/teams/modify`, 'Edit teams'],
-      ['/instructor/projects/p1/teams/t1', 'Team explanation'],
+      // Team details of a team that doesn't exist: the not-found page (SEC-2).
+      [`/instructor/projects/${SEEDED_PROJECT}/teams/t1`, 'Page not found'],
     ];
     for (const [path, title] of instructor) {
       const { unmount } = renderApp(path, { role: 'instructor' });
