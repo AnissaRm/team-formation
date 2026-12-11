@@ -12,6 +12,8 @@ Rules
   (replace_alternatives); the draft keeps its own revision.
 - revision only grows: a new draft gets the old draft's revision + 1, so a page still
   showing the old draft gets STALE_REVISION instead of editing the new one by mistake.
+  It also grows when the class list changes while a draft exists (bump_draft_revision):
+  a removed student has left the draft and an added one is unplaced.
 """
 
 from __future__ import annotations
@@ -21,9 +23,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import ClassListEntry, Team, TeamConfiguration, TeamMember, User
+from app.db.repositories.lock import get_for_update
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,26 @@ def replace_alternatives(
 
 
 # ------------------------------------------------------------------ writes
+def bump_draft_revision(session: Session, project_id: uuid.UUID) -> int | None:
+    """The class list changed while a draft exists (D34). A removed student leaves the draft
+    with their entry (ON DELETE CASCADE) and an added one is unplaced, so a page still
+    showing the old draft must get STALE_REVISION. Takes the project row lock first, like
+    Modify Teams' save, so its baseRevision check and this change cannot overlap.
+    Returns the new revision, or None when the project has no draft (nothing to do)."""
+    session.flush()  # write the caller's pending changes first
+    get_for_update(session, project_id)
+    draft = session.scalars(
+        select(TeamConfiguration)
+        .where(TeamConfiguration.project_id == project_id, TeamConfiguration.kind == "draft")
+        .execution_options(populate_existing=True)
+    ).one_or_none()
+    if draft is None:
+        return None
+    draft.revision += 1
+    session.flush()
+    return draft.revision
+
+
 def replace_draft(
     session: Session, project_id: uuid.UUID, assignment: Sequence[Sequence[uuid.UUID]]
 ) -> TeamConfiguration:
@@ -162,6 +186,7 @@ def replace_draft(
     publication; the service checks that first.
     """
     session.flush()  # write the caller's pending changes before the bulk delete
+    get_for_update(session, project_id)  # serialize revision allocation with manual changes
     previous = session.scalar(
         select(TeamConfiguration.revision).where(
             TeamConfiguration.project_id == project_id, TeamConfiguration.kind == "draft"
@@ -190,3 +215,23 @@ def replace_draft(
     session.flush()
     session.refresh(configuration)  # server default: created_at
     return configuration
+
+
+def apply_memberships(
+    session: Session, configuration: TeamConfiguration, destinations: dict[uuid.UUID, uuid.UUID]
+) -> None:
+    """Apply one validated change while the caller holds the project row lock."""
+    members = insert(TeamMember).values(
+        [
+            {"configuration_id": configuration.id, "entry_id": entry, "team_id": team}
+            for entry, team in destinations.items()
+        ]
+    )
+    session.execute(
+        members.on_conflict_do_update(
+            index_elements=["configuration_id", "entry_id"],
+            set_={"team_id": members.excluded.team_id},
+        )
+    )
+    configuration.revision += 1
+    session.flush()

@@ -79,26 +79,37 @@ def commit_and_notify_teams(
     if recipients:
         try:
             with get_sessionmaker().begin() as notifications_db:
-                for user_id, team_number in recipients.items():
-                    payload = NotificationPayload(
-                        project_title=project_title, team_number=team_number
-                    )
-                    if payload.team_number is None:
-                        raise ValueError("A team notification requires teamNumber")
-                    repository.create(
-                        notifications_db,
-                        user_id=user_id,
-                        notification_type=notification_type,
-                        project_id=project_id,
-                        payload=payload.model_dump(mode="json", by_alias=True),
-                        created_at=clock.now(),
-                    )
+                write_team_notifications(
+                    notifications_db, notification_type, project_id, project_title, recipients
+                )
         except Exception:
             _log.exception(
                 "Could not create %s notifications for project %s", notification_type, project_id
             )
             return TeamNotificationOutcome(notification_failed=True)
     return TeamNotificationOutcome(notification_failed=False)
+
+
+def write_team_notifications(
+    db: Session,
+    kind: Literal["team_changed", "teams_published"],
+    project_id: UUID,
+    project_title: str,
+    recipients: Mapping[UUID, int],
+) -> None:
+    """Write a D32 batch in the caller's post-commit transaction."""
+    for user_id, team_number in recipients.items():
+        payload = NotificationPayload(project_title=project_title, team_number=team_number)
+        if payload.team_number is None:
+            raise ValueError("A team notification requires teamNumber")
+        repository.create(
+            db,
+            user_id=user_id,
+            notification_type=kind,
+            project_id=project_id,
+            payload=payload.model_dump(mode="json", by_alias=True),
+            created_at=clock.now(),
+        )
 
 
 def list_notifications(db: Session, user_id: UUID) -> NotificationList:

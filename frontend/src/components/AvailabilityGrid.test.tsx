@@ -185,7 +185,7 @@ describe('AvailabilityGrid', () => {
         'Wednesday 14:00',
       ]);
       expect(screen.getByRole('grid', { name: 'Shared hours' })).toHaveAccessibleDescription(
-        'Free 6 h a week: Mon 10–12, Wed 14–18. Shared with the team, 2 h: Mon 11–12, Wed 14–15.',
+        'Free 6 h a week: Mon 10–12, Wed 14–18. Shared free hours, 2 h: Mon 11–12, Wed 14–15.',
       );
     });
 
@@ -219,7 +219,7 @@ describe('AvailabilityGrid', () => {
         />,
       );
       expect(screen.getByRole('grid')).toHaveAccessibleDescription(
-        'Haftada 6 saat boş: Pzt 10–12, Çar 14–18. Ekiple ortak, 1 saat: Pzt 11–12.',
+        'Haftada 6 saat boş: Pzt 10–12, Çar 14–18. Ortak 1 saat: Pzt 11–12.',
       );
       expect(screen.getByRole('gridcell', { name: 'Pazartesi 10:00' })).toHaveAttribute(
         'aria-selected',

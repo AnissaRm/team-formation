@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { logIn, PASSWORD } from './support';
+import { lockDateInput, logIn, logInHere, logOut } from './support';
 
 // E2E-3 Create a project with a pasted class list (REQ-30, REQ-31, REQ-32, REQ-36, REQ-39, REQ-6).
 // docs/test-plan.md §3. Runs at 1280 px and at 360 px (USE-2).
@@ -10,28 +10,6 @@ import { logIn, PASSWORD } from './support';
 
 const INSTRUCTOR = process.env.E2E_INSTRUCTOR ?? 'demo.instructor@medipol.edu.tr';
 const STUDENT = process.env.E2E_STUDENT ?? 'demo.student1@std.medipol.edu.tr';
-
-/** A lock date 30 days ahead, as the datetime-local input wants it (Istanbul wall clock). */
-function lockDateInput(): string {
-  const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(date);
-  return `${day}T23:59`;
-}
-
-/** Log out from the account menu; the app returns to /login without reloading the page. */
-async function logOut(page: Page) {
-  await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-}
-
-/** Log in on the login page that is already open (keeps the mock server's data). */
-async function logInHere(page: Page, email: string) {
-  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
-  await page.getByLabel('University email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
-}
 
 async function pick(page: Page, combobox: string, option: string) {
   await page.getByRole('combobox', { name: combobox }).click();
