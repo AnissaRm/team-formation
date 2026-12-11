@@ -70,6 +70,7 @@ export function VerifyPage() {
 
 function LinkNotValid() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const resend = useResendVerification();
   const onSubmit = (event: FormEvent) => {
@@ -79,6 +80,7 @@ function LinkNotValid() {
   return (
     <>
       <h1>{t('auth.verify.invalid.title')}</h1>
+      <p className="ek-auth-muted">{t('auth.verify.invalid.body')}</p>
       <ResendFeedback resend={resend} />
       <form onSubmit={onSubmit} noValidate>
         <TextField
@@ -93,6 +95,9 @@ function LinkNotValid() {
           {t('auth.resend.submit')}
         </Button>
       </form>
+      <Button kind="secondary" onClick={() => void navigate('/login')}>
+        {t('auth.forgot.backToLogin')}
+      </Button>
     </>
   );
 }
