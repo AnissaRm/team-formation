@@ -60,16 +60,28 @@ export async function switchTo(page: Page, email: string) {
   await logInHere(page, email);
 }
 
-/** A link of the main navigation; on a phone it sits behind the menu button. */
+/** Pages reached from the account menu (avatar) rather than the sidebar. */
+const ACCOUNT_MENU_ITEMS = new Set(['My profile', 'Profilim']);
+
+/**
+ * A page of the app shell: an item of the sidebar (on a phone, of the drawer behind the menu
+ * button), or My profile in the account menu.
+ */
 export async function navigate(page: Page, name: string) {
-  // Below Mantine's `sm` breakpoint (48em) the links sit behind the burger. Decide by the
-  // viewport, not by isVisible(), which does not wait and races the first render.
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
-    await page.getByRole('button', { name: /Open menu|Menüyü aç/ }).click();
-    await page.locator('.mantine-AppShell-navbar').getByRole('link', { name, exact: true }).click();
-  } else {
-    await page.getByRole('banner').getByRole('link', { name, exact: true }).click();
+  if (ACCOUNT_MENU_ITEMS.has(name)) {
+    await page.getByRole('button', { name: /^(Account menu|Hesap menüsü)$/ }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    return;
   }
+  // Below Mantine's `sm` breakpoint (48em) the sidebar is a drawer. Decide by the viewport, not
+  // by isVisible(), which does not wait and races the first render.
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    await page.getByRole('button', { name: /^(Open menu|Menüyü aç)$/ }).click();
+  }
+  await page
+    .getByRole('navigation', { name: /^(Main navigation|Ana gezinme)$/ })
+    .getByRole('link', { name, exact: true })
+    .click();
 }
 
 /** A lock date 30 days ahead, as the datetime-local input wants it (Istanbul wall clock). */
@@ -143,7 +155,7 @@ export async function completeProfile(page: Page) {
 
 /** Student: from the home page, the project's card, then Find Teammates. */
 export async function openTeammates(page: Page, title: string) {
-  await navigate(page, 'My projects');
+  await navigate(page, 'Home');
   await page
     .getByRole('region', { name: title })
     .getByRole('button', { name: 'Open project' })
