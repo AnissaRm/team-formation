@@ -50,14 +50,21 @@ class EntryInfo:
 
 
 # ------------------------------------------------------------------ reads
-def get_current(session: Session, project_id: uuid.UUID) -> TeamConfiguration | None:
-    """The project's draft or published configuration; None if teams were never generated."""
-    return session.scalars(
-        select(TeamConfiguration).where(
-            TeamConfiguration.project_id == project_id,
-            TeamConfiguration.kind.in_(("draft", "published")),
-        )
-    ).one_or_none()
+def get_current(
+    session: Session, project_id: uuid.UUID, *, refresh: bool = False
+) -> TeamConfiguration | None:
+    """The project's draft or published configuration; None if teams were never generated.
+
+    refresh=True reloads the row even if this session loaded it before, so a long job sees
+    what other requests committed meanwhile (revision, kind; Liwa's review of #86).
+    """
+    query = select(TeamConfiguration).where(
+        TeamConfiguration.project_id == project_id,
+        TeamConfiguration.kind.in_(("draft", "published")),
+    )
+    if refresh:
+        query = query.execution_options(populate_existing=True)
+    return session.scalars(query).one_or_none()
 
 
 def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
