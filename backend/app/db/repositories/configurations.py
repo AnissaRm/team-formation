@@ -76,7 +76,7 @@ def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
 
 
 def project_team(session: Session, project_id: uuid.UUID, team_id: uuid.UUID) -> TeamRow | None:
-    """Find a team in this project's draft, alternatives or published configuration."""
+    """Find a team in this project's current draft or published configuration (REQ-55)."""
     rows = session.execute(
         select(Team.number, ClassListEntry.id)
         .select_from(Team)
@@ -86,7 +86,11 @@ def project_team(session: Session, project_id: uuid.UUID, team_id: uuid.UUID) ->
             ClassListEntry,
             (ClassListEntry.id == TeamMember.entry_id) & (ClassListEntry.project_id == project_id),
         )
-        .where(Team.id == team_id, TeamConfiguration.project_id == project_id)
+        .where(
+            Team.id == team_id,
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind.in_(("draft", "published")),
+        )
         .order_by(ClassListEntry.added_at, ClassListEntry.email)
     ).all()
     if not rows:

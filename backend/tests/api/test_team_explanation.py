@@ -1,7 +1,36 @@
 """Team explanation access and lock-snapshot reasons through HTTP."""
 
-from app.db.models import ProfileSnapshot, ProjectRoleReq, ProjectSkillReq
+from app.db.models import ProfileSnapshot, ProjectRoleReq, ProjectSkillReq, Team, TeamConfiguration
 from app.db.repositories import catalog, configurations, profiles, projects
+
+
+def test_only_current_teams_have_an_explanation(
+    db_session, client, project_factory, user_factory, login_as
+):
+    owner = user_factory(role="instructor")
+    project = project_factory(instructor=owner)
+    (entry,) = projects.add_class_list_entries(db_session, project.id, [user_factory().email])
+    draft = configurations.replace_draft(db_session, project.id, [[entry.id]])
+    (current_team,) = configurations.get_teams(db_session, draft.id)
+    alternative = TeamConfiguration(project_id=project.id, kind="alternative")
+    db_session.add(alternative)
+    db_session.flush()
+    other_team = Team(configuration_id=alternative.id, number=1)
+    db_session.add(other_team)
+    db_session.flush()
+
+    login_as(owner)
+    teams_url = f"/api/v1/projects/{project.id}/teams"
+    current_url = f"{teams_url}/{current_team.team_id}/explanation"
+    assert client.get(current_url).status_code == 200
+    unavailable = client.get(f"{teams_url}/{other_team.id}/explanation")
+    assert (unavailable.status_code, unavailable.json()) == (404, {"error": {"code": "NOT_FOUND"}})
+
+    draft.kind = "published"
+    project.locked_at = project.lock_at
+    project.published_at = project.lock_at
+    db_session.flush()
+    assert client.get(current_url).status_code == 200
 
 
 def test_explanation_uses_the_same_assessment_and_names_missing_requirements(
