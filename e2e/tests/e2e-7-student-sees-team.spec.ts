@@ -16,6 +16,8 @@ const STUDENTS = [1, 2, 3, 4, 5, 6].map(
   (n) => process.env[`E2E_STUDENT${n}`] ?? `demo.student${n}@std.medipol.edu.tr`,
 );
 const STUDENT2_NAME = process.env.E2E_STUDENT2_NAME ?? 'Demo Student 2';
+// A preferred role of student 2's profile (the mock's: Front-End Developer).
+const STUDENT2_ROLE = process.env.E2E_STUDENT2_ROLE ?? 'Front-End Developer';
 
 const TEXT = {
   en: {
@@ -108,10 +110,8 @@ async function openTeamFromNotification(page: Page, lang: Lang) {
   await expect(page.getByText(t.status)).toBeVisible();
 }
 
-const teamCard = (page: Page, name: string) =>
-  page.locator('section, article, div.ek-card').filter({
-    has: page.getByRole('heading', { name, exact: true }),
-  });
+/** The team card: a region named by its heading ("Team 2"). */
+const teamCard = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 
 for (const lang of ['en', 'tr'] as const) {
   test(`E2E-7 Student sees the published team (${lang})`, async ({ page }, testInfo) => {
@@ -123,11 +123,12 @@ for (const lang of ['en', 'tr'] as const) {
     await switchTo(page, STUDENTS[0]);
     await openTeamFromNotification(page, lang);
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
-    const mine = teamCard(page, t.team).last();
+    const mine = teamCard(page, t.team);
     await expect(mine.getByRole('heading', { name: t.team })).toBeVisible();
 
     // After 2: teammates' names, skills with levels, preferred roles and emails (REQ-28, SEC-4).
     await expect(mine.getByText(STUDENT2_NAME)).toBeVisible();
+    await expect(mine.getByText(STUDENT2_ROLE)).toBeVisible();
     for (const n of [2, 4, 6]) await expect(mine.getByText(STUDENTS[n - 1]).first()).toBeVisible();
     await expect(mine.getByText(t.skills).first()).toBeVisible();
     await expect(mine.getByText(t.level).first()).toBeVisible();
@@ -147,7 +148,7 @@ for (const lang of ['en', 'tr'] as const) {
     if (lang === 'tr') await page.getByRole('banner').getByText('EN', { exact: true }).click();
     await switchTo(page, STUDENTS[2]);
     await openTeamFromNotification(page, lang);
-    const theirs = teamCard(page, t.otherTeam).last();
+    const theirs = teamCard(page, t.otherTeam);
     await expect(theirs.getByRole('heading', { name: t.otherTeam })).toBeVisible();
     await expect(theirs.getByText(STUDENTS[4]).first()).toBeVisible();
     // After 3: the first team's emails are not visible (SEC-4).
