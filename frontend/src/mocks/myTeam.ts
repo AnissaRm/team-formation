@@ -14,9 +14,12 @@ type Schemas = components['schemas'];
 //     lists the signed-in account's email, so each demo student sees their own team (E2E-7) and a
 //     change in Modify Teams shows at once (3b);
 //  3. otherwise Team 3 with Ayla, Kerem and Deniz.
+// A published configuration that lists the student in no team (e.g. added to the class list after
+// publication, not placed yet): published=true, teamNumber null, no members (Liwa's endpoint, #97).
+// Members come in class-list order, as from the endpoint; the page puts "You" first.
 // Skills, roles and slots come from the person's profile: the demo student's own (db.profile),
-// the demo classmates' and seeded classmates'. Nobody else has one: empty skills and roles, and
-// left out of the shared hours like any incomplete profile (D5).
+// the demo classmates' and seeded classmates'. An incomplete profile, or no account, gives empty
+// skills and roles and is left out of the shared hours (D5). Skills and roles are sorted by name.
 // Test helpers: publishMyTeam(id) (Approve & Publish), changeMyTeam(id, ...) (Modify Teams, 3b),
 // removeMeFrom(id) (removed from the class list before publication: 404, "not available").
 
@@ -97,11 +100,23 @@ interface Person {
 function profileOf(studentId: string | null): Pick<Person, 'skills' | 'roles' | 'slots'> {
   if (studentId === MOCK_STUDENT.id) {
     const p = db.profile;
-    return { skills: p.skills, roles: p.roles, slots: p.isComplete ? p.slots : null };
+    return p.isComplete ? { skills: p.skills, roles: p.roles, slots: p.slots } : NO_PROFILE;
   }
   const c = db.classmates.find((m) => m.studentId === studentId);
-  if (!c) return { skills: [], roles: [], slots: null };
-  return { skills: c.skills, roles: c.roles, slots: c.complete ? c.slots : null };
+  return c?.complete ? { skills: c.skills, roles: c.roles, slots: c.slots } : NO_PROFILE;
+}
+
+/** Incomplete profile or no account: what the endpoint's snapshot gives (D5). */
+const NO_PROFILE: Pick<Person, 'skills' | 'roles' | 'slots'> = {
+  skills: [],
+  roles: [],
+  slots: null,
+};
+
+/** By name, case ignored, as the endpoint sorts (Python casefold, code-point order). */
+function byName<T extends { name: string }>(items: T[]): T[] {
+  const key = (x: T) => x.name.toLowerCase();
+  return [...items].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
 
 const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -114,12 +129,15 @@ function personFromMember(member: Schemas['TeamMember'], me: Schemas['User']): P
     studentId,
     fullName: account?.fullName ?? member.fullName,
     email: member.email,
-    ...(account ? profileOf(account.id) : { skills: [], roles: [], slots: null }),
+    ...(account ? profileOf(account.id) : NO_PROFILE),
   };
 }
 
-/** Number and people of the signed-in student's current team (see the order above). */
-function currentTeam(projectId: string, me: Schemas['User']): { number: number; people: Person[] } {
+/** Number and people of the signed-in student's current team (see the order above); null: not placed. */
+function currentTeam(
+  projectId: string,
+  me: Schemas['User'],
+): { number: number; people: Person[] } | null {
   const meAsPerson: Person = {
     studentId: me.id,
     fullName: me.fullName,
@@ -127,9 +145,9 @@ function currentTeam(projectId: string, me: Schemas['User']): { number: number; 
     ...profileOf(me.id),
   };
   const set = db.myTeams[projectId];
-  const published = db.configurations[projectId]?.teams.find((t) =>
-    t.members.some((m) => sameEmail(m.email, me.email)),
-  );
+  const config = db.configurations[projectId];
+  const published = config?.teams.find((t) => t.members.some((m) => sameEmail(m.email, me.email)));
+  if (!set && config && !published) return null; // in the published set, but on no team
   if (!set && published) {
     const people = published.members.map((m) => personFromMember(m, me));
     return { number: published.number, people };
@@ -142,36 +160,38 @@ function currentTeam(projectId: string, me: Schemas['User']): { number: number; 
       studentId: c.studentId,
       fullName: c.fullName,
       email: emailOf(c.fullName),
-      skills: c.skills,
-      roles: c.roles,
-      slots: c.complete ? c.slots : null,
+      ...profileOf(c.studentId),
     }));
-  return { number: team.number, people: [meAsPerson, ...others] };
+  // The seeded team has no class-list order: the student after the classmates, so the page's
+  // "You first" is exercised.
+  return { number: team.number, people: [...others, meAsPerson] };
 }
 
 function myTeam(projectId: string, me: Schemas['User']): Schemas['MyTeam'] {
-  const { number, people } = currentTeam(projectId, me);
+  const publishedAt = db.projectDetails[projectId]?.publishedAt ?? null;
+  const team = currentTeam(projectId, me);
+  // Published, but not placed on a team yet (#97).
+  if (!team) return { ...notPublished(), published: true, publishedAt };
   const isMe = (p: Person) => sameEmail(p.email, me.email);
-  const ordered = [...people.filter(isMe), ...people.filter((p) => !isMe(p))];
 
   // Only the Teammate fields (REQ-28, SEC-3): never experience, explanations or statuses.
-  const members: Schemas['Teammate'][] = ordered.map((p) => ({
+  const members: Schemas['Teammate'][] = team.people.map((p) => ({
     studentId: p.studentId,
     fullName: p.fullName,
     email: p.email,
-    skills: p.skills,
-    roles: p.roles,
+    skills: byName(p.skills),
+    roles: byName(p.roles),
     isMe: isMe(p),
   }));
-  const sharedSlots = sharedSlotsOf(ordered.map((p) => p.slots).filter((slots) => slots !== null));
+  const sharedSlots = sharedSlotsOf(team.people.map((p) => p.slots).filter((s) => s !== null));
 
   return {
     published: true,
-    teamNumber: number,
+    teamNumber: team.number,
     members,
     sharedHours: sharedSlots.length,
     sharedSlots,
-    publishedAt: db.projectDetails[projectId]?.publishedAt ?? null,
+    publishedAt,
   };
 }
 

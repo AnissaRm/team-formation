@@ -177,6 +177,7 @@
     "loading": "Loading your team…",
     "retry": "Retry",
     "noSkillsOrRoles": "No skills or roles listed",
+    "unplaced": "You're not on a team yet. Your instructor will place you.",
     "notPublished": {
       "title": "Your team isn't published yet",
       "body": "Your instructor publishes the teams after the lock. You'll get a notification when your team is ready."

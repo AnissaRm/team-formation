@@ -359,8 +359,11 @@ body {
 
 .ek-team-member-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  /* An email in place of the name (no account yet) must wrap at 360 px. */
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font: var(--type-body);
   font-weight: 600;

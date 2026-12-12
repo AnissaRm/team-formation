@@ -2,9 +2,9 @@ import { Skeleton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { client, errorMessage, hasErrorCode, unwrap, type Schemas } from '../../api';
-import { Button, StatusBadge, TeamCard, type TeamCardMember } from '../../components';
+import { Button, ButtonLink, StatusBadge, TeamCard, type TeamCardMember } from '../../components';
 import { APP_TIME_ZONE } from '../../i18n/format';
 import './myTeam.css';
 
@@ -73,6 +73,11 @@ export function MyTeamPage() {
         <div className="ek-myteam-loading" role="status" aria-label={t('student.myTeam.loading')}>
           <Skeleton height={320} radius="lg" />
         </div>
+      ) : published && published.teamNumber === null ? (
+        // Published, but not placed on a team yet (#97): its own message, never "Team 0".
+        <div className="ek-myteam-empty">
+          <h2>{t('student.myTeam.unplaced')}</h2>
+        </div>
       ) : published ? (
         <PublishedTeam team={published} />
       ) : (
@@ -114,10 +119,12 @@ function Header({
         <>
           <StatusBadge kind="info" label={t('student.myTeam.status')} />
           <dl className="ek-myteam-facts" aria-label={t('student.myTeam.facts.label')}>
-            <div>
-              <dt>{t('student.myTeam.facts.teamSize')}</dt>
-              <dd>{team.members.length}</dd>
-            </div>
+            {team.teamNumber !== null && (
+              <div>
+                <dt>{t('student.myTeam.facts.teamSize')}</dt>
+                <dd>{team.members.length}</dd>
+              </div>
+            )}
             {team.publishedAt && (
               <div>
                 <dt>{t('student.myTeam.facts.published')}</dt>
@@ -133,8 +140,10 @@ function Header({
 
 function PublishedTeam({ team }: { team: Schemas['MyTeam'] }) {
   const { t } = useTranslation();
+  // The endpoint lists members in class-list order; the student ("You") comes first.
+  const ordered = [...team.members.filter((m) => m.isMe), ...team.members.filter((m) => !m.isMe)];
   // Only the fields REQ-28 allows; the email of current teammates only (REQ-29).
-  const members: TeamCardMember[] = team.members.map((m) => ({
+  const members: TeamCardMember[] = ordered.map((m) => ({
     id: m.studentId ?? m.email,
     // No account yet (fullName null): the email in place of the name (Anissa, 9 Dec).
     name: m.fullName ?? m.email,
@@ -151,7 +160,7 @@ function PublishedTeam({ team }: { team: Schemas['MyTeam'] }) {
         ? t('student.myTeam.noSkillsOrRoles')
         : undefined,
   }));
-  const emails = team.members.map((m) => m.email);
+  const emails = ordered.map((m) => m.email);
 
   const copy = async () => {
     try {
@@ -185,15 +194,12 @@ function PublishedTeam({ team }: { team: Schemas['MyTeam'] }) {
 /** 404: removed from the class list, or not a project of theirs. */
 export function NotAvailable() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
     <div className="ek-myteam">
       <div className="ek-myteam-empty">
         <h1>{t('student.myTeam.notAvailable.title')}</h1>
         <p>{t('student.myTeam.notAvailable.body')}</p>
-        <Button onClick={() => void navigate('/student')}>
-          {t('student.myTeam.notAvailable.back')}
-        </Button>
+        <ButtonLink to="/student">{t('student.myTeam.notAvailable.back')}</ButtonLink>
       </div>
     </div>
   );
