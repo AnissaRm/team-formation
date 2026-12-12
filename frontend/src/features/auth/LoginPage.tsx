@@ -1,6 +1,6 @@
 import { Anchor } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, type Location } from 'react-router';
 import { client, fieldErrorMessages, hasErrorCode, unwrap, type Schemas } from '../../api';
@@ -27,11 +27,16 @@ function targetAfterLogin(role: Schemas['Role'], from: Partial<Location> | undef
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const state = useLocation().state as {
-    from?: Partial<Location>;
-    passwordReset?: boolean;
-  } | null;
+  const location = useLocation();
+  const state = location.state as { from?: Partial<Location>; passwordReset?: boolean } | null;
   const from = state?.from;
+  // REQ-5: say it once. The message stays on this page, but its flag leaves the history entry, so
+  // a reload or Back doesn't show it again (review on #112).
+  const [passwordReset] = useState(state?.passwordReset === true);
+  useEffect(() => {
+    if (!state?.passwordReset) return;
+    void navigate(location, { replace: true, state: from ? { from } : null });
+  }, [state, from, location, navigate]);
   const queryClient = useQueryClient();
   const [form, setForm] = useState<LoginRequest>({ email: '', password: '' });
   const resend = useResendVerification();
@@ -71,7 +76,7 @@ export function LoginPage() {
     <>
       <h1>{t('auth.login.title')}</h1>
       {/* REQ-5: after Reset password, until the first log-in attempt. */}
-      {state?.passwordReset && login.isIdle && (
+      {passwordReset && login.isIdle && (
         <AuthMessage tone="positive">
           <p>{t('auth.login.passwordReset')}</p>
         </AuthMessage>

@@ -16,6 +16,7 @@ import {
   recommendationsKey,
   sendRequest,
 } from './teammateQueries';
+import { useAnnouncer } from './useAnnouncer';
 import './teammates.css';
 
 type Tab = 'suggested' | 'requests';
@@ -37,7 +38,7 @@ export function FindTeammatesPage() {
   const [search, setSearch] = useSearchParams();
   const tab: Tab = search.get('tab') === 'requests' ? 'requests' : 'suggested';
   // What just happened, for screen readers: on screen the card's pill or group changes.
-  const [done, setDone] = useState('');
+  const { region, announce } = useAnnouncer();
 
   return (
     <div className="ek-teammates">
@@ -45,9 +46,7 @@ export function FindTeammatesPage() {
         {t('student.profile.back')}
       </Anchor>
       <h1>{t('student.teammates.title')}</h1>
-      <p className="ek-sr-only" aria-live="polite">
-        {done}
-      </p>
+      {region}
       <Tabs
         value={tab}
         onChange={(value) => setSearch(value === 'requests' ? { tab: 'requests' } : {})}
@@ -57,10 +56,10 @@ export function FindTeammatesPage() {
           <Tabs.Tab value="requests">{t('student.teammates.tabs.requests')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="suggested" pt="lg">
-          {tab === 'suggested' && <Suggested key={id} projectId={id} onDone={setDone} />}
+          {tab === 'suggested' && <Suggested key={id} projectId={id} onDone={announce} />}
         </Tabs.Panel>
         <Tabs.Panel value="requests" pt="lg">
-          {tab === 'requests' && <RequestsTab key={id} projectId={id} onDone={setDone} />}
+          {tab === 'requests' && <RequestsTab key={id} projectId={id} onDone={announce} />}
         </Tabs.Panel>
       </Tabs>
     </div>

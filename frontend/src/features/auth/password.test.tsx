@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -101,6 +101,29 @@ describe('Reset password (REQ-5)', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Password changed. Log in with your new password.',
     );
+  });
+
+  it('REQ-5: the saved message shows once: gone after a reload or Back (review on #112)', async () => {
+    const { router, unmount } = renderAuth('/reset-password?token=valid');
+    await saveNewPassword('a-new-password');
+    const message = 'Password changed. Log in with your new password.';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(screen.getByText(message)).toBeInTheDocument(); // still there to read
+
+    // Away and back: the history entry no longer carries it.
+    await userEvent.click(screen.getByRole('link', { name: 'Create an account' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+
+    // A reload: a new page from the same history entry.
+    const entry = router.state.location;
+    unmount();
+    renderAuth(entry);
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 
   it('REQ-5, USE-1: the saved message is in Turkish when TR is chosen', async () => {
