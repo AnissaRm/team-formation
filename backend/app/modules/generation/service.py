@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.errors import AppError, not_found
-from app.db.models import GenerationRun, Project
+from app.db.models import GenerationRun, Project, TeamConfiguration
 from app.db.repositories import catalog
 from app.db.repositories import configurations as config_repo
 from app.db.repositories import generation_runs as run_repo
@@ -53,7 +53,7 @@ from app.modules.generation.schemas import (
     TeamMemberOut,
     TeamOut,
 )
-from app.modules.profiles.lock_job import ensure_locked
+from app.modules.projects.locking import lock_if_due
 
 log = logging.getLogger(__name__)
 
@@ -99,8 +99,10 @@ def start_generation(
     project = run_repo.get_project_for_update(session, project.id)
     now = clock.now()
     # The lock date may have passed before the lock job's next minute: lock now, so the
-    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26).
-    ensure_locked(session, project)
+    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26). If this
+    # request locked it and then answers an error below, the router keeps the lock
+    # (keep_lock_on_error, Sara's review of #50).
+    lock_if_due(session, project)
     if project.published_at is not None or (project.locked_at is None and now < project.lock_at):
         raise AppError("GENERATION_NOT_ALLOWED", 409)
 
@@ -204,10 +206,21 @@ def current_teams(session: Session, project: Project) -> ConfigurationOut:
     configuration = config_repo.get_current(session, project.id)
     if configuration is None:
         raise AppError("NO_DRAFT", 409)
-    data = load_generation_input(session, project.id)
+    return configuration_view(session, configuration, config_repo.get_teams(session, configuration.id))
+
+
+def configuration_view(
+    session: Session,
+    configuration: TeamConfiguration,
+    team_rows: list[config_repo.TeamRow],
+    *,
+    infos: dict[uuid.UUID, config_repo.EntryInfo] | None = None,
+) -> ConfigurationOut:
+    """Evaluate stored or proposed memberships using the same project snapshots as GET teams."""
+    data = load_generation_input(session, configuration.project_id)
     students = {s.entry_id: s for s in data.students}
-    infos = config_repo.entry_infos(session, project.id)
-    team_rows = config_repo.get_teams(session, configuration.id)
+    if infos is None:
+        infos = config_repo.entry_infos(session, configuration.project_id)
 
     members_of = [[students[e] for e in row.entry_ids] for row in team_rows]
     evaluations = [evaluate_team(members, data.settings) for members in members_of]

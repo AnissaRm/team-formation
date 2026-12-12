@@ -60,16 +60,28 @@ export async function switchTo(page: Page, email: string) {
   await logInHere(page, email);
 }
 
-/** A link of the main navigation; on a phone it sits behind the menu button. */
+/** Pages reached from the account menu (avatar) rather than the sidebar. */
+const ACCOUNT_MENU_ITEMS = new Set(['My profile', 'Profilim']);
+
+/**
+ * A page of the app shell: an item of the sidebar (on a phone, of the drawer behind the menu
+ * button), or My profile in the account menu.
+ */
 export async function navigate(page: Page, name: string) {
-  // Below Mantine's `sm` breakpoint (48em) the links sit behind the burger. Decide by the
-  // viewport, not by isVisible(), which does not wait and races the first render.
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
-    await page.getByRole('button', { name: /Open menu|Menüyü aç/ }).click();
-    await page.locator('.mantine-AppShell-navbar').getByRole('link', { name, exact: true }).click();
-  } else {
-    await page.getByRole('banner').getByRole('link', { name, exact: true }).click();
+  if (ACCOUNT_MENU_ITEMS.has(name)) {
+    await page.getByRole('button', { name: /^(Account menu|Hesap menüsü)$/ }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    return;
   }
+  // Below Mantine's `sm` breakpoint (48em) the sidebar is a drawer. Decide by the viewport, not
+  // by isVisible(), which does not wait and races the first render.
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    await page.getByRole('button', { name: /^(Open menu|Menüyü aç)$/ }).click();
+  }
+  await page
+    .getByRole('navigation', { name: /^(Main navigation|Ana gezinme)$/ })
+    .getByRole('link', { name, exact: true })
+    .click();
 }
 
 /** A lock date 30 days ahead, as the datetime-local input wants it (Istanbul wall clock). */
@@ -77,4 +89,99 @@ export function lockDateInput(): string {
   const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(date);
   return `${day}T23:59`;
+}
+
+/** Instructor: create a project from the dashboard with requests on and a pasted class list. */
+export async function createProject(
+  page: Page,
+  {
+    title,
+    emails,
+    minTeamSize = 2,
+    maxTeamSize = 4,
+    maxLinks = 2,
+    requiredSkill,
+    preferredRole,
+    minSharedHours,
+  }: {
+    title: string;
+    emails: string[];
+    minTeamSize?: number;
+    maxTeamSize?: number;
+    maxLinks?: number;
+    /** One required skill, picked from the shared list (e.g. "SQL"). */
+    requiredSkill?: string;
+    /** One preferred role, picked from the shared list (e.g. "Tester"). */
+    preferredRole?: string;
+    /** Minimum shared meeting hours per week (the form's default is 0, no minimum). */
+    minSharedHours?: number;
+  },
+) {
+  await page.getByRole('link', { name: 'New project' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Create project' })).toBeVisible();
+  await page.getByLabel(/Project title/).fill(title);
+  await page.getByLabel(/Course name/).fill('SE 302');
+  await page.getByLabel(/Minimum team size/).fill(String(minTeamSize));
+  await page.getByLabel(/Maximum team size/).fill(String(maxTeamSize));
+  if (requiredSkill) {
+    await page.getByRole('button', { name: 'Add a required skill' }).click();
+    await pick(page, 'Skill 1', requiredSkill);
+  }
+  if (preferredRole) {
+    await page.getByRole('button', { name: 'Add a preferred role' }).click();
+    await pick(page, 'Role 1', preferredRole);
+  }
+  if (minSharedHours !== undefined)
+    await page.getByLabel(/Minimum shared meeting hours/).fill(String(minSharedHours));
+  await page.getByLabel(/Profile lock date and time/).fill(lockDateInput());
+  await page.getByRole('switch', { name: 'Students can send teammate requests' }).check();
+  await page.getByLabel(/Maximum requests per student/).fill(String(maxLinks));
+  await page.getByLabel('Paste email addresses').fill(emails.join('\n'));
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Project created')).toBeVisible();
+  await expect(page.getByText(`${emails.length} students added.`)).toBeVisible();
+}
+
+/** Student 1 saves a complete profile (free Monday 09:00, like the other demo students). */
+export async function completeProfile(page: Page) {
+  await navigate(page, 'My profile');
+  await page.getByRole('combobox', { name: /^Select( skill)?$/ }).click();
+  await page.getByRole('option', { name: 'Python', exact: true }).click();
+  await page
+    .getByRole('region', { name: 'Skills' })
+    .getByRole('radio', { name: 'Intermediate' })
+    .click();
+  await page.getByRole('checkbox', { name: 'Tester' }).click();
+  await page.getByRole('radio', { name: 'No', exact: true }).click();
+  await page.getByRole('button', { name: 'Monday 09:00' }).click();
+  await page.getByRole('button', { name: /^Save( profile)?$/ }).click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+}
+
+/** Student: from the home page, the project's card, then Find Teammates. */
+export async function openTeammates(page: Page, title: string) {
+  await navigate(page, 'Home');
+  await page
+    .getByRole('region', { name: title })
+    .getByRole('button', { name: 'Open project' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Find teammates', level: 1 })).toBeVisible();
+}
+
+/** Pick an option of a combobox by their visible names. */
+export async function pick(page: Page, combobox: string, option: string) {
+  await page.getByRole('combobox', { name: combobox }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
+/**
+ * Move the clock past the lock date (test plan §2: "a test hook moves the server clock").
+ * Mock: the mock server runs in the page, so moving the page's clock is enough; it locks the
+ * project on the next call (src/mocks/clock.ts). Stack: not agreed yet (see e2e/README.md).
+ */
+export async function passLockDate(page: Page) {
+  if (target !== 'mock')
+    throw new Error('No agreed way yet to move the server clock on the stack (see e2e/README.md)');
+  // lockDateInput() is 30 days ahead; 31 days later the lock date has passed.
+  await page.clock.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
 }
