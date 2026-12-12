@@ -11,6 +11,7 @@
     "skipToContent": "İçeriğe geç",
     "menu": "Menü",
     "projects": "Projeler",
+    "requirements": "Gereksinimler",
     "findTeammates": "Takım arkadaşı bul",
     "requests": "İstekler",
     "myTeam": "Takımım",
@@ -21,7 +22,9 @@
     "badge": {
       "waiting_one": "{{count}} bekliyor",
       "waiting_other": "{{count}} bekliyor",
-      "warnings": "Taslakta uyarılar var"
+      "warnings": "Taslakta uyarılar var",
+      "toAdd_one": "{{count}} eklenebilir",
+      "toAdd_other": "{{count}} eklenebilir"
     },
     "links": {
       "title": "Bağlantıların",

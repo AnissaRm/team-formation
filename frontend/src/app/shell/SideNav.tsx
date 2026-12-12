@@ -14,7 +14,9 @@ import {
   studentProjectsKey,
   type StudentProjectItem,
 } from '../../features/student/projectsQuery';
+import { requirementsCheck, useStudentProject } from '../../features/student/requirements';
 import { fetchMyRequests, myRequestsKey } from '../../features/student/teammateQueries';
+import { client, unwrap } from '../../api';
 import { currentLanguage } from '../../i18n';
 import { APP_TIME_ZONE } from '../../i18n/format';
 import type { Schemas } from '../../api';
@@ -27,7 +29,7 @@ import './shell.css';
 // 23). Below 768 px the same tree is the drawer (D36). Every state comes from data the pages
 // already load: the shell decides nothing about permissions. A menu item shows only once its page
 // exists, and badges only on the open project (Anissa, 9 Dec). Turn an item on in the PR that adds
-// its page: Inbox, the Projects lists, Requirements (D25), Students and Account are not built yet.
+// its page: Inbox, the Projects lists, Students and Account are not built yet.
 
 interface Props {
   role: Role;
@@ -168,11 +170,27 @@ function StudentNav({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-/** Where a project row leads: Requirements (D25) is not built, so its first page that is. */
+/** Where a project row leads: its Requirements page (D25), which every project has. */
 function projectHome(project: StudentProjectItem): string {
-  return project.findTeammates === 'off'
-    ? `/student/projects/${project.id}/team`
-    : `/student/projects/${project.id}/teammates`;
+  return `/student/projects/${project.id}/requirements`;
+}
+
+/**
+ * The Requirements badge: how many rows the student could still add or raise
+ * (requirementsCheck().open), on the open project before the lock only. The same cache entries as
+ * the Requirements page, so a change saved there shows here at once.
+ */
+function useRequirementsOpen(project: StudentProjectItem, open: boolean): number {
+  const enabled = open && project.state === 'open';
+  const detail = useStudentProject(project.id, { enabled });
+  const profile = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => unwrap(client.GET('/profile')),
+    enabled,
+    meta: { silent: true },
+  });
+  if (!enabled || !detail.data || !profile.data) return 0;
+  return requirementsCheck(detail.data, profile.data).open;
 }
 
 function StudentProjectRow({
@@ -204,6 +222,7 @@ function StudentProjectRow({
     project.findTeammates === 'open'
       ? (requests.data?.received.filter((r) => r.status === 'pending').length ?? 0)
       : 0;
+  const toAdd = useRequirementsOpen(project, open);
 
   return (
     <>
@@ -217,6 +236,18 @@ function StudentProjectRow({
       {open && (
         <li>
           <ul className="ek-nav-list">
+            <Item
+              to={`${base}/requirements`}
+              label={t('common.nav.requirements')}
+              current={pathname === `${base}/requirements`}
+              level={2}
+              badge={
+                toAdd > 0
+                  ? { text: String(toAdd), label: t('common.nav.badge.toAdd', { count: toAdd }) }
+                  : null
+              }
+              onNavigate={onNavigate}
+            />
             {requestsOn && (
               <Item
                 to={`${base}/teammates`}

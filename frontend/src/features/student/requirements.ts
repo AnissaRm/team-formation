@@ -11,9 +11,10 @@ type StudentProject = Schemas['ProjectStudentView'];
 
 export const studentProjectKey = (projectId: string) => ['projects', projectId, 'student'] as const;
 
-export function useStudentProject(projectId: string) {
+export function useStudentProject(projectId: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: studentProjectKey(projectId),
+    enabled,
     queryFn: () =>
       unwrap(
         client.GET('/projects/{projectId}', { params: { path: { projectId } } }),

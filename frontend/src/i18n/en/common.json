@@ -11,6 +11,7 @@
     "skipToContent": "Skip to content",
     "menu": "Menu",
     "projects": "Projects",
+    "requirements": "Requirements",
     "findTeammates": "Find teammates",
     "requests": "Requests",
     "myTeam": "My team",
@@ -21,7 +22,9 @@
     "badge": {
       "waiting_one": "{{count}} waiting",
       "waiting_other": "{{count}} waiting",
-      "warnings": "Draft has warnings"
+      "warnings": "Draft has warnings",
+      "toAdd_one": "{{count}} you could add",
+      "toAdd_other": "{{count}} you could add"
     },
     "links": {
       "title": "Your links",
