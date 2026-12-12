@@ -236,8 +236,9 @@ def _execute_alternatives(
     teammates than the draft and than the alternative before it (engine avoid=), and gets
     time_limit_s / ALTERNATIVES, so all of them fit PERF-2's 60 s.
     3b: if the engine finds fewer, the ones found are kept (decided 9 Dec); if it finds
-    none, the run fails with NO_ALTERNATIVE_FOUND (REQ-54). Any failure keeps the draft and
-    the earlier alternatives (3a, 3c): they are replaced inside a savepoint.
+    none, the run fails with NO_ALTERNATIVE_FOUND (REQ-54), but only for a draft that is
+    still current (see below). Any failure keeps the draft and the earlier alternatives
+    (3a, 3c): they are replaced inside a savepoint.
 
     The solve runs without the project lock (it can take 50 s), so meanwhile the instructor
     may publish, save a Modify Teams change or change the class list. The draft's id and
@@ -245,6 +246,8 @@ def _execute_alternatives(
     job's commit) and the alternatives are saved only for that same unpublished draft at the
     same revision. Otherwise they are discarded and the run fails (3c): STALE_REVISION
     (the draft changed), NO_DRAFT (it is gone) or PROJECT_PUBLISHED (Liwa's review of #86).
+    This check runs even when the engine found nothing, so a run whose draft changed or was
+    published says so instead of NO_ALTERNATIVE_FOUND (Liwa's second review of #86).
     """
     error_code = None
     try:
@@ -271,12 +274,11 @@ def _execute_alternatives(
                     except engine.NoAlternativeFound:
                         break
                     avoid.append(found[-1])
-                if not found:
+                error_code = _still_current(session, run.project_id, base)
+                if error_code is None and not found:
                     error_code = "NO_ALTERNATIVE_FOUND"
-                else:
-                    error_code = _still_current(session, run.project_id, base)
-                    if error_code is None:
-                        config_repo.replace_alternatives(session, run.project_id, found)
+                elif error_code is None:
+                    config_repo.replace_alternatives(session, run.project_id, found)
     except engine.SolverError:
         error_code = "SOLVER_ERROR"
     except ValueError:  # the class list changed since the POST and no longer splits (D4)
