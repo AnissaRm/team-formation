@@ -151,7 +151,7 @@
       "decline": "Decline",
       "declineFrom": "Decline the request from {{name}}",
       "cancel": "Cancel request",
-      "cancelTo": "Cancel the request to {{name}}",
+      "cancelTo": "Cancel request to {{name}}",
       "confirm": {
         "declineTitle": "Decline {{name}}'s request?",
         "declineBody": "{{name}} won't be able to send you another request for this project.",
@@ -159,7 +159,14 @@
         "cancelTitle": "Cancel your request to {{name}}?",
         "cancelBody": "You won't be able to send {{name}} another request for this project.",
         "cancelConfirm": "Cancel request",
-        "keep": "Keep it"
+        "keep": "Keep it",
+        "close": "Close"
+      },
+      "done": {
+        "sent": "Request sent to {{name}}.",
+        "accept": "You accepted the request from {{name}}.",
+        "decline": "You declined the request from {{name}}.",
+        "cancel": "You cancelled your request to {{name}}."
       }
     }
   },

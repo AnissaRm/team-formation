@@ -39,6 +39,8 @@ describe('My Team (View Assigned Team)', () => {
   it('3: shows the published team: names, roles, skills with levels, emails, shared hours (REQ-28)', async () => {
     renderStudent(page(), { setup: publish });
     const card = await screen.findByRole('region', { name: 'Team 3' });
+    // USE-3: the card's title follows the page's h1, no level skipped.
+    expect(within(card).getByRole('heading', { name: 'Team 3', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Team published')).toBeInTheDocument();
     const facts = screen.getByLabelText('Team facts');
     expect(facts).toHaveTextContent('Team size4');

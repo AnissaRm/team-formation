@@ -58,6 +58,9 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
     await waitFor(() =>
       expect(within(card('Kerem Aydın')).getByText('Pending')).toBeInTheDocument(),
     );
+    // USE-3: said for screen readers; the button is gone, so the focus moves to its card.
+    expect(await screen.findByText('Request sent to Kerem Aydın.')).toHaveAttribute('aria-live');
+    expect(card('Kerem Aydın').closest('li')).toHaveFocus();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     expect(sentToKerem()).toHaveLength(1);
     // Now at my maximum (REQ-19): no Send buttons, and why.
@@ -170,7 +173,7 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
       db.session = { ...db.session!, language: 'tr' };
     }, 'Önerilenler');
     expect(
-      await screen.findByRole('button', { name: 'Kerem Aydın adlı öğrenciye istek gönder' }),
+      await screen.findByRole('button', { name: 'İstek gönder: Kerem Aydın' }),
     ).toHaveTextContent('İstek gönder');
   });
 });

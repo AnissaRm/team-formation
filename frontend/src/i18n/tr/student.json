@@ -124,7 +124,7 @@
       "withdrawn": "Geri çekildi"
     },
     "sendRequest": "İstek gönder",
-    "sendTo": "{{name}} adlı öğrenciye istek gönder",
+    "sendTo": "İstek gönder: {{name}}",
     "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
     "requests": {
       "loading": "İstekleriniz yükleniyor…",
@@ -147,11 +147,11 @@
       },
       "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir",
       "accept": "Kabul et",
-      "acceptFrom": "{{name}} adlı öğrencinin isteğini kabul et",
+      "acceptFrom": "Kabul et: {{name}}",
       "decline": "Reddet",
-      "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
+      "declineFrom": "Reddet: {{name}}",
       "cancel": "İsteği iptal et",
-      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et",
+      "cancelTo": "İsteği iptal et: {{name}}",
       "confirm": {
         "declineTitle": "{{name}} adlı öğrencinin isteği reddedilsin mi?",
         "declineBody": "{{name}} bu proje için size yeni bir istek gönderemeyecek.",
@@ -159,7 +159,14 @@
         "cancelTitle": "{{name}} adlı öğrenciye gönderdiğiniz istek iptal edilsin mi?",
         "cancelBody": "Bu proje için {{name}} adlı öğrenciye yeni bir istek gönderemeyeceksiniz.",
         "cancelConfirm": "İsteği iptal et",
-        "keep": "Vazgeç"
+        "keep": "Vazgeç",
+        "close": "Kapat"
+      },
+      "done": {
+        "sent": "{{name}} adlı öğrenciye istek gönderildi.",
+        "accept": "{{name}} adlı öğrencinin isteğini kabul ettiniz.",
+        "decline": "{{name}} adlı öğrencinin isteğini reddettiniz.",
+        "cancel": "{{name}} adlı öğrenciye gönderdiğiniz isteği iptal ettiniz."
       }
     }
   },

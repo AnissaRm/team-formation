@@ -133,6 +133,7 @@ body {
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
+  overflow-wrap: anywhere; /* a long name breaks instead of running under the status pill */
 }
 .ek-card-section {
   display: flex;
@@ -434,6 +435,16 @@ body {
   color: var(--color-action-primary);
   font: var(--type-small);
   overflow-wrap: anywhere;
+}
+
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-team-email {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
 }
 
 .ek-team-incomplete {
