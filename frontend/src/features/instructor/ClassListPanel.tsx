@@ -54,9 +54,12 @@ export function ClassListPanel({ project }: { project: Project }) {
           <Title order={2} size="h4" id="class-list-title">
             {t('projectPage.classList.title')}
           </Title>
-          <Text size="sm" c="dimmed">
-            {t('projectPage.classList.count', { count: project.counts.students })}
-          </Text>
+          {/* No count before the list is in, or when it could not be loaded (part 3 review, 22). */}
+          {list.isSuccess && (
+            <Text size="sm" c="dimmed">
+              {t('projectPage.classList.count', { count: project.counts.students })}
+            </Text>
+          )}
         </Group>
 
         {editable ? (

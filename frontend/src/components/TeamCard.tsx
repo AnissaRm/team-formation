@@ -20,8 +20,10 @@ export interface TeamCardMember {
   details?: string;
   /** Only rendered when passed: the page decides who may see it (SEC-3, SEC-4). */
   email?: string;
-  /** No profile saved before the lock (D5). */
+  /** No profile saved before the lock (D5). Instructor view only. */
   incomplete?: boolean;
+  /** A neutral line under the member, e.g. "No skills or roles listed" (student view). */
+  note?: string;
 }
 
 export interface TeamCardProps {
@@ -70,15 +72,19 @@ export function TeamCard({ number, subtitle, action, members, sharedSlots, note 
                 </p>
                 {member.role && <p className="ek-team-meta">{member.role}</p>}
                 {member.skills && member.skills.length > 0 && (
-                  <ul className="ek-team-skills">
-                    {member.skills.map((skill) => (
-                      <li key={skill.name} className="ek-team-skill">
-                        {skill.name} · {skill.level}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <span className="ek-card-label">{t('components.team.skills')}</span>
+                    <ul className="ek-team-skills">
+                      {member.skills.map((skill) => (
+                        <li key={skill.name} className="ek-team-skill">
+                          {skill.name} · {skill.level}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
                 {member.details && <p className="ek-team-meta">{member.details}</p>}
+                {member.note && <p className="ek-team-meta">{member.note}</p>}
                 {member.email && (
                   <a className="ek-team-email" href={`mailto:${member.email}`}>
                     {member.email}

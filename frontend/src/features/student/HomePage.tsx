@@ -2,17 +2,17 @@ import { Loader } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { client, unwrap, type Schemas } from '../../api';
 import { useMe } from '../../app/session';
 import { Button, Card, CardFooter, CardHeader, CardSection, StatusBadge } from '../../components';
 import { currentLanguage } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
 import { dayPart, firstName, longDate } from './greeting';
+import {
+  fetchStudentProjects,
+  studentProjectsKey,
+  type StudentProjectItem as ProjectItem,
+} from './projectsQuery';
 import './home.css';
-
-type ProjectItem = Schemas['StudentProjectListItem'];
-
-const studentProjectsKey = ['projects', 'student'] as const;
 
 /** Student Home (Figma frame 06; REQ-6, REQ-13, REQ-32). */
 export function HomePage() {
@@ -21,7 +21,7 @@ export function HomePage() {
   const now = new Date();
   const projects = useQuery({
     queryKey: studentProjectsKey,
-    queryFn: () => unwrap(client.GET('/projects')) as Promise<ProjectItem[]>,
+    queryFn: fetchStudentProjects,
     meta: { silent: true }, // this page shows its own error with Try again (USE-5)
   });
 
