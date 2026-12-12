@@ -234,8 +234,47 @@ describe('My Team (View Assigned Team)', () => {
       screen.getByText("The link may be wrong, or you are no longer on this project's class list."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/@std\.medipol\.edu\.tr/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back to Home' }));
+    // A link, not a button (Safa, #91).
+    const back = screen.getByRole('link', { name: 'Back to Home' });
+    expect(back).toHaveAttribute('href', '/student');
+    await user.click(back);
     expect(router.state.location.pathname).toBe('/student');
+  });
+
+  it('REQ-28: the signed-in student ("You") comes first; the endpoint sends class-list order', async () => {
+    renderStudent(page(), { setup: publish });
+    const card = await screen.findByRole('region', { name: 'Team 3' });
+    const order = ['Demo Student', 'Ayla Demir', 'Kerem Aydın', 'Deniz Çelik'].map((name) =>
+      within(card).getByText(name),
+    );
+    for (let i = 1; i < order.length; i++)
+      expect(order[i - 1].compareDocumentPosition(order[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(order[0].closest('li')!).getByText('You')).toBeInTheDocument();
+  });
+
+  it('published but not placed (teamNumber null): its own message, never "Team 0" (#97)', async () => {
+    server.use(
+      http.get(MY_TEAM, () =>
+        HttpResponse.json({
+          published: true,
+          teamNumber: null,
+          members: [],
+          sharedHours: null,
+          sharedSlots: [],
+          publishedAt: '2026-12-12T10:00:00Z',
+        }),
+      ),
+    );
+    renderStudent(page(), { setup: publish });
+    expect(
+      await screen.findByRole('heading', {
+        name: "You're not on a team yet. Your instructor will place you.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Team 0/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Team / })).not.toBeInTheDocument();
+    expect(screen.queryByText('Team size')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy all emails' })).not.toBeInTheDocument();
   });
 
   it('USE-1: the published team and 2a are in Turkish when TR is chosen', async () => {
@@ -267,6 +306,33 @@ describe('My Team (View Assigned Team)', () => {
       screen.getByText(
         'Öğretim elemanınız takımları kilit tarihinden sonra yayınlar. Takımınız hazır olduğunda bildirim alacaksınız.',
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('USE-1: the "not placed" message is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    server.use(
+      http.get(MY_TEAM, () =>
+        HttpResponse.json({
+          published: true,
+          teamNumber: null,
+          members: [],
+          sharedHours: null,
+          sharedSlots: [],
+          publishedAt: '2026-12-12T10:00:00Z',
+        }),
+      ),
+    );
+    renderStudent(page(), {
+      setup: () => {
+        publish();
+        db.session = { ...db.session!, language: 'tr' };
+      },
+    });
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Henüz bir takımda değilsiniz. Öğretim elemanınız sizi bir takıma yerleştirecek.',
+      }),
     ).toBeInTheDocument();
   });
 });

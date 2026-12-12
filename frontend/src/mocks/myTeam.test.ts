@@ -44,13 +44,14 @@ describe('mock: View Assigned Team (REQ-27 – 29)', () => {
     expect(team.published).toBe(true);
     expect(team.teamNumber).toBe(3);
     expect(team.publishedAt).toBe('2026-12-12T10:00:00Z');
+    // Class-list order, as from the endpoint (#97): the page puts "You" first.
     expect(team.members.map((m) => [m.fullName, m.isMe])).toEqual([
-      ['Demo Student', true],
       ['Ayla Demir', false],
       ['Kerem Aydın', false],
       ['Deniz Çelik', false],
+      ['Demo Student', true],
     ]);
-    const kerem = team.members[2];
+    const kerem = team.members[1];
     expect(kerem.email).toBe('kerem.aydin@std.medipol.edu.tr');
     expect(kerem.skills.map((s) => [s.name, s.level])).toEqual([
       ['Python', 'advanced'],
@@ -85,9 +86,9 @@ describe('mock: View Assigned Team (REQ-27 – 29)', () => {
     const team = await myTeam();
     expect(team.teamNumber).toBe(5);
     expect(team.members.map((m) => m.fullName)).toEqual([
-      'Demo Student',
       'Mert Kaya',
       'Zeynep Arslan',
+      'Demo Student',
     ]);
     expect(team.members.map((m) => m.email)).not.toContain('ayla.demir@std.medipol.edu.tr');
   });
@@ -115,6 +116,52 @@ describe('mock: View Assigned Team (REQ-27 – 29)', () => {
     resetMockDb('none');
     expect(await failure(myTeam())).toEqual({ status: 401, code: 'NOT_AUTHENTICATED' });
   });
+  it('REQ-28, D5: an incomplete profile gives empty skills and roles, as from the endpoint (#97)', async () => {
+    publishMyTeam(LOCKED);
+    const ayla = db.classmates.find((c) => c.studentId === CLASSMATE.ayla)!;
+    ayla.complete = false; // Ayla's skills and roles stay in her profile, but it is not complete
+    Object.assign(db.profile, {
+      skills: [{ skillId: 'x', name: 'SQL', level: 'beginner' }],
+      isComplete: false,
+    });
+    const team = await myTeam();
+    for (const name of ['Ayla Demir', 'Demo Student'])
+      expect(team.members.find((m) => m.fullName === name)).toMatchObject({
+        skills: [],
+        roles: [],
+      });
+  });
+
+  it('REQ-28: skills and roles come sorted by name, case ignored (#97)', async () => {
+    publishMyTeam(LOCKED);
+    const ayla = db.classmates.find((c) => c.studentId === CLASSMATE.ayla)!;
+    ayla.skills = [
+      { skillId: 's1', name: 'TypeScript', level: 'advanced' },
+      { skillId: 's2', name: 'css', level: 'beginner' },
+      { skillId: 's3', name: 'React', level: 'intermediate' },
+    ];
+    ayla.roles = [
+      { id: 'r1', name: 'Tester' },
+      { id: 'r2', name: 'Back-End Developer' },
+    ];
+    const member = (await myTeam()).members.find((m) => m.fullName === 'Ayla Demir')!;
+    expect(member.skills.map((s) => s.name)).toEqual(['css', 'React', 'TypeScript']);
+    expect(member.roles.map((r) => r.name)).toEqual(['Back-End Developer', 'Tester']);
+  });
+
+  it('published but not placed: teamNumber null and no members, never a team (#97)', async () => {
+    Object.assign(db.projectDetails[LOCKED], { maxTeamSize: 3 });
+    db.configurations[LOCKED] = buildConfiguration(LOCKED); // the class list, without the demo student
+    publishMyTeam(LOCKED, '2026-12-12T10:00:00Z');
+    expect(await myTeam()).toEqual({
+      published: true,
+      teamNumber: null,
+      members: [],
+      sharedHours: null,
+      sharedSlots: [],
+      publishedAt: '2026-12-12T10:00:00Z',
+    });
+  });
 });
 
 describe('mock: View Assigned Team follows the published teams (E2E-7, REQ-28, REQ-29)', () => {
@@ -138,11 +185,14 @@ describe('mock: View Assigned Team follows the published teams (E2E-7, REQ-28, R
   it("3: each student sees their own published team and only their teammates' emails", async () => {
     signIn(1);
     const first = await myTeam();
-    expect(first.members.map((m) => [m.fullName, m.isMe])).toEqual([
-      ['Demo Student', true],
-      ['Demo Student 2', false],
-      [expect.any(String), false], // no account: name from the class list or null
-    ]);
+    // The published team's order (class-list order on the endpoint), "You" wherever it falls.
+    expect(first.members.map((m) => [m.fullName, m.isMe])).toEqual(
+      expect.arrayContaining([
+        ['Demo Student', true],
+        ['Demo Student 2', false],
+      ]),
+    );
+    expect(first.members).toHaveLength(3);
     expect(await emails()).toEqual(expect.arrayContaining([demo(1), demo(2)]));
     expect(await emails()).not.toEqual(expect.arrayContaining([demo(3)]));
     expect(await emails()).not.toContain(demo(4));
@@ -150,7 +200,7 @@ describe('mock: View Assigned Team follows the published teams (E2E-7, REQ-28, R
     signIn(4);
     const other = await myTeam();
     expect(other.teamNumber).not.toBe(first.teamNumber);
-    expect(other.members[0]).toMatchObject({ fullName: 'Demo Student 4', isMe: true });
+    expect(other.members.find((m) => m.isMe)).toMatchObject({ fullName: 'Demo Student 4' });
     expect(await emails()).toContain(demo(3));
     expect(await emails()).not.toContain(demo(1));
     expect(await emails()).not.toContain(demo(2));
