@@ -7,7 +7,7 @@ import {
   ResetPasswordPage,
   VerifyPage,
 } from '../features/auth';
-import { FindTeammatesPage, HomePage, ProfilePage } from '../features/student';
+import { FindTeammatesPage, HomePage, MyTeamPage, ProfilePage } from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -76,10 +76,7 @@ export const routes: RouteObject[] = [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },
-                  {
-                    path: 'projects/:id/team',
-                    element: placeholder('myTeam', 'Lina', 'REQ-27 – 29'),
-                  },
+                  { path: 'projects/:id/team', element: <MyTeamPage /> },
                 ],
               },
               {
