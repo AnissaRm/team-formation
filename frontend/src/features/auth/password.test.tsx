@@ -97,6 +97,22 @@ describe('Reset password (REQ-5)', () => {
     const { router } = renderAuth('/reset-password?token=valid');
     await saveNewPassword('a-new-password');
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    // REQ-5, USE-4: Log in says that the save worked.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Password changed. Log in with your new password.',
+    );
+  });
+
+  it('REQ-5, USE-1: the saved message is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    renderAuth('/reset-password?token=valid');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Yeni şifre'), 'a-new-password');
+    await user.click(screen.getByRole('button', { name: 'Kaydet ve giriş yap' }));
+    expect(
+      await screen.findByText('Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Şifreyi göster' })).toBeInTheDocument();
   });
 
   it('TOO_SHORT: the field error is shown under New password', async () => {

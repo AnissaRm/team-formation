@@ -7,6 +7,7 @@ import { client, fieldErrorMessages, hasErrorCode, unwrap, type Schemas } from '
 import { Button, PasswordField, TextField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
+import { FocusHeading } from './FocusHeading';
 import { ResendFeedback } from './resend';
 import { useResendVerification } from './useResendVerification';
 
@@ -109,7 +110,7 @@ function CheckInbox({ email }: { email: string }) {
   const resend = useResendVerification();
   return (
     <>
-      <h1>{t('auth.register.success.title')}</h1>
+      <FocusHeading>{t('auth.register.success.title')}</FocusHeading>
       <p>{t('auth.register.success.body', { email })}</p>
       <ResendFeedback resend={resend} />
       <Button kind="secondary" loading={resend.isPending} onClick={() => resend.mutate(email)}>

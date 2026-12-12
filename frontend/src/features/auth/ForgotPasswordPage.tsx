@@ -7,6 +7,7 @@ import { client, fieldErrorMessages, unwrapEmpty } from '../../api';
 import { Button, TextField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
+import { FocusHeading } from './FocusHeading';
 
 /** Forgot password (Figma frame 04; REQ-5). */
 export function ForgotPasswordPage() {
@@ -34,7 +35,7 @@ export function ForgotPasswordPage() {
     return (
       <>
         {backToLogin}
-        <h1>{t('auth.forgot.sent.title')}</h1>
+        <FocusHeading>{t('auth.forgot.sent.title')}</FocusHeading>
         <p>{t('auth.forgot.sent.body', { email: send.variables })}</p>
       </>
     );

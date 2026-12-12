@@ -7,6 +7,7 @@ import { client, fieldErrorMessages, hasErrorCode, unwrapEmpty } from '../../api
 import { Button, ButtonLink, TextField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
+import { FocusHeading } from './FocusHeading';
 import { ResendFeedback } from './resend';
 import { useResendVerification } from './useResendVerification';
 
@@ -37,7 +38,7 @@ export function VerifyPage() {
   if (verify.isSuccess) {
     return (
       <>
-        <h1>{t('auth.verify.success.title')}</h1>
+        <FocusHeading>{t('auth.verify.success.title')}</FocusHeading>
         <p>{t('auth.verify.success.body')}</p>
         <ButtonLink to="/login">{t('auth.verify.success.toLogin')}</ButtonLink>
       </>
@@ -77,7 +78,7 @@ function LinkNotValid() {
   };
   return (
     <>
-      <h1>{t('auth.verify.invalid.title')}</h1>
+      <FocusHeading>{t('auth.verify.invalid.title')}</FocusHeading>
       <p className="ek-auth-muted">{t('auth.verify.invalid.body')}</p>
       <ResendFeedback resend={resend} />
       <form onSubmit={onSubmit} noValidate>

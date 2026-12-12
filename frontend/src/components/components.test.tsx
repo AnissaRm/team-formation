@@ -97,6 +97,26 @@ describe('Fields', () => {
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
     expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument();
   });
+
+  it('USE-3: an error is announced (alert) and describes its input', () => {
+    renderUi(<TextField label="University email" error="Enter a valid email." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email.');
+    expect(screen.getByLabelText('University email')).toHaveAccessibleDescription(
+      'Enter a valid email.',
+    );
+  });
+
+  it('USE-3: the password eye has a name and works by keyboard', async () => {
+    const user = userEvent.setup();
+    renderUi(<PasswordField label="Password" />);
+    const eye = screen.getByRole('button', { name: 'Show password', pressed: false });
+    await user.tab(); // the input
+    await user.tab();
+    expect(eye).toHaveFocus();
+    await user.keyboard(' ');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Show password', pressed: true })).toBe(eye);
+  });
 });
 
 describe('Card', () => {
