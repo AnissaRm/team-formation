@@ -96,7 +96,8 @@
       "title": "Kaydetmeden çıkılsın mı?",
       "body": "Profilinizdeki değişiklikler kaybolacak.",
       "stay": "Kal",
-      "leave": "Çık"
+      "leave": "Çık",
+      "close": "Kapat"
     }
   },
   "teammates": {

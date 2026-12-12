@@ -76,9 +76,28 @@
   color: var(--color-text-primary);
 }
 
-.ek-profile-error {
+.ek-profile-section .ek-profile-error {
   color: var(--color-status-negative-text);
   font: var(--type-small);
+}
+
+/* Inside a group (Mantine's wrapper) the section's gap doesn't apply. */
+.ek-profile-section > div .ek-profile-error {
+  margin-top: var(--space-2);
+}
+
+/* Control edges at 3:1. */
+.ek-profile-section :is(.mantine-Radio-radio, .mantine-Checkbox-input):not(:checked) {
+  border-color: var(--color-border-strong);
+}
+
+.ek-profile-section textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* A focused control stops above the sticky Save bar, never under it. */
+.ek-profile-section :is(input, button, textarea) {
+  scroll-margin-bottom: calc(var(--space-12) + var(--space-12));
 }
 
 .ek-profile-skills {
@@ -139,8 +158,43 @@
   margin-left: auto;
 }
 
+.ek-profile-modal-title {
+  color: var(--color-text-primary);
+  font: var(--type-subheading);
+}
+
 .ek-profile-modal-text {
   margin: 0 0 var(--space-4);
+}
+
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-profile-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .ek-profile-modal-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ek-profile-levels,
+  .ek-profile-options {
+    gap: 0 var(--space-4);
+  }
+
+  .ek-profile-section :is(.mantine-Radio-body, .mantine-Checkbox-body) {
+    align-items: center;
+  }
+
+  .ek-profile-section :is(.mantine-Radio-label, .mantine-Checkbox-label) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 600px) {

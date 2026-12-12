@@ -96,7 +96,8 @@
       "title": "Leave without saving?",
       "body": "Your changes to your profile will be lost.",
       "stay": "Stay",
-      "leave": "Leave"
+      "leave": "Leave",
+      "close": "Close"
     }
   },
   "teammates": {
