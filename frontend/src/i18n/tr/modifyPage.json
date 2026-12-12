@@ -2,6 +2,7 @@
   "subtitle": "Bir öğrenci seçin, ardından taşımak için başka bir takım ya da yer değiştirmek için başka takımdan bir öğrenci seçin. Sürükleyebilirsiniz de. Kaydedene kadar hiçbir şey kaydedilmez.",
   "subtitlePublished": "Takımlar yayınlandı. Değiştirdiğiniz takımlardaki öğrencilere kaydettikten sonra bildirim gider.",
   "exit": "Kaydetmeden çık",
+  "back": "Takımlara dön",
   "noDraft": "Düzenlenecek takım henüz yok. Önce proje sayfasında takımları oluşturun.",
   "teams": "Takımlar",
   "members_one": "{{count}} üye",
