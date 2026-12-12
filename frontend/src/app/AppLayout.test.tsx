@@ -30,12 +30,12 @@ describe('AppLayout', () => {
     // One row per project; only the open project is expanded.
     expect(
       await within(nav).findByRole('link', { name: 'Software Engineering Term Project' }),
-    ).toHaveAttribute('href', `/student/projects/${OPEN}/teammates`);
+    ).toHaveAttribute('href', `/student/projects/${OPEN}/requirements`);
     expect(within(nav).getByRole('link', { name: 'Databases Group Assignment' })).toBeVisible();
     expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
     // Pages that do not exist yet have no item (Anissa, 9 Dec).
-    for (const name of ['Inbox', 'Requirements', 'Account'])
+    for (const name of ['Inbox', 'Account'])
       expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
@@ -86,13 +86,58 @@ describe('AppLayout', () => {
     await userEvent.click(
       await within(nav).findByRole('link', { name: 'Software Engineering Term Project' }),
     );
+    // The project row opens its Requirements page (D25).
+    expect(await within(nav).findByRole('link', { name: /^Requirements/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     const myTeam = await within(nav).findByRole('link', { name: 'My team' });
     expect(myTeam).toHaveAttribute('href', `/student/projects/${OPEN}/team`);
-    expect(myTeam).toHaveAttribute('aria-current', 'page');
     expect(myTeam).not.toHaveAttribute('aria-disabled');
     expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: /^Requests/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Your links' })).not.toBeInTheDocument();
+  });
+
+  it('shows Requirements first, with what the student could still add, before the lock only (D25)', async () => {
+    // Project 901 asks for React (Advanced), SQL (Intermediate) and a Front-End Developer; the
+    // seeded profile is empty, so all 3 rows are open.
+    renderApp(`/student/projects/${OPEN}/requirements`, { role: 'student' });
+    const nav = await mainNav();
+    const requirements = await within(nav).findByRole('link', {
+      name: 'Requirements, 3 you could add',
+    });
+    expect(requirements).toHaveAttribute('href', `/student/projects/${OPEN}/requirements`);
+    expect(requirements).toHaveAttribute('aria-current', 'page');
+    const items = within(requirements.closest('ul')!).getAllByRole('link');
+    expect(items[0]).toBe(requirements);
+    expect(
+      await screen.findByRole('heading', {
+        name: 'What this project asks for, next to your profile',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('drops the Requirements badge when the lock date passes, without a reload (review on #111)', async () => {
+    vi.setSystemTime(new Date('2026-12-11T20:58:59Z'));
+    renderApp(`/student/projects/${OPEN}/requirements`, { role: 'student' });
+    const nav = await mainNav();
+    await within(nav).findByRole('link', { name: 'Requirements, 3 you could add' });
+    // 901 locks on 11 Dec at 23:59 Istanbul (20:59 UTC) and is still "open" in the mock.
+    vi.setSystemTime(new Date('2026-12-11T21:00:00Z'));
+    await waitFor(
+      () => expect(within(nav).getByRole('link', { name: 'Requirements' })).toBeInTheDocument(),
+      { timeout: 3000 },
+    );
+  });
+
+  it('shows no Requirements badge after the lock', async () => {
+    renderApp(`/student/projects/${LOCKED}/requirements`, { role: 'student' });
+    const nav = await mainNav();
+    expect(await within(nav).findByRole('link', { name: 'Requirements' })).toHaveAttribute(
+      'href',
+      `/student/projects/${LOCKED}/requirements`,
+    );
   });
 
   it('shows the navigation of an instructor, with the open project and its lock date', async () => {

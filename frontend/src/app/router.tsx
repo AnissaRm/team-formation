@@ -7,7 +7,13 @@ import {
   ResetPasswordPage,
   VerifyPage,
 } from '../features/auth';
-import { FindTeammatesPage, HomePage, MyTeamPage, ProfilePage } from '../features/student';
+import {
+  FindTeammatesPage,
+  HomePage,
+  MyTeamPage,
+  ProfilePage,
+  RequirementsPage,
+} from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -75,6 +81,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'projects/:id/requirements', element: <RequirementsPage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },
                   { path: 'projects/:id/team', element: <MyTeamPage /> },
                 ],
