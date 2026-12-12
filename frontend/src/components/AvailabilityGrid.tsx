@@ -23,6 +23,8 @@ export interface AvailabilityGridProps {
   highlight?: readonly number[];
   /** Accessible name of the grid, already translated. */
   label: string;
+  /** Id of a text about the grid, e.g. its error, read after the name. */
+  describedBy?: string;
   /** The hour total under the grid, already translated, e.g. (11) => "11 h". */
   totalLabel: (hours: number) => string;
 }
@@ -37,6 +39,7 @@ export function AvailabilityGrid({
   readOnly,
   highlight,
   label,
+  describedBy,
   totalLabel,
 }: AvailabilityGridProps) {
   const { t } = useTranslation();
@@ -112,7 +115,7 @@ export function AvailabilityGrid({
         role="grid"
         aria-label={label}
         aria-readonly={readOnly || undefined}
-        aria-describedby={readOnly ? summaryId : undefined}
+        aria-describedby={readOnly ? summaryId : describedBy}
         data-readonly={readOnly || undefined}
       >
         <div role="row" className="ek-grid-row">

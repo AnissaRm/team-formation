@@ -3,7 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useMe } from '../../app/session';
-import { Button, Card, CardFooter, CardHeader, CardSection, StatusBadge } from '../../components';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CardFooter,
+  CardHeader,
+  CardSection,
+  StatusBadge,
+} from '../../components';
 import { currentLanguage } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
 import { dayPart, firstName, longDate } from './greeting';
@@ -79,7 +87,6 @@ export function HomePage() {
 /** Only what the list can tell today: an incomplete profile before the lock (D25 items come with the project page). */
 function Attention({ projects }: { projects: ProjectItem[] }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const items = projects.filter((p) => !p.profileComplete && p.state === 'open');
   if (items.length === 0) return null;
   return (
@@ -94,9 +101,9 @@ function Attention({ projects }: { projects: ProjectItem[] }) {
                 date: formatDateTime(p.lockAt),
               })}
             </p>
-            <Button kind="secondary" onClick={() => void navigate('/student/profile')}>
+            <ButtonLink to="/student/profile" kind="secondary">
               {t('student.home.projects.completeProfile')}
-            </Button>
+            </ButtonLink>
           </li>
         ))}
       </ul>
@@ -128,10 +135,11 @@ function ProjectCard({ project }: { project: ProjectItem }) {
       </CardSection>
       <CardFooter>
         {canComplete ? (
-          <Button onClick={() => void navigate('/student/profile')}>
+          <ButtonLink to="/student/profile">
             {t('student.home.projects.completeProfile')}
-          </Button>
+          </ButtonLink>
         ) : (
+          // Still a button: openTeammates in e2e/tests/support.ts (Safa) finds it by that role.
           <Button onClick={() => void navigate(projectPath)}>
             {t('student.home.projects.open')}
           </Button>

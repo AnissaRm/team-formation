@@ -225,7 +225,6 @@ body {
   display: grid;
   grid-template-columns: 48px repeat(7, minmax(0, 1fr));
   gap: 2px;
-  touch-action: none; /* dragging selects hours instead of scrolling */
   user-select: none;
 }
 
@@ -269,13 +268,25 @@ body {
   border-color: var(--color-grid-selected);
 }
 
+/* The editable grid: each hour is a control, so its edge needs 3:1. Dragging over the hours
+   selects; the day and hour labels still scroll the page on a phone. */
+.ek-grid:not([data-readonly]) .ek-grid-mark {
+  touch-action: none;
+}
+
+.ek-grid:not([data-readonly]) .ek-grid-cell:not([data-on]) .ek-grid-mark {
+  border-color: var(--color-border-strong);
+}
+
+@media (max-width: 47.99em) {
+  .ek-grid:not([data-readonly]) .ek-grid-mark {
+    min-height: 44px;
+  }
+}
+
 .ek-grid-mark:focus-visible {
   outline: 2px solid var(--color-action-focus);
   outline-offset: 1px;
-}
-
-.ek-grid[data-readonly] {
-  touch-action: auto; /* nothing to drag: let the page scroll over it on phones */
 }
 
 .ek-grid[data-readonly] .ek-grid-mark {

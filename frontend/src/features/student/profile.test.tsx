@@ -228,6 +228,48 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     ).toBeInTheDocument();
   });
 
+  it('USE-3: every group and field is named by its section title and tied to its error (6a)', async () => {
+    await openProfile();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Save profile' }));
+    await screen.findByText('Choose at least one role.');
+    const described = (element: HTMLElement, text: string) =>
+      expect(element).toHaveAccessibleDescription(text);
+    described(
+      screen.getByRole('combobox', { name: 'Select skill' }),
+      'Add at least one skill with a level.',
+    );
+    described(screen.getByRole('group', { name: "Roles you'd like" }), 'Choose at least one role.');
+    described(
+      screen.getByRole('radiogroup', { name: 'Have you worked on a project team before?' }),
+      'Answer this question.',
+    );
+    described(
+      screen.getByRole('grid', { name: "When you're free" }),
+      'Mark at least one free hour.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Working preferences' })).toBeInTheDocument();
+
+    await addSkill(user, 'Python');
+    expect(screen.getByRole('radiogroup', { name: 'Level for Python' })).toBeInTheDocument();
+    // Its row goes away with the button: the focus moves to the skill list.
+    await user.click(screen.getByRole('button', { name: 'Remove Python' }));
+    expect(screen.getByRole('combobox', { name: 'Select skill' })).toHaveFocus();
+  });
+
+  it('USE-3, USE-4: the leave dialog has a named close button, and Escape stays on the page', async () => {
+    const { router } = await openProfile();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: 'Tester' }));
+    await user.click(screen.getByRole('link', { name: 'Back to home' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/student/profile');
+    expect(screen.getByRole('checkbox', { name: 'Tester' })).toBeChecked();
+  });
+
   it('USE-4: the back link leads home; with unsaved changes it asks first', async () => {
     const { router } = await openProfile();
     const user = userEvent.setup();
@@ -246,6 +288,24 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Back to home' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/student'));
     expect(screen.queryByText('Leave without saving?')).not.toBeInTheDocument();
+  });
+
+  it('USE-1, USE-3: the groups and the leave dialog are named in Turkish', async () => {
+    const { router } = renderStudent('/student/profile', {
+      setup: () => {
+        db.session = { ...db.session!, language: 'tr' };
+      },
+    });
+    const user = userEvent.setup();
+    const roles = await screen.findByRole('group', { name: 'İstediğiniz roller' });
+    expect(
+      screen.getByRole('radiogroup', { name: 'Daha önce bir proje ekibinde çalıştınız mı?' }),
+    ).toBeInTheDocument();
+    await user.click(within(roles).getByRole('checkbox', { name: 'Tester' }));
+    await user.click(screen.getByRole('link', { name: 'Ana sayfaya dön' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Kaydetmeden çıkılsın mı?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Kapat' }));
+    expect(router.state.location.pathname).toBe('/student/profile');
   });
 
   it('USE-1: the page is in Turkish when the account language is TR', async () => {
