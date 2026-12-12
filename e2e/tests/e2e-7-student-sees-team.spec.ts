@@ -86,7 +86,7 @@ async function publishTeams(page: Page, title: string) {
   await page.getByRole('button', { name: 'Save change' }).click();
   await expect(page.getByText(/^Change saved\./)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Exit without saving' }).click();
+  await page.getByRole('link', { name: 'Back to teams' }).click();
   await page.getByRole('link', { name: 'Approve and publish' }).click();
   await page
     .getByRole('checkbox', {

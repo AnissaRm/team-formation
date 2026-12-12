@@ -146,6 +146,20 @@ describe('Modify Teams (design Figure 4.8)', () => {
     expect(within(team(2)).getByText('5 members')).toBeInTheDocument();
     expect(keys).toHaveLength(1);
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Saved: nothing left to lose, so the way out says so (review on #90)
+    expect(screen.getByRole('link', { name: 'Back to teams' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${LOCKED}/teams`,
+    );
+    expect(screen.queryByRole('link', { name: 'Exit without saving' })).not.toBeInTheDocument();
+
+    // A new preview is unsaved again
+    const next = membersOf(1)[0]!;
+    await user.click(studentIn(1, next));
+    await user.click(within(team(2)).getByRole('button', { name: `Move ${next} to Team 2` }));
+    await screen.findByText('Preview, not saved');
+    expect(screen.getByRole('link', { name: 'Exit without saving' })).toBeInTheDocument();
   });
 
   it('swaps two students of different teams', async () => {

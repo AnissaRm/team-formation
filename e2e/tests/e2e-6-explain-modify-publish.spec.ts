@@ -84,7 +84,7 @@ test('E2E-6 Explanation, modify, publish', async ({ page }, testInfo) => {
   await expect(page.getByText(/^Change saved\./)).toBeVisible();
 
   // 3. Publish, acknowledging the warnings.
-  await page.getByRole('link', { name: 'Exit without saving' }).click();
+  await page.getByRole('link', { name: 'Back to teams' }).click();
   await page.getByRole('link', { name: 'Approve and publish' }).click();
   await expect(page.getByRole('region', { name: 'Warnings' })).toBeVisible();
   const publish = page.getByRole('button', { name: 'Publish teams' });
