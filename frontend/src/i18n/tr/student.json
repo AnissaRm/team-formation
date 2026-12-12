@@ -200,7 +200,9 @@
     "toProfile": "Profilime git",
     "none": "Bu projenin beceri veya rol gereksinimi yok.",
     "loading": "Projenin gereksinimleri yükleniyor…",
+    "dismiss": "Kapat",
     "status": "Durum",
+    "action": "İşlem",
     "skills": {
       "title": "Gerekli beceriler",
       "skill": "Beceri",
@@ -213,7 +215,11 @@
         "covered": "Karşılandı",
         "below": "Seviyenin altında",
         "missing": "Eksik"
-      }
+      },
+      "raise": "{{level}} seviyesine yükselt",
+      "add": "Profilime ekle",
+      "raiseOf": "{{skill}} becerisini {{level}} seviyesine yükselt",
+      "addOf": "{{skill}} becerisini {{level}} seviyesinde profilime ekle"
     },
     "roles": {
       "title": "Tercih edilen roller",
@@ -224,7 +230,9 @@
       "perTeamCount_one": "Takım başına {{count}}",
       "perTeamCount_other": "Takım başına {{count}}",
       "perTeamNotAmong_one": "Takım başına {{count}} · rolleriniz arasında yok",
-      "perTeamNotAmong_other": "Takım başına {{count}} · rolleriniz arasında yok"
+      "perTeamNotAmong_other": "Takım başına {{count}} · rolleriniz arasında yok",
+      "add": "Rol ekle",
+      "addOf": "{{role}} rolünü ekle"
     },
     "notAvailable": {
       "title": "Bu proje kullanılamıyor",

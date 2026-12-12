@@ -1,15 +1,18 @@
-import { Anchor, Skeleton } from '@mantine/core';
+import { Anchor, CloseButton, Skeleton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { client, errorMessage, hasErrorCode, unwrap, type Schemas } from '../../api';
+import { client, errorMessage, hasErrorCode, isUnexpected, unwrap, type Schemas } from '../../api';
 import { Button, StatusBadge, type StatusKind } from '../../components';
 import { formatDateTime } from '../../i18n/format';
 import {
+  inputWith,
   requirementsCheck,
   useStudentProject,
+  type RequirementChange,
   type RoleRow,
   type SkillRow,
   type SkillStatus,
@@ -39,7 +42,9 @@ function useLockPassed(lockAt: string | undefined): boolean {
 
 /**
  * Project requirements (D25; Figma frames 12 / 12b): the project's required skills and preferred
- * roles next to the student's one profile, each on its own row. After the lock the page is read-only (REQ-12) and compares with the live profile (Lina, 9 Dec).
+ * roles next to the student's one profile, each on its own row. Before the lock a missing or
+ * too-low skill, or a role not chosen, can be added there; it saves to the profile (PUT /profile).
+ * After the lock the page is read-only (REQ-12) and compares with the live profile (Lina, 9 Dec).
  */
 export function RequirementsPage() {
   const { t } = useTranslation();
@@ -101,12 +106,40 @@ function Requirements({
   locked: boolean;
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const phone = useMediaQuery('(max-width: 600px)');
+  const [last, setLast] = useState<RequirementChange | null>(null);
+  const [showFailure, setShowFailure] = useState(false);
+
+  const save = useMutation({
+    mutationFn: (change: RequirementChange) =>
+      unwrap(client.PUT('/profile', { body: inputWith(profile, change) })),
+    meta: { silent: true },
+    onMutate: (change) => {
+      setLast(change);
+      setShowFailure(false);
+    },
+    onSuccess: async () => {
+      // REL-3: the rows show what the server saved, not what was clicked.
+      await queryClient.refetchQueries({ queryKey: profileKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: ['profile', 'snapshots'] });
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
+      notifications.show({ color: 'green', message: t('student.profile.saved') });
+    },
+    onError: (error) => {
+      setShowFailure(true);
+      // A 422 means the saved profile is no longer complete: reload it, the banner explains.
+      if (hasErrorCode(error, 'VALIDATION_ERROR'))
+        void queryClient.refetchQueries({ queryKey: profileKey, exact: true });
+    },
+  });
 
   const check = requirementsCheck(project, profile);
   const incomplete = !profile.isComplete;
+  const editable = !locked && !incomplete;
   const date = formatDateTime(project.lockAt);
   const empty = check.skills.length === 0 && check.roles.length === 0;
+  const actions = { editable, pending: save.isPending, current: save.variables, run: save.mutate };
 
   return (
     <div className="ek-req">
@@ -145,6 +178,29 @@ function Requirements({
           </Anchor>
         </div>
       )}
+      {showFailure && save.isError && !locked && (
+        // Nothing changed; the same change again with Try again (REL-2).
+        <div className="ek-req-notice" data-tone="negative" role="alert">
+          <div className="ek-req-notice-row">
+            <p>
+              {isUnexpected(save.error) ? t('errors.INTERNAL_ERROR') : errorMessage(save.error)}
+            </p>
+            <CloseButton
+              size="sm"
+              aria-label={t('student.requirements.dismiss')}
+              onClick={() => setShowFailure(false)}
+            />
+          </div>
+          {last && !hasErrorCode(save.error, 'VALIDATION_ERROR') && (
+            <div>
+              <Button kind="secondary" onClick={() => save.mutate(last)}>
+                {t('common.status.retry')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {empty ? (
         // A7: requirements are optional.
         <p className="ek-req-empty">{t('student.requirements.none')}</p>
@@ -171,6 +227,7 @@ function Requirements({
                               level: t(`student.profile.levels.${row.minLevel}`),
                             })}
                       </p>
+                      <SkillAction row={row} {...actions} />
                     </li>
                   ))}
                 </ul>
@@ -182,6 +239,11 @@ function Requirements({
                       <th scope="col">{t('student.requirements.skills.needs')}</th>
                       <th scope="col">{t('student.requirements.skills.yours')}</th>
                       <th scope="col">{t('student.requirements.status')}</th>
+                      {editable && (
+                        <th scope="col">
+                          <span className="ek-req-hidden">{t('student.requirements.action')}</span>
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -201,6 +263,11 @@ function Requirements({
                         <td>
                           <SkillPill row={row} />
                         </td>
+                        {editable && (
+                          <td className="ek-req-action">
+                            <SkillAction row={row} {...actions} />
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -228,6 +295,7 @@ function Requirements({
                           { count: row.membersNeeded },
                         )}
                       </p>
+                      <RoleAction row={row} {...actions} />
                     </li>
                   ))}
                 </ul>
@@ -238,6 +306,11 @@ function Requirements({
                       <th scope="col">{t('student.requirements.roles.role')}</th>
                       <th scope="col">{t('student.requirements.roles.perTeam')}</th>
                       <th scope="col">{t('student.requirements.status')}</th>
+                      {editable && (
+                        <th scope="col">
+                          <span className="ek-req-hidden">{t('student.requirements.action')}</span>
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -248,6 +321,11 @@ function Requirements({
                         <td>
                           <RolePill row={row} />
                         </td>
+                        {editable && (
+                          <td className="ek-req-action">
+                            <RoleAction row={row} {...actions} />
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -280,6 +358,58 @@ function RolePill({ row }: { row: RoleRow }) {
         row.chosen ? 'student.requirements.roles.chosen' : 'student.requirements.roles.notChosen',
       )}
     />
+  );
+}
+
+interface ActionProps {
+  editable: boolean;
+  pending: boolean;
+  current: RequirementChange | undefined;
+  run: (change: RequirementChange) => void;
+}
+
+/** "Raise to Advanced" or "Add to my profile"; every action waits while one is saving (REL-2). */
+function SkillAction({ row, editable, pending, current, run }: ActionProps & { row: SkillRow }) {
+  const { t } = useTranslation();
+  if (!editable || row.status === 'covered') return null;
+  const level = t(`student.profile.levels.${row.minLevel}`);
+  const mine = pending && current?.kind === 'skill' && current.skillId === row.skillId;
+  return (
+    <Button
+      kind="secondary"
+      size="compact-sm"
+      loading={mine}
+      disabled={pending && !mine}
+      aria-label={t(
+        row.status === 'below'
+          ? 'student.requirements.skills.raiseOf'
+          : 'student.requirements.skills.addOf',
+        { skill: row.name, level },
+      )}
+      onClick={() => run({ kind: 'skill', skillId: row.skillId, level: row.minLevel })}
+    >
+      {row.status === 'below'
+        ? t('student.requirements.skills.raise', { level })
+        : t('student.requirements.skills.add')}
+    </Button>
+  );
+}
+
+function RoleAction({ row, editable, pending, current, run }: ActionProps & { row: RoleRow }) {
+  const { t } = useTranslation();
+  if (!editable || row.chosen) return null;
+  const mine = pending && current?.kind === 'role' && current.roleId === row.roleId;
+  return (
+    <Button
+      kind="secondary"
+      size="compact-sm"
+      loading={mine}
+      disabled={pending && !mine}
+      aria-label={t('student.requirements.roles.addOf', { role: row.name })}
+      onClick={() => run({ kind: 'role', roleId: row.roleId })}
+    >
+      {t('student.requirements.roles.add')}
+    </Button>
   );
 }
 
