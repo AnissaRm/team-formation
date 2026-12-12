@@ -1,6 +1,6 @@
 import { VisuallyHidden } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import {
@@ -180,8 +180,22 @@ function projectHome(project: StudentProjectItem): string {
  * (requirementsCheck().open), on the open project before the lock only. The same cache entries as
  * the Requirements page, so a change saved there shows here at once.
  */
+/** True until the lock date; re-renders when it passes, so the badge goes without a reload. */
+function useBeforeLock(lockAt: string): boolean {
+  const at = Date.parse(lockAt);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (Number.isNaN(at) || at <= now) return;
+    const wait = Math.min(at - now, 2 ** 31 - 1); // setTimeout's limit; it checks again then
+    const timer = setTimeout(() => setNow(Date.now()), wait);
+    return () => clearTimeout(timer);
+  }, [at, now]);
+  return !Number.isNaN(at) && now < at;
+}
+
 function useRequirementsOpen(project: StudentProjectItem, open: boolean): number {
-  const enabled = open && project.state === 'open';
+  const beforeLock = useBeforeLock(project.lockAt);
+  const enabled = open && project.state === 'open' && beforeLock;
   const detail = useStudentProject(project.id, { enabled });
   const profile = useQuery({
     queryKey: ['profile'],

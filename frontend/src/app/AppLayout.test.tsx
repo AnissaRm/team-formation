@@ -118,6 +118,19 @@ describe('AppLayout', () => {
     ).toBeInTheDocument();
   });
 
+  it('drops the Requirements badge when the lock date passes, without a reload (review on #111)', async () => {
+    vi.setSystemTime(new Date('2026-12-11T20:58:59Z'));
+    renderApp(`/student/projects/${OPEN}/requirements`, { role: 'student' });
+    const nav = await mainNav();
+    await within(nav).findByRole('link', { name: 'Requirements, 3 you could add' });
+    // 901 locks on 11 Dec at 23:59 Istanbul (20:59 UTC) and is still "open" in the mock.
+    vi.setSystemTime(new Date('2026-12-11T21:00:00Z'));
+    await waitFor(
+      () => expect(within(nav).getByRole('link', { name: 'Requirements' })).toBeInTheDocument(),
+      { timeout: 3000 },
+    );
+  });
+
   it('shows no Requirements badge after the lock', async () => {
     renderApp(`/student/projects/${LOCKED}/requirements`, { role: 'student' });
     const nav = await mainNav();
