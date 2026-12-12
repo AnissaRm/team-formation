@@ -187,5 +187,49 @@
       "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
       "back": "Ana sayfaya dön"
     }
+  },
+  "requirements": {
+    "eyebrow": "{{course}} · {{project}}",
+    "title": "Bu projenin istedikleri ve profiliniz",
+    "titleLocked": "Bu projenin istedikleri ve şu anki profiliniz",
+    "intro": "Yalnızca doğru olanı ekleyin. Değişiklikler tek profilinize kaydedilir ve {{date}} tarihindeki kilide kadar geçerlidir. Sonrasında bu sayfa salt okunurdur.",
+    "introShort": "Değişiklikler {{date}} tarihindeki kilide kadar profilinize kaydedilir.",
+    "locked": "Profiller {{date}} tarihinde kilitlendi. Proje, profilinizin o anda kaydedilmiş halini kullanır. Bu sayfa salt okunurdur; şimdi yapılan değişiklikler yalnızca gelecekteki projeler için geçerlidir.",
+    "lockedShort": "{{date}} tarihindeki kilitten beri salt okunur.",
+    "incomplete": "Önce profilinizi tamamlayın. Profiliniz tamamlanana kadar bu sayfa kaydedemez.",
+    "toProfile": "Profilime git",
+    "none": "Bu projenin beceri veya rol gereksinimi yok.",
+    "loading": "Projenin gereksinimleri yükleniyor…",
+    "status": "Durum",
+    "skills": {
+      "title": "Gerekli beceriler",
+      "skill": "Beceri",
+      "needs": "Projenin istediği",
+      "yours": "Profiliniz",
+      "notInProfile": "Profilinizde yok",
+      "needsYou": "Gereken: {{level}} · sizde: {{yourLevel}}",
+      "needsNone": "Gereken: {{level}} · sizde: profilinizde yok",
+      "status": {
+        "covered": "Karşılandı",
+        "below": "Seviyenin altında",
+        "missing": "Eksik"
+      }
+    },
+    "roles": {
+      "title": "Tercih edilen roller",
+      "role": "Rol",
+      "perTeam": "Takım başına",
+      "chosen": "Seçildi",
+      "notChosen": "Seçilmedi",
+      "perTeamCount_one": "Takım başına {{count}}",
+      "perTeamCount_other": "Takım başına {{count}}",
+      "perTeamNotAmong_one": "Takım başına {{count}} · rolleriniz arasında yok",
+      "perTeamNotAmong_other": "Takım başına {{count}} · rolleriniz arasında yok"
+    },
+    "notAvailable": {
+      "title": "Bu proje kullanılamıyor",
+      "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
+      "back": "Ana sayfaya dön"
+    }
   }
 }
