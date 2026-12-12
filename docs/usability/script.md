@@ -23,15 +23,16 @@ Required profile fields on the built My Profile page: at least one skill with a 
 one role, the experience question answered, and at least one free hour in the availability grid.
 Working preferences are optional.
 
-## 2. Participants (D20, decided 11 Dec)
+## 2. Participants (D20, updated 12 Dec)
 
-- 10 students from other teams in our course who have never seen Ekip.
+- 10 students outside our team who have never seen Ekip. They don't have to be in our course.
+- Each team member brings about two and sends their names privately to Lina and Safa.
 - Each participant uses one prepared student account with no profile:
   `usability1@std.medipol.edu.tr` to `usability10@std.medipol.edu.tr`, on the test server.
   All 10 accounts are on the class list of one test project.
 - Participant P1 uses `usability1`, P2 uses `usability2`, and so on.
-- Results use the numbers P1 to P10 only, never names. Lina and Safa keep the list of names
-  privately, outside the repository.
+- Results use the numbers P1 to P10 only. Names never go into the repository; Lina and Safa keep
+  the list privately.
 - No password is written in the repository. The moderator gets the account details from Yosr
   before the session.
 
@@ -121,16 +122,21 @@ instruction exactly as written.
 
 ### Task 3: Return to the project page (USE-4)
 
-Anissa named this task. See section 7 before the session: the built pages have no separate
-student project page yet.
+Anissa named this task. A project has several pages in the app; either of the two below counts as
+"the project page".
 
 - Starts on: the My Profile page, right after Task 2.
 - Instruction (test plan §6): "Show me how you would go back to the project page."
-- Success on the pages built today: the participant reaches the test project's Find Teammates
-  page from My Profile without an assist, by either route:
-  - the sidebar: the project's name under "Projects" (at 360 px the sidebar is inside the menu
-    button in the header), or
-  - "Home" in the sidebar, then the project's card on the home page.
+- Success: the participant opens the test project from My Profile without an assist, by either
+  route (button and page names in English, then Turkish):
+  - **Sidebar:** the project's name under "Projects" ("Projeler"). It opens the project's
+    Requirements page, "What this project asks for, next to your profile" ("Bu projenin istedikleri
+    ve profiliniz").
+  - **Home:** "Home" ("Ana sayfa") in the sidebar, or "Back to home" ("Ana sayfaya dön") at the top
+    of My Profile, then "Open project" ("Projeyi aç") on the project's card. It opens "Find
+    teammates" ("Takım arkadaşı bul").
+- At 1280 px the sidebar is always visible on the left. At 360 px it is inside the menu button at
+  the top left of the header; opening that menu is part of the route, not an error.
 - Record: completed, time, errors (e.g. a wrong page opened), assists, and in the note the path
   the participant took.
 
@@ -147,16 +153,9 @@ Ask, and write the answers in short in the results:
 
 Thank the participant and sign them out of the app.
 
-## 7. What the built pages cannot test yet
+## 7. Still to settle before the session
 
-- **USE-4 "return to the project page":** on main there is no separate student project page;
-  the project opens on Find Teammates. The app shell (PR #92, merged 11 Dec) adds the sidebar, so
-  Task 3 accepts the sidebar route and the home-page route. The project's Requirements page (D25)
-  is not merged; if it is merged before Thu 17 Dec, Task 3's success criterion is updated in this
-  file before the session.
 - **Front-end address of the test server:** the test plan names the test server but not the
   address participants open. Safa and Lina confirm it with Yosr before the session.
 - **Accounts:** the 10 `usability` accounts are not in the seed script (test plan §2, seeded demo
   accounts). Yosr prepares them on the test server.
-- **D20:** `docs/decisions.md` still lists D20 under "Still open"; it was decided on 11 Dec
-  (section 2).
