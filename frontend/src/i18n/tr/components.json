@@ -1,4 +1,7 @@
 {
+  "fields": {
+    "showPassword": "Şifreyi göster"
+  },
   "team": {
     "title": "Takım {{number}}",
     "you": "Siz",

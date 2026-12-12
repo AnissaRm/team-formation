@@ -1,4 +1,7 @@
 {
+  "fields": {
+    "showPassword": "Show password"
+  },
   "team": {
     "title": "Team {{number}}",
     "you": "You",

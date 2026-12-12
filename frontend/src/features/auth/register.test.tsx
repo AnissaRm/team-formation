@@ -36,6 +36,8 @@ describe('Register (Register / Log In, REQ-1, 2, 4, USE-1)', () => {
     expect(await screen.findAllByText('This field is required.')).toHaveLength(2);
     expect(screen.getByText('This value is too short.')).toBeInTheDocument();
     expect(screen.queryByText('Check your inbox')).not.toBeInTheDocument();
+    // USE-3: each one is announced.
+    expect(screen.getAllByRole('alert')).toHaveLength(3);
   });
 
   it('5a: EMAIL_DOMAIN_NOT_ALLOWED names the Medipol addresses under the email field', async () => {
@@ -72,7 +74,8 @@ describe('Register (Register / Log In, REQ-1, 2, 4, USE-1)', () => {
   it('6: success shows "Check your inbox" and can send a new link (REQ-3)', async () => {
     renderAuth('/register');
     const user = await fillAndSubmit();
-    expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
+    // USE-3: the result takes the focus; the button that had it is gone.
+    expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toHaveFocus();
     expect(
       screen.getByText('We sent a verification link to ada@std.medipol.edu.tr.'),
     ).toBeInTheDocument();

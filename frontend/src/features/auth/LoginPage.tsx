@@ -27,7 +27,11 @@ function targetAfterLogin(role: Schemas['Role'], from: Partial<Location> | undef
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: Partial<Location> } | null)?.from;
+  const state = useLocation().state as {
+    from?: Partial<Location>;
+    passwordReset?: boolean;
+  } | null;
+  const from = state?.from;
   const queryClient = useQueryClient();
   const [form, setForm] = useState<LoginRequest>({ email: '', password: '' });
   const resend = useResendVerification();
@@ -66,6 +70,12 @@ export function LoginPage() {
   return (
     <>
       <h1>{t('auth.login.title')}</h1>
+      {/* REQ-5: after Reset password, until the first log-in attempt. */}
+      {state?.passwordReset && login.isIdle && (
+        <AuthMessage tone="positive">
+          <p>{t('auth.login.passwordReset')}</p>
+        </AuthMessage>
+      )}
       {notVerified && (
         <AuthMessage tone="negative">
           <p>{t('auth.login.errors.notVerified')}</p>

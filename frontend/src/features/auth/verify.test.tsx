@@ -9,9 +9,8 @@ import { renderAuth } from './renderAuth';
 describe('Verify (Register / Log In, REQ-3)', () => {
   it('8–9: a valid link activates the account and leads to Log in', async () => {
     const { router } = renderAuth('/verify?token=valid');
-    expect(
-      await screen.findByRole('heading', { name: 'Your email is verified' }),
-    ).toBeInTheDocument();
+    // USE-3: the result takes the focus, so it is announced after "Checking your link…".
+    expect(await screen.findByRole('heading', { name: 'Your email is verified' })).toHaveFocus();
     expect(screen.getByText('Welcome to Ekip. Your account is active.')).toBeInTheDocument();
     // A link, not a button (Safa, #84).
     const toLogin = screen.getByRole('link', { name: 'Log in to continue' });
