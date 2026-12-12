@@ -144,8 +144,11 @@ describe('Teams, draft (Figma frame 23)', () => {
       ),
     ).toBeInTheDocument();
 
-    // Team details is not built yet: no link leads to a placeholder.
-    expect(within(rows[0]).queryByRole('link')).not.toBeInTheDocument();
+    // Each team opens its Team details (frame 26).
+    expect(within(rows[0]).getByRole('link', { name: 'Team 1 details' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${LOCKED}/teams/team-1`,
+    );
     expect(screen.getByRole('link', { name: 'Compare alternatives' })).toHaveAttribute(
       'href',
       `/instructor/projects/${LOCKED}/teams/compare`,
@@ -183,6 +186,31 @@ describe('Teams, draft (Figma frame 23)', () => {
     expect(screen.queryByRole('link', { name: 'Compare alternatives' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Regenerate' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modify teams' })).toBeInTheDocument();
+  });
+
+  it('disables Compare, Regenerate, Publish and Edit teams while a run is going (part 3 review)', async () => {
+    openTeams(LOCKED, smallDraft());
+    db.projectDetails[LOCKED].state = 'generating';
+    expect(
+      await screen.findByText(
+        'Teams are being generated. Compare, Regenerate, Publish and Edit teams come back when the new draft is ready.',
+      ),
+    ).toBeInTheDocument();
+    for (const name of [
+      'Compare alternatives',
+      'Regenerate',
+      'Approve and publish',
+      'Edit teams',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+
+    // The run ends: the actions come back without a reload.
+    db.projectDetails[LOCKED].state = 'drafted';
+    expect(await screen.findByRole('link', { name: 'Approve and publish' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Regenerate' })).toBeInTheDocument();
+    expect(screen.queryByText(/Teams are being generated/)).not.toBeInTheDocument();
   });
 
   it('points to the project page when there are no teams yet (NO_DRAFT)', async () => {

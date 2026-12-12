@@ -5,10 +5,12 @@ import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
 import { teammateHandlers } from './teammates';
+import { myTeamHandlers } from './myTeam';
 import { teamHandlers } from './teams';
 import { publicationHandlers } from './publication';
 import { teamChangeHandlers } from './teamChanges';
 import { alternativeHandlers } from './alternatives';
+import { clockHandlers } from './clock';
 
 type Schemas = components['schemas'];
 
@@ -103,6 +105,7 @@ function profileProblems(
 }
 
 export const handlers: HttpHandler[] = [
+  ...clockHandlers,
   // --- Accounts ---------------------------------------------------------------------------
   http.post(api('/auth/register'), async ({ request }) => {
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
@@ -362,6 +365,9 @@ export const handlers: HttpHandler[] = [
 
   // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
   ...teammateHandlers,
+
+  // --- View Assigned Team (REQ-27 – 29; Lina): src/mocks/myTeam.ts ----------------------------
+  ...myTeamHandlers,
 
   // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
   ...generationHandlers,

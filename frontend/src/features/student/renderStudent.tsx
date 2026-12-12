@@ -7,7 +7,9 @@ import { RequireAuth } from '../../app/RequireAuth';
 import { resetMockDb, type MockRole } from '../../mocks/db';
 import { FindTeammatesPage } from './FindTeammatesPage';
 import { HomePage } from './HomePage';
+import { MyTeamPage } from './MyTeamPage';
 import { ProfilePage } from './ProfilePage';
+import { RequirementsPage } from './RequirementsPage';
 
 /**
  * Tests only: the student pages behind the real RequireAuth, against the mock server.
@@ -30,7 +32,8 @@ export function renderStudent(
           { path: 'student', element: <HomePage /> },
           { path: 'student/profile', element: <ProfilePage /> },
           { path: 'student/projects/:id/teammates', element: <FindTeammatesPage /> },
-          { path: 'student/projects/:id/team', element: <p>my team</p> },
+          { path: 'student/projects/:id/team', element: <MyTeamPage /> },
+          { path: 'student/projects/:id/requirements', element: <RequirementsPage /> },
         ],
       },
     ],

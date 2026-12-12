@@ -30,3 +30,5 @@ test-results/
 .DS_Store
 Thumbs.db
 backend/.e2e-outbox.jsonl
+
+*.bundle

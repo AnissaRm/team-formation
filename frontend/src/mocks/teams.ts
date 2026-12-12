@@ -1,6 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
-import { db, nextId } from './db';
+import { db, MOCK_STUDENT, nextId } from './db';
 
 type Schemas = components['schemas'];
 
@@ -197,4 +197,88 @@ export const teamHandlers: HttpHandler[] = [
     const kind = project.state === 'published' ? 'published' : config.kind;
     return json<Schemas['Configuration']>({ ...config, kind });
   }),
+  // Team details (REQ-55 – 57): the explanation of one team, as keys + params (contract
+  // ExplanationItem); the texts are in i18n/<lang>/explanation.json. Instructor only.
+  http.get(api('/projects/:projectId/teams/:teamId/explanation'), ({ params }) => {
+    const fail = (status: number, code: Schemas['ErrorCode']) =>
+      json<Schemas['Error']>({ error: { code } }, status);
+    if (!db.session) return fail(401, 'NOT_AUTHENTICATED');
+    if (db.session.role !== 'instructor') return fail(403, 'FORBIDDEN');
+    const projectId = String(params.projectId);
+    if (!db.projectDetails[projectId]) return fail(404, 'NOT_FOUND');
+    const team = db.configurations[projectId]?.teams.find((t) => t.id === String(params.teamId));
+    if (!team) return fail(404, 'NOT_FOUND');
+    return json<Schemas['TeamExplanation']>(explain(team));
+  }),
 ];
+
+/** The explanation items of a team, in the evaluation README's order. */
+export function explain(team: Schemas['Team']): Schemas['TeamExplanation'] {
+  const e = team.evaluation;
+  const items: Schemas['ExplanationItem'][] = [
+    ...e.skills.map((s) => ({
+      key: `explanation.skill.${s.status}`,
+      params: {
+        skillId: s.skillId,
+        minLevel: s.minLevel,
+        membersNeeded: s.membersNeeded,
+        membersQualified: s.membersQualified,
+        membersWithSkill: s.membersWithSkill,
+      },
+    })),
+    ...(e.experience.status === 'not_applicable'
+      ? []
+      : [
+          {
+            key: `explanation.experience.${e.experience.status}`,
+            params: { experiencedCount: e.experience.experiencedCount },
+          },
+        ]),
+    ...e.roles.items.map((r) => ({
+      key: `explanation.role.${r.met ? 'met' : 'not_met'}`,
+      params: {
+        roleId: r.roleId,
+        membersNeeded: r.membersNeeded,
+        membersWithRole: r.membersWithRole,
+      },
+    })),
+    {
+      key: `explanation.sharedHours.${e.sharedHours.status === 'met' ? 'met' : 'not_met'}`,
+      params: { hours: e.sharedHours.hours, minimum: e.sharedHours.minimum },
+    },
+    ...(e.incompleteEntryIds.length > 0
+      ? [{ key: 'explanation.profile.incomplete', params: { count: e.incompleteEntryIds.length } }]
+      : []),
+  ];
+  return {
+    teamId: team.id,
+    teamNumber: team.number,
+    members: team.members.map(explainedMember),
+    items,
+    evaluation: e,
+  };
+}
+
+/** The profile saved at the lock: the demo accounts' profiles; nobody else has one in the mock. */
+function explainedMember(m: Schemas['TeamMember']): Schemas['ExplainedMember'] {
+  const account = db.accounts[m.email];
+  const profile =
+    account?.id === MOCK_STUDENT.id && db.profile.isComplete
+      ? {
+          skills: db.profile.skills,
+          roles: db.profile.roles,
+          hasExperience: db.profile.hasExperience,
+        }
+      : (() => {
+          const c = db.classmates.find((p) => p.studentId === account?.id && p.complete);
+          return c ? { skills: c.skills, roles: c.roles, hasExperience: false } : null;
+        })();
+  return {
+    entryId: m.entryId,
+    fullName: m.fullName ?? account?.fullName ?? null,
+    skills: profile?.skills ?? [],
+    roles: profile?.roles ?? [],
+    hasExperience: profile?.hasExperience ?? null,
+    profileIncomplete: profile === null,
+  };
+}
