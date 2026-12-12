@@ -110,6 +110,8 @@ function Header({
           </>
         ) : (
           <>
+            {/* The page's h1 until the project's title is here. */}
+            <h1 className="ek-sr-only">{t('common.nav.myTeam')}</h1>
             <Skeleton height={14} width={80} />
             <Skeleton height={32} width={280} mt="xs" />
           </>
@@ -179,6 +181,7 @@ function PublishedTeam({ team }: { team: Schemas['MyTeam'] }) {
   return (
     <TeamCard
       number={team.teamNumber ?? 0}
+      headingLevel={2}
       subtitle={t('student.myTeam.subtitle', { count: members.length })}
       action={
         <Button kind="secondary" onClick={() => void copy()}>
