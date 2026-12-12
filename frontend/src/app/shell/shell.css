@@ -1,0 +1,162 @@
+/* App shell (Lina's spec, 9 Dec): navy top bar, 288 px sidebar from 768 px, drawer below. */
+
+.ek-app-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  padding: 0 16px;
+}
+.ek-app-header .mantine-Burger-root {
+  --burger-color: var(--color-header-text);
+}
+.ek-header-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-header-text);
+}
+.ek-header-user-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font: var(--type-small);
+  line-height: 18px;
+}
+.ek-header-user-role {
+  font: var(--type-caption);
+  color: var(--color-header-muted);
+}
+.ek-header .ek-header-icon,
+.ek-header .ek-header-icon:hover {
+  color: var(--color-header-text);
+}
+
+/* Skip link: off screen until it gets the focus, then over the top bar's left edge. */
+.ek-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: var(--type-small);
+  transform: translateY(-200%);
+}
+.ek-skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--color-action-focus);
+  outline-offset: 2px;
+}
+
+.ek-sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-surface-card);
+  border-right: 1px solid var(--color-border-default);
+  overflow-y: auto;
+}
+
+.ek-nav-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ek-nav-group-label {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.ek-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font: var(--type-small);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.ek-nav-item[data-level='2'] {
+  padding-left: calc(var(--space-3) + var(--space-6));
+}
+a.ek-nav-item:hover {
+  background: var(--color-surface-sunken);
+}
+.ek-nav-item[aria-current='page'] {
+  background: var(--color-action-tint);
+  color: var(--color-action-tint-text);
+  font-weight: 600;
+}
+.ek-nav-item:focus-visible {
+  outline: 2px solid var(--color-action-focus);
+  outline-offset: 2px;
+}
+.ek-nav-item[aria-disabled='true'] {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+.ek-nav-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ek-nav-hint {
+  font: var(--type-caption);
+}
+.ek-nav-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-action-primary);
+  color: var(--color-text-on-primary);
+  font: var(--type-caption);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ek-nav-widget {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+.ek-nav-widget p {
+  margin: 0;
+}
+.ek-nav-widget-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--type-small);
+  color: var(--color-text-primary);
+}
+.ek-nav-widget-muted {
+  margin-top: var(--space-1) !important;
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
+
+/* Drawer (D36): full width under the top bar. */
+@media (max-width: 47.99em) {
+  .ek-sidebar {
+    border-right: 0;
+  }
+}

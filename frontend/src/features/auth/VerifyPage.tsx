@@ -2,9 +2,9 @@ import { Loader } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { client, fieldErrorMessages, hasErrorCode, unwrapEmpty } from '../../api';
-import { Button, TextField } from '../../components';
+import { Button, ButtonLink, TextField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
 import { ResendFeedback } from './resend';
@@ -13,7 +13,6 @@ import { useResendVerification } from './useResendVerification';
 /** Verify (Figma frame 02; REQ-3). The token comes from the link in the email: /verify?token=… */
 export function VerifyPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const token = useSearchParams()[0].get('token') ?? '';
   const verify = useMutation({
     mutationFn: (value: string) =>
@@ -40,7 +39,7 @@ export function VerifyPage() {
       <>
         <h1>{t('auth.verify.success.title')}</h1>
         <p>{t('auth.verify.success.body')}</p>
-        <Button onClick={() => void navigate('/login')}>{t('auth.verify.success.toLogin')}</Button>
+        <ButtonLink to="/login">{t('auth.verify.success.toLogin')}</ButtonLink>
       </>
     );
   }
@@ -79,6 +78,7 @@ function LinkNotValid() {
   return (
     <>
       <h1>{t('auth.verify.invalid.title')}</h1>
+      <p className="ek-auth-muted">{t('auth.verify.invalid.body')}</p>
       <ResendFeedback resend={resend} />
       <form onSubmit={onSubmit} noValidate>
         <TextField
@@ -93,6 +93,9 @@ function LinkNotValid() {
           {t('auth.resend.submit')}
         </Button>
       </form>
+      <ButtonLink to="/login" kind="secondary">
+        {t('auth.forgot.backToLogin')}
+      </ButtonLink>
     </>
   );
 }
