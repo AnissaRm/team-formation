@@ -13,7 +13,10 @@ describe('Verify (Register / Log In, REQ-3)', () => {
       await screen.findByRole('heading', { name: 'Your email is verified' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Welcome to Ekip. Your account is active.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Log in to continue' }));
+    // A link, not a button (Safa, #84).
+    const toLogin = screen.getByRole('link', { name: 'Log in to continue' });
+    expect(toLogin).toHaveAttribute('href', '/login');
+    await userEvent.click(toLogin);
     expect(router.state.location.pathname).toBe('/login');
   });
 
@@ -33,7 +36,9 @@ describe('Verify (Register / Log In, REQ-3)', () => {
     expect(
       screen.getByText('Verification links work for 24 hours. Enter your email to get a new one.'),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to log in' }));
+    const back = screen.getByRole('link', { name: 'Back to log in' });
+    expect(back).toHaveAttribute('href', '/login');
+    await userEvent.click(back);
     expect(router.state.location.pathname).toBe('/login');
   });
 
@@ -45,7 +50,7 @@ describe('Verify (Register / Log In, REQ-3)', () => {
         'Doğrulama bağlantıları 24 saat geçerlidir. Yeni bir bağlantı almak için e-postanızı girin.',
       ),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Girişe dön' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Girişe dön' }));
     expect(router.state.location.pathname).toBe('/login');
   });
 

@@ -115,7 +115,10 @@ describe('Reset password (REQ-5)', () => {
       await screen.findByRole('heading', { name: 'This reset link has expired.' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Reset links work for 1 hour.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+    // A link, not a button (Safa, #84).
+    const requestNew = screen.getByRole('link', { name: 'Request a new link' });
+    expect(requestNew).toHaveAttribute('href', '/forgot-password');
+    await userEvent.click(requestNew);
     expect(router.state.location.pathname).toBe('/forgot-password');
   });
 
@@ -126,7 +129,7 @@ describe('Reset password (REQ-5)', () => {
       screen.getByRole('heading', { name: 'Bu sıfırlama bağlantısının süresi dolmuş.' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Sıfırlama bağlantıları 1 saat geçerlidir.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Yeni bağlantı iste' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Yeni bağlantı iste' }));
     expect(router.state.location.pathname).toBe('/forgot-password');
   });
 

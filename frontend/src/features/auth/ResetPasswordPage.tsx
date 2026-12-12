@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { client, fieldErrorMessages, hasErrorCode, unwrapEmpty } from '../../api';
-import { Button, PasswordField } from '../../components';
+import { Button, ButtonLink, PasswordField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
 
@@ -30,9 +30,7 @@ export function ResetPasswordPage() {
       <>
         <h1>{t('auth.reset.expired.title')}</h1>
         <p className="ek-auth-muted">{t('auth.reset.expired.body')}</p>
-        <Button onClick={() => void navigate('/forgot-password')}>
-          {t('auth.reset.expired.requestNew')}
-        </Button>
+        <ButtonLink to="/forgot-password">{t('auth.reset.expired.requestNew')}</ButtonLink>
       </>
     );
   }
