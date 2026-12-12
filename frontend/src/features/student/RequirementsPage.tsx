@@ -2,11 +2,11 @@ import { Anchor, CloseButton, Skeleton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { client, errorMessage, hasErrorCode, isUnexpected, unwrap, type Schemas } from '../../api';
-import { Button, StatusBadge, type StatusKind } from '../../components';
+import { Button, ButtonLink, StatusBadge, type StatusKind } from '../../components';
 import { formatDateTime } from '../../i18n/format';
 import {
   inputWith,
@@ -64,6 +64,7 @@ export function RequirementsPage() {
     return (
       <div className="ek-req">
         <BackLink />
+        <h1 className="ek-sr-only">{t('common.nav.requirements')}</h1>
         <div className="ek-req-notice" data-tone="negative" role="alert">
           <p>{errorMessage(failed)}</p>
           <div>
@@ -84,11 +85,14 @@ export function RequirementsPage() {
 
   if (!project.data || !profile.data)
     return (
-      <div className="ek-req" role="status" aria-label={t('student.requirements.loading')}>
+      <div className="ek-req">
         <BackLink />
-        <Skeleton height={14} width={90} />
-        <Skeleton height={34} width="60%" />
-        <Skeleton height={220} radius="lg" />
+        <h1 className="ek-sr-only">{t('common.nav.requirements')}</h1>
+        <div className="ek-req" role="status" aria-label={t('student.requirements.loading')}>
+          <Skeleton height={14} width={90} />
+          <Skeleton height={34} width="60%" />
+          <Skeleton height={220} radius="lg" />
+        </div>
       </div>
     );
 
@@ -108,8 +112,14 @@ function Requirements({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const phone = useMediaQuery('(max-width: 600px)');
+  // Next to the 288 px sidebar the tables need more room than a tablet has: short rows up to 1100 px.
+  const shortRows = useMediaQuery('(max-width: 68.75em)');
   const [last, setLast] = useState<RequirementChange | null>(null);
   const [showFailure, setShowFailure] = useState(false);
+  // The row of the last change. Its button goes away (or is disabled) while it saves, so the
+  // focus moves to the row: it reads the new status, and Tab continues from there.
+  const row = useRef<HTMLElement | null>(null);
+  const focusRow = () => row.current?.focus({ preventScroll: true });
 
   const save = useMutation({
     mutationFn: (change: RequirementChange) =>
@@ -125,9 +135,11 @@ function Requirements({
       void queryClient.invalidateQueries({ queryKey: ['profile', 'snapshots'] });
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
       notifications.show({ color: 'green', message: t('student.profile.saved') });
+      focusRow();
     },
     onError: (error) => {
       setShowFailure(true);
+      focusRow();
       // A 422 means the saved profile is no longer complete: reload it, the banner explains.
       if (hasErrorCode(error, 'VALIDATION_ERROR'))
         void queryClient.refetchQueries({ queryKey: profileKey, exact: true });
@@ -139,7 +151,15 @@ function Requirements({
   const editable = !locked && !incomplete;
   const date = formatDateTime(project.lockAt);
   const empty = check.skills.length === 0 && check.roles.length === 0;
-  const actions = { editable, pending: save.isPending, current: save.variables, run: save.mutate };
+  const actions: ActionProps = {
+    editable,
+    pending: save.isPending,
+    current: save.variables,
+    run: (change, button) => {
+      row.current = button.closest<HTMLElement>('tr, li');
+      save.mutate(change);
+    },
+  };
 
   return (
     <div className="ek-req">
@@ -161,7 +181,8 @@ function Requirements({
 
       {locked && (
         // 12b: read-only after the lock; the project uses the profile as saved then (REQ-12).
-        <div className="ek-req-notice" data-tone="info">
+        // A status: it also appears on an open page when the lock date passes.
+        <div className="ek-req-notice" data-tone="info" role="status">
           <p>
             {t(phone ? 'student.requirements.lockedShort' : 'student.requirements.locked', {
               date,
@@ -171,9 +192,9 @@ function Requirements({
       )}
       {!locked && incomplete && (
         // D5: an incomplete profile can't be saved from here (PUT /profile checks all of it).
-        <div className="ek-req-notice" data-tone="caution">
+        <div className="ek-req-notice" data-tone="caution" role="status">
           <p>{t('student.requirements.incomplete')}</p>
-          <Anchor component={Link} to="/student/profile" size="sm">
+          <Anchor component={Link} to="/student/profile" size="sm" className="ek-req-link">
             {t('student.requirements.toProfile')}
           </Anchor>
         </div>
@@ -187,8 +208,12 @@ function Requirements({
             </p>
             <CloseButton
               size="sm"
+              className="ek-req-close"
               aria-label={t('student.requirements.dismiss')}
-              onClick={() => setShowFailure(false)}
+              onClick={() => {
+                setShowFailure(false);
+                focusRow();
+              }}
             />
           </div>
           {last && !hasErrorCode(save.error, 'VALIDATION_ERROR') && (
@@ -209,10 +234,10 @@ function Requirements({
           {check.skills.length > 0 && (
             <section className="ek-req-card" aria-labelledby="ek-req-skills">
               <h2 id="ek-req-skills">{t('student.requirements.skills.title')}</h2>
-              {phone ? (
+              {shortRows ? (
                 <ul className="ek-req-list">
                   {check.skills.map((row) => (
-                    <li key={row.skillId}>
+                    <li key={row.skillId} tabIndex={-1}>
                       <div className="ek-req-row-head">
                         <span className="ek-req-name">{row.name}</span>
                         <SkillPill row={row} />
@@ -248,7 +273,7 @@ function Requirements({
                   </thead>
                   <tbody>
                     {check.skills.map((row) => (
-                      <tr key={row.skillId}>
+                      <tr key={row.skillId} tabIndex={-1}>
                         <th scope="row">{row.name}</th>
                         <td>{t(`student.profile.levels.${row.minLevel}`)}</td>
                         <td>
@@ -279,10 +304,10 @@ function Requirements({
           {check.roles.length > 0 && (
             <section className="ek-req-card" aria-labelledby="ek-req-roles">
               <h2 id="ek-req-roles">{t('student.requirements.roles.title')}</h2>
-              {phone ? (
+              {shortRows ? (
                 <ul className="ek-req-list">
                   {check.roles.map((row) => (
-                    <li key={row.roleId}>
+                    <li key={row.roleId} tabIndex={-1}>
                       <div className="ek-req-row-head">
                         <span className="ek-req-name">{row.name}</span>
                         <RolePill row={row} />
@@ -315,7 +340,7 @@ function Requirements({
                   </thead>
                   <tbody>
                     {check.roles.map((row) => (
-                      <tr key={row.roleId}>
+                      <tr key={row.roleId} tabIndex={-1}>
                         <th scope="row">{row.name}</th>
                         <td>{row.membersNeeded}</td>
                         <td>
@@ -365,7 +390,8 @@ interface ActionProps {
   editable: boolean;
   pending: boolean;
   current: RequirementChange | undefined;
-  run: (change: RequirementChange) => void;
+  /** `button`: the one pressed; its row gets the focus afterwards. */
+  run: (change: RequirementChange, button: HTMLElement) => void;
 }
 
 /** "Raise to Advanced" or "Add to my profile"; every action waits while one is saving (REL-2). */
@@ -386,7 +412,9 @@ function SkillAction({ row, editable, pending, current, run }: ActionProps & { r
           : 'student.requirements.skills.addOf',
         { skill: row.name, level },
       )}
-      onClick={() => run({ kind: 'skill', skillId: row.skillId, level: row.minLevel })}
+      onClick={(event) =>
+        run({ kind: 'skill', skillId: row.skillId, level: row.minLevel }, event.currentTarget)
+      }
     >
       {row.status === 'below'
         ? t('student.requirements.skills.raise', { level })
@@ -406,7 +434,7 @@ function RoleAction({ row, editable, pending, current, run }: ActionProps & { ro
       loading={mine}
       disabled={pending && !mine}
       aria-label={t('student.requirements.roles.addOf', { role: row.name })}
-      onClick={() => run({ kind: 'role', roleId: row.roleId })}
+      onClick={(event) => run({ kind: 'role', roleId: row.roleId }, event.currentTarget)}
     >
       {t('student.requirements.roles.add')}
     </Button>
@@ -416,7 +444,7 @@ function RoleAction({ row, editable, pending, current, run }: ActionProps & { ro
 function BackLink() {
   const { t } = useTranslation();
   return (
-    <Anchor component={Link} to="/student" size="sm">
+    <Anchor component={Link} to="/student" size="sm" className="ek-req-link">
       {t('student.profile.back')}
     </Anchor>
   );
@@ -425,16 +453,13 @@ function BackLink() {
 /** Not on this project's class list, or no such project (404): same as My Team. */
 function NotAvailable() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
     <div className="ek-req">
       <div className="ek-req-unavailable">
         <h1>{t('student.requirements.notAvailable.title')}</h1>
         <p>{t('student.requirements.notAvailable.body')}</p>
         <div>
-          <Button onClick={() => void navigate('/student')}>
-            {t('student.requirements.notAvailable.back')}
-          </Button>
+          <ButtonLink to="/student">{t('student.requirements.notAvailable.back')}</ButtonLink>
         </div>
       </div>
     </div>

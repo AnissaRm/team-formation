@@ -226,8 +226,8 @@
       },
       "raise": "{{level}} seviyesine yükselt",
       "add": "Profilime ekle",
-      "raiseOf": "{{skill}} becerisini {{level}} seviyesine yükselt",
-      "addOf": "{{skill}} becerisini {{level}} seviyesinde profilime ekle"
+      "raiseOf": "{{level}} seviyesine yükselt: {{skill}}",
+      "addOf": "Profilime ekle: {{skill}}, {{level}}"
     },
     "roles": {
       "title": "Tercih edilen roller",
@@ -240,7 +240,7 @@
       "perTeamNotAmong_one": "Takım başına {{count}} · rolleriniz arasında yok",
       "perTeamNotAmong_other": "Takım başına {{count}} · rolleriniz arasında yok",
       "add": "Rol ekle",
-      "addOf": "{{role}} rolünü ekle"
+      "addOf": "Rol ekle: {{role}}"
     },
     "notAvailable": {
       "title": "Bu proje kullanılamıyor",
