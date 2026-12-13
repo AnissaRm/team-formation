@@ -84,13 +84,15 @@ def password_fingerprint(password_hash: str) -> str:
     return _b64(hmac.new(key, b"pw:" + password_hash.encode("ascii"), hashlib.sha256).digest())[:16]
 
 
-def create_session_token(user_id: uuid.UUID, password_hash: str | None = None) -> str:
-    """Signed session token. With `password_hash` (every real login), the session ends when
-    the password changes; without it (tests that log in directly) it does not."""
+def create_session_token(user_id: uuid.UUID, password_hash: str) -> str:
+    """Signed session token. It carries a fingerprint of the password hash, so the session
+    ends when the password changes."""
     expires = clock.now() + timedelta(hours=get_settings().session_hours)
-    data = {"uid": str(user_id), "exp": int(expires.timestamp())}
-    if password_hash is not None:
-        data["pw"] = password_fingerprint(password_hash)
+    data = {
+        "uid": str(user_id),
+        "exp": int(expires.timestamp()),
+        "pw": password_fingerprint(password_hash),
+    }
     payload = _b64(json.dumps(data).encode())
     return f"{payload}.{_sign(payload)}"
 
@@ -119,15 +121,15 @@ def read_session_token(token: str | None) -> uuid.UUID | None:
 
 
 def session_matches_password(fingerprint: str | None, password_hash: str) -> bool:
-    """False if the session was opened with a password that has changed since."""
-    return fingerprint is None or hmac.compare_digest(
+    """False if the session was opened with a password that has changed since. A token with
+    no fingerprint was issued before this check existed: it cannot be tied to a password, so
+    it is refused too (its holder logs in once more)."""
+    return fingerprint is not None and hmac.compare_digest(
         fingerprint, password_fingerprint(password_hash)
     )
 
 
-def set_session_cookie(
-    response: Response, user_id: uuid.UUID, password_hash: str | None = None
-) -> None:
+def set_session_cookie(response: Response, user_id: uuid.UUID, password_hash: str) -> None:
     s = get_settings()
     response.set_cookie(
         s.session_cookie_name,

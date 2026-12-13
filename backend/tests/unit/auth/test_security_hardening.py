@@ -3,15 +3,18 @@
 - 429 RATE_LIMITED with details.retryAfterSeconds and Retry-After on register,
   resend-verification, login and forgot-password (contract), the same for known and
   unknown addresses; counters slide with core.clock.
-- A password reset ends every session opened with the old password and emails a notice.
+- A password reset ends every session opened with the old password and emails a notice;
+  sessions from before this change (no password fingerprint) are refused as well.
 - Security headers on every response; HSTS only in production.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 
@@ -185,8 +188,54 @@ def test_session_token_fingerprint():
     assert security.session_matches_password(fingerprint, "$2b$12$hash-one")
     assert not security.session_matches_password(fingerprint, "$2b$12$hash-two")
     assert "hash-one" not in security._unb64(token.split(".")[0]).decode()
-    # Tokens without a fingerprint (made directly by tests) stay valid.
-    assert security.read_session(security.create_session_token(uid)) == (uid, None)
+    assert not security.session_matches_password(None, "$2b$12$hash-one")
+
+
+def legacy_session_token(user_id) -> str:
+    """A cookie exactly as the server issued it before #119: uid and exp, no fingerprint."""
+    expires = clock.now() + timedelta(hours=get_settings().session_hours)
+    data = {"uid": str(user_id), "exp": int(expires.timestamp())}
+    payload = security._b64(json.dumps(data).encode())
+    return f"{payload}.{security._sign(payload)}"
+
+
+def test_session_from_before_the_update_ends_with_a_password_reset(client, app):
+    """Regression (Liwa, #119 review): a session opened before this change carries no
+    password fingerprint; it must not outlive a password reset."""
+    from fastapi.testclient import TestClient
+
+    active_user(client)
+    assert login(client).status_code == 200
+    user_id = client.get("/api/v1/auth/me").json()["id"]
+    cookie = {get_settings().session_cookie_name: legacy_session_token(user_id)}
+
+    with TestClient(app, headers={"X-Requested-With": "fetch"}, cookies=cookie) as old_browser:
+        assert security.read_session(legacy_session_token(user_id)) == (uuid.UUID(user_id), None)
+        assert (
+            client.post("/api/v1/auth/forgot-password", json={"email": STUDENT}).status_code == 202
+        )
+        reset = client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": last_token("reset_password"), "password": "brand new pass"},
+        )
+        assert reset.status_code == 204
+        assert old_browser.get("/api/v1/auth/me").status_code == 401
+
+
+def test_session_from_before_the_update_needs_one_new_login(client, app):
+    """Old cookies cannot be tied to a password, so they are refused from the deploy on;
+    logging in again gives a normal session."""
+    from fastapi.testclient import TestClient
+
+    active_user(client)
+    assert login(client).status_code == 200
+    user_id = client.get("/api/v1/auth/me").json()["id"]
+    cookie = {get_settings().session_cookie_name: legacy_session_token(user_id)}
+
+    with TestClient(app, headers={"X-Requested-With": "fetch"}, cookies=cookie) as old_browser:
+        assert old_browser.get("/api/v1/auth/me").status_code == 401
+        assert login(old_browser).status_code == 200
+        assert old_browser.get("/api/v1/auth/me").status_code == 200
 
 
 # ------------------------------------------------------------ headers
