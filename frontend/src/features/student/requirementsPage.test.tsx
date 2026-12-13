@@ -7,6 +7,7 @@ import type { Schemas } from '../../api';
 import { db } from '../../mocks/db';
 import { setRequirements } from '../../mocks/requirements';
 import { server } from '../../mocks/server';
+import { renderApp } from '../../test/utils';
 import { renderStudent } from './renderStudent';
 
 // Requirements page (D25; Figma frames 12 / 12b; REQ-8, REQ-9, REQ-12, USE-5, REL-2, REL-3).
@@ -72,7 +73,7 @@ describe('Requirements page (D25)', () => {
     expect(react.getByText('Advanced')).toBeVisible();
     expect(react.getByText('Intermediate')).toBeVisible();
     expect(react.getByText('Below the level')).toBeVisible();
-    expect(react.getByRole('button', { name: 'Raise React to Advanced' })).toHaveTextContent(
+    expect(react.getByRole('button', { name: 'Raise to Advanced: React' })).toHaveTextContent(
       'Raise to Advanced',
     );
 
@@ -86,7 +87,7 @@ describe('Requirements page (D25)', () => {
     expect(frontEnd.getByText('1')).toBeVisible();
     expect(frontEnd.getByText('Not chosen')).toBeVisible();
     expect(
-      frontEnd.getByRole('button', { name: 'Add the role Front-End Developer' }),
+      frontEnd.getByRole('button', { name: 'Add role: Front-End Developer' }),
     ).toHaveTextContent('Add role');
     // D25 is skills and roles only: no experience or shared-hours rows, and no combined score.
     expect(screen.queryByText(/experience|shared hours|score/i)).toBeNull();
@@ -99,7 +100,7 @@ describe('Requirements page (D25)', () => {
         body = (await request.clone().json()) as Schemas['ProfileInput'];
     });
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Raise React to Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Raise to Advanced: React' }));
 
     await waitFor(() => expect(within(row(skills(), 'React')).getByText('Covered')).toBeVisible());
     expect(within(row(skills(), 'React')).queryByRole('button')).toBeNull();
@@ -114,7 +115,9 @@ describe('Requirements page (D25)', () => {
       slots: [14, 15, 16],
     });
     expect(db.profile.skills.find((s) => s.name === 'React')?.level).toBe('advanced');
-    expect(await screen.findByText('Profile saved')).toBeVisible();
+    expect((await screen.findByText('Profile saved')).closest('[role=alert]')).not.toBeNull();
+    // USE-3: the pressed button is gone; the focus is on its row, which reads the new status.
+    expect(row(skills(), 'React')).toHaveFocus();
     server.events.removeAllListeners();
   });
 
@@ -126,7 +129,7 @@ describe('Requirements page (D25)', () => {
     const python = within(row(skills(), 'Python'));
     expect(python.getByText('Not in your profile')).toBeVisible();
     expect(python.getByText('Missing')).toBeVisible();
-    await user.click(python.getByRole('button', { name: 'Add Python at Beginner to my profile' }));
+    await user.click(python.getByRole('button', { name: 'Add to my profile: Python, Beginner' }));
 
     await waitFor(() => expect(within(row(skills(), 'Python')).getByText('Covered')).toBeVisible());
     expect(within(row(skills(), 'Python')).getAllByText('Beginner')).toHaveLength(2); // needs and yours
@@ -135,7 +138,7 @@ describe('Requirements page (D25)', () => {
 
   it('REQ-9: Add role adds the preferred role to the profile', async () => {
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Add the role Front-End Developer' }));
+    await user.click(screen.getByRole('button', { name: 'Add role: Front-End Developer' }));
     await waitFor(() =>
       expect(within(row(roles(), 'Front-End Developer')).getByText('Chosen')).toBeVisible(),
     );
@@ -150,11 +153,11 @@ describe('Requirements page (D25)', () => {
       }),
     );
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Raise React to Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Raise to Advanced: React' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Raise React to Advanced' })).toBeDisabled(),
+      expect(screen.getByRole('button', { name: 'Raise to Advanced: React' })).toBeDisabled(),
     );
-    expect(screen.getByRole('button', { name: 'Add the role Front-End Developer' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add role: Front-End Developer' })).toBeDisabled();
   });
 
   it('save failed: error banner, nothing changed, Try again sends the same change, Close hides it', async () => {
@@ -170,17 +173,19 @@ describe('Requirements page (D25)', () => {
       ),
     );
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Raise React to Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Raise to Advanced: React' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Something went wrong on our side. Try again in a moment.');
     expect(within(row(skills(), 'React')).getByText('Below the level')).toBeVisible();
     expect(db.profile.skills.find((s) => s.name === 'React')?.level).toBe('intermediate');
+    expect(row(skills(), 'React')).toHaveFocus(); // USE-3: not lost with the disabled button
 
     await user.click(within(alert).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(row(skills(), 'React')).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Raise React to Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Raise to Advanced: React' }));
     fail = false;
     await user.click(
       within(await screen.findByRole('alert')).getByRole('button', { name: 'Try again' }),
@@ -231,8 +236,9 @@ describe('Requirements page (D25)', () => {
       completeProfile();
       db.projects.find((p) => p.id === OPEN)!.lockAt = new Date(Date.now() + 400).toISOString();
     });
-    expect(screen.getByRole('button', { name: 'Raise React to Advanced' })).toBeEnabled();
-    expect(await screen.findByText(/^Profiles locked on/, {}, { timeout: 3000 })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Raise to Advanced: React' })).toBeEnabled();
+    const note = await screen.findByText(/^Profiles locked on/, {}, { timeout: 3000 });
+    expect(note.closest('[role=status]')).not.toBeNull(); // USE-3: announced
     expect(screen.queryByRole('button', { name: /Raise|Add/ })).toBeNull();
   });
 
@@ -262,6 +268,7 @@ describe('Requirements page (D25)', () => {
     expect(
       await screen.findByRole('status', { name: "Loading the project's requirements…" }),
     ).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Requirements' })).toBeInTheDocument(); // USE-3
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Something went wrong on our side.');
     fail = false;
@@ -274,7 +281,8 @@ describe('Requirements page (D25)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: "This project isn't available" }),
     ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeVisible();
+    // USE-3: it navigates, so it is a link (Safa, #103).
+    expect(screen.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/student');
   });
 
   it('USE-2 at 360 px: each requirement as a short row, the short intro', async () => {
@@ -299,7 +307,7 @@ describe('Requirements page (D25)', () => {
       expect(screen.getByText('Needs Advanced · you: Intermediate')).toBeVisible();
       expect(screen.getByText('Needs Beginner · you: not in your profile')).toBeVisible();
       expect(screen.getByText('2 per team · not among your roles')).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Raise React to Advanced' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Raise to Advanced: React' })).toBeVisible();
     } finally {
       window.matchMedia = wide;
     }
@@ -309,6 +317,14 @@ describe('Requirements page (D25)', () => {
     renderStudent(`/student/projects/${OPEN}/requirements`, {
       setup: () => {
         completeProfile();
+        setRequirements(
+          OPEN,
+          [
+            { skillId: id(102), minLevel: 'advanced' },
+            { skillId: id(100), minLevel: 'beginner' },
+          ],
+          [{ roleId: id(203), membersNeeded: 1 }],
+        );
         db.session = { ...db.session!, language: 'tr' };
       },
     });
@@ -319,9 +335,34 @@ describe('Requirements page (D25)', () => {
       }),
     ).toBeVisible();
     expect(screen.getByText('Seviyenin altında')).toBeVisible();
+    // USE-3: each name starts with the visible text.
     expect(
-      screen.getByRole('button', { name: 'React becerisini İleri seviyesine yükselt' }),
-    ).toBeVisible();
+      screen.getByRole('button', { name: 'İleri seviyesine yükselt: React' }),
+    ).toHaveTextContent('İleri seviyesine yükselt');
+    expect(
+      screen.getByRole('button', { name: 'Profilime ekle: Python, Başlangıç' }),
+    ).toHaveTextContent('Profilime ekle');
+    expect(screen.getByRole('button', { name: 'Rol ekle: Front-End Developer' })).toHaveTextContent(
+      'Rol ekle',
+    );
     expect(screen.getByText('Seçilmedi')).toBeVisible();
+  });
+
+  it('D25, USE-5: on Find teammates, a failed project query only hides the sidebar badge, no toast', async () => {
+    let calls = 0;
+    server.use(
+      http.get('*/api/v1/projects/:projectId', () => {
+        calls += 1;
+        return HttpResponse.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500 });
+      }),
+    );
+    renderApp(`/student/projects/${OPEN}/teammates`, { role: 'student' });
+    // The seed locks on 11 Dec; before any answer, move the date so the sidebar asks for the badge.
+    db.projects.find((p) => p.id === OPEN)!.lockAt = '2099-12-31T20:59:00Z';
+    await waitFor(() => expect(calls).toBeGreaterThan(0));
+    expect(await screen.findByRole('link', { name: 'Requirements' })).toBeInTheDocument();
+    await delay(100);
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -226,8 +226,8 @@
       },
       "raise": "Raise to {{level}}",
       "add": "Add to my profile",
-      "raiseOf": "Raise {{skill}} to {{level}}",
-      "addOf": "Add {{skill}} at {{level}} to my profile"
+      "raiseOf": "Raise to {{level}}: {{skill}}",
+      "addOf": "Add to my profile: {{skill}}, {{level}}"
     },
     "roles": {
       "title": "Preferred roles",
@@ -240,7 +240,7 @@
       "perTeamNotAmong_one": "{{count}} per team · not among your roles",
       "perTeamNotAmong_other": "{{count}} per team · not among your roles",
       "add": "Add role",
-      "addOf": "Add the role {{role}}"
+      "addOf": "Add role: {{role}}"
     },
     "notAvailable": {
       "title": "This project isn't available",

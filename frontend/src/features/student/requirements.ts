@@ -19,6 +19,7 @@ export function useStudentProject(projectId: string, { enabled = true } = {}) {
       unwrap(
         client.GET('/projects/{projectId}', { params: { path: { projectId } } }),
       ) as Promise<StudentProject>,
+    meta: { silent: true }, // the page shows its own error; the sidebar just has no badge
   });
 }
 
