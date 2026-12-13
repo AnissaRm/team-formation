@@ -15,7 +15,7 @@ export function UserMenu({ user }: { user: User }) {
   const logout = useLogout();
 
   return (
-    <Menu position="bottom-end" withinPortal>
+    <Menu position="bottom-end" withinPortal classNames={{ item: 'ek-header-menu-item' }}>
       <Menu.Target>
         <UnstyledButton aria-label={t('common.header.userMenu')} className="ek-header-user">
           <Avatar size="sm" radius="xl" variant="filled">

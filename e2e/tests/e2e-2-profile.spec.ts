@@ -40,7 +40,7 @@ const TEXT = {
     save: /^(Profili kaydet|Kaydet)$/,
     saved: 'Profil kaydedildi',
     unsaved: /^(Kaydedilmemiş değişiklikleriniz var|Kaydedilmemiş değişiklikler)$/,
-    removePython: 'Python becerisini kaldır',
+    removePython: 'Kaldır: Python',
     skillsMissing: 'Seviyesiyle birlikte en az bir beceri ekleyin.',
     nothingSaved: 'Bazı bölümlere bakmanız gerekiyor. Hiçbir şey kaydedilmedi.',
     hours: (n: number) => `${n} sa.`,

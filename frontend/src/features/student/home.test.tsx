@@ -80,7 +80,7 @@ describe('Student Home (REQ-6, 13, 32)', () => {
   it('Open project leads to Find Teammates while teams are not published', async () => {
     const { router } = renderStudent('/student');
     const card = await screen.findByRole('region', { name: 'Databases Group Assignment' });
-    await userEvent.click(within(card).getByRole('button', { name: 'Open project' }));
+    await userEvent.click(within(card).getByRole('link', { name: 'Open project' }));
     expect(router.state.location.pathname).toMatch(/^\/student\/projects\/.+\/teammates$/);
   });
 
@@ -96,7 +96,7 @@ describe('Student Home (REQ-6, 13, 32)', () => {
     const { router } = renderStudent('/student');
     const card = await screen.findByRole('region', { name: 'Mobile Apps Project' });
     expect(within(card).getByText('Published')).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: 'Open project' }));
+    await userEvent.click(within(card).getByRole('link', { name: 'Open project' }));
     expect(router.state.location.pathname).toMatch(/\/team$/);
   });
 

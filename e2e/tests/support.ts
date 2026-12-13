@@ -163,7 +163,7 @@ export async function openTeammates(page: Page, title: string) {
   await navigate(page, 'Home');
   await page
     .getByRole('region', { name: title })
-    .getByRole('button', { name: 'Open project' })
+    .getByRole('link', { name: 'Open project' })
     .click();
   await expect(page.getByRole('heading', { name: 'Find teammates', level: 1 })).toBeVisible();
 }

@@ -69,6 +69,7 @@ export function AppLayout() {
             onClick={toggle}
             hiddenFrom="sm"
             size="sm"
+            className="ek-header-burger"
             aria-label={opened ? t('common.nav.closeMenu') : t('common.nav.openMenu')}
             aria-expanded={opened}
             aria-controls={NAV_ID}
