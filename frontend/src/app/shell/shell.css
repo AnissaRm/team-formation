@@ -54,14 +54,26 @@
     width: 44px;
     height: 44px;
   }
+  /* EN | TR stays a light 32 px box; the tap area around each half is 44 px (review on #118). */
   .ek-lang-label {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    min-height: 44px;
+    min-height: 32px;
   }
-  .ek-header-menu-item {
+  .ek-lang,
+  .ek-lang-label {
+    overflow: visible;
+  }
+  .ek-lang-label::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  .ek-header-menu-item,
+  .ek-sidebar .ek-nav-item {
     min-height: 44px;
   }
 }
