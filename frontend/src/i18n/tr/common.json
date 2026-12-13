@@ -15,7 +15,7 @@
     "findTeammates": "Takım arkadaşı bul",
     "requests": "İstekler",
     "myTeam": "Takımım",
-    "myTeamHint": "Eğitmen yayınladıktan sonra",
+    "myTeamHint": "Öğretim elemanı yayınladıktan sonra",
     "overview": "Genel bakış",
     "teams": "Takımlar",
     "settings": "Ayarlar",
@@ -27,7 +27,7 @@
       "toAdd_other": "{{count}} eklenebilir"
     },
     "links": {
-      "title": "Bağlantıların",
+      "title": "Bağlantılarınız",
       "used": "{{used}} / {{max}}",
       "counts": "{{accepted}} kabul · {{pending}} bekleyen · {{free}} boş",
       "countsNoLimit": "{{accepted}} kabul · {{pending}} bekleyen"
@@ -43,7 +43,7 @@
     "userMenu": "Hesap menüsü",
     "signedInAs": "{{name}} olarak giriş yapıldı",
     "logout": "Çıkış yap",
-    "role": { "student": "Öğrenci", "instructor": "Eğitmen" }
+    "role": { "student": "Öğrenci", "instructor": "Öğretim elemanı" }
   },
   "status": {
     "loading": "Yükleniyor…",

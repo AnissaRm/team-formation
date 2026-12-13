@@ -1,7 +1,6 @@
 import { Loader } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { useMe } from '../../app/session';
 import {
   Button,
@@ -113,7 +112,6 @@ function Attention({ projects }: { projects: ProjectItem[] }) {
 
 function ProjectCard({ project }: { project: ProjectItem }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const canComplete = !project.profileComplete && project.state === 'open';
   // Published: the team page; otherwise Find Teammates (the student routes in the roadmap).
   const projectPath = `/student/projects/${project.id}/${project.teamsPublished ? 'team' : 'teammates'}`;
@@ -139,10 +137,7 @@ function ProjectCard({ project }: { project: ProjectItem }) {
             {t('student.home.projects.completeProfile')}
           </ButtonLink>
         ) : (
-          // Still a button: openTeammates in e2e/tests/support.ts (Safa) finds it by that role.
-          <Button onClick={() => void navigate(projectPath)}>
-            {t('student.home.projects.open')}
-          </Button>
+          <ButtonLink to={projectPath}>{t('student.home.projects.open')}</ButtonLink>
         )}
       </CardFooter>
     </Card>

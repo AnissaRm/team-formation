@@ -12,6 +12,7 @@ export function LanguageSwitch() {
   return (
     <SegmentedControl
       size="xs"
+      classNames={{ root: 'ek-lang', label: 'ek-lang-label' }}
       aria-label={t('common.header.language')}
       value={active}
       disabled={isSaving}

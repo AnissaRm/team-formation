@@ -55,7 +55,7 @@
       "selectShort": "Seçin",
       "levelOf": "{{skill}} seviyesi",
       "remove": "Kaldır",
-      "removeOf": "{{skill}} becerisini kaldır"
+      "removeOf": "Kaldır: {{skill}}"
     },
     "levels": {
       "beginner": "Başlangıç",

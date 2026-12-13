@@ -30,6 +30,54 @@
   color: var(--color-header-text);
 }
 
+/* Phone (D36): the top bar's controls are 44 px targets; a little less padding keeps 360 px. */
+@media (max-width: 47.99em) {
+  .ek-app-header {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .ek-app-header .ek-header-actions {
+    gap: 4px;
+  }
+  .ek-header-burger,
+  .ek-header .ek-header-icon,
+  .ek-header-user {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ek-header-burger {
+    display: flex;
+    align-items: center;
+  }
+  .ek-header .ek-header-icon {
+    width: 44px;
+    height: 44px;
+  }
+  /* EN | TR stays a light 32 px box; the tap area around each half is 44 px (review on #118). */
+  .ek-lang-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 32px;
+  }
+  .ek-lang,
+  .ek-lang-label {
+    overflow: visible;
+  }
+  .ek-lang-label::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  .ek-header-menu-item,
+  .ek-sidebar .ek-nav-item {
+    min-height: 44px;
+  }
+}
+
 /* Skip link: off screen until it gets the focus, then over the top bar's left edge. */
 .ek-skip-link {
   position: fixed;
