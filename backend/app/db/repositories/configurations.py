@@ -126,6 +126,29 @@ def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
     return [TeamRow(team.id, team.number, tuple(members[team.id])) for team in teams]
 
 
+def project_team(session: Session, project_id: uuid.UUID, team_id: uuid.UUID) -> TeamRow | None:
+    """Find a team in this project's current draft or published configuration (REQ-55)."""
+    rows = session.execute(
+        select(Team.number, ClassListEntry.id)
+        .select_from(Team)
+        .join(TeamConfiguration, TeamConfiguration.id == Team.configuration_id)
+        .outerjoin(TeamMember, TeamMember.team_id == Team.id)
+        .outerjoin(
+            ClassListEntry,
+            (ClassListEntry.id == TeamMember.entry_id) & (ClassListEntry.project_id == project_id),
+        )
+        .where(
+            Team.id == team_id,
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind.in_(("draft", "published")),
+        )
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    ).all()
+    if not rows:
+        return None
+    return TeamRow(team_id, rows[0].number, tuple(entry for _, entry in rows if entry is not None))
+
+
 def entry_infos(session: Session, project_id: uuid.UUID) -> dict[uuid.UUID, EntryInfo]:
     """Every class-list entry of the project with its account name, in class-list order.
 
