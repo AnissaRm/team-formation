@@ -1,8 +1,9 @@
+import { notifications } from '@mantine/notifications';
 import { focusManager } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '../../i18n';
 import { CLASSMATE, db } from '../../mocks/db';
 import { changeMyTeam, publishMyTeam, removeMeFrom } from '../../mocks/myTeam';
@@ -15,6 +16,9 @@ const LOCKED = '00000000-0000-4000-8000-000000000902'; // CS 240, Databases Grou
 const MY_TEAM = '*/api/v1/projects/:projectId/my-team';
 const page = (id = LOCKED) => `/student/projects/${id}/team`;
 const publish = () => publishMyTeam(LOCKED, '2026-12-12T10:00:00Z');
+
+// Toasts live in Mantine's shared store; start every test without one.
+afterEach(() => notifications.clean());
 
 describe('My Team (View Assigned Team)', () => {
   it('2a: before publication, says so and shows no team or draft data (REQ-27)', async () => {
@@ -155,6 +159,18 @@ describe('My Team (View Assigned Team)', () => {
     expect(await navigator.clipboard.readText()).toBe(
       'student@std.medipol.edu.tr, ayla.demir@std.medipol.edu.tr, kerem.aydin@std.medipol.edu.tr, deniz.celik@std.medipol.edu.tr',
     );
+  });
+
+  it('USE-3, REQ-28: copying twice in a row is announced both times, each with its own alert', async () => {
+    const user = userEvent.setup();
+    renderStudent(page(), { setup: publish });
+    const copy = await screen.findByRole('button', { name: 'Copy all emails' });
+    await user.click(copy);
+    expect(await screen.findByText('Emails copied.')).toBeInTheDocument();
+    await user.click(copy);
+    await waitFor(() => expect(screen.getAllByText('Emails copied.')).toHaveLength(2));
+    for (const text of screen.getAllByText('Emails copied.'))
+      expect(text.closest('[role=alert]')).not.toBeNull();
   });
 
   it("copy failure: the app's error toast with what to do instead", async () => {

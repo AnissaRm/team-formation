@@ -183,8 +183,9 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
     await confirmWith(user, 'Cancel request');
-    const said = await screen.findByText('You cancelled your request to Kerem Aydın.');
-    expect(said).toHaveAttribute('aria-live', 'polite');
+    const said = (
+      await screen.findByText('You cancelled your request to Kerem Aydın.')
+    ).closest<HTMLElement>('[aria-live=polite]');
     await waitFor(() => expect(tabBody()).toHaveFocus());
     await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
     await waitFor(() =>

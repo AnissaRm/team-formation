@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, type InitialEntry } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppProviders } from '../../app/providers';
 import { createQueryClient } from '../../app/queryClient';
@@ -13,10 +13,11 @@ import { ResetPasswordPage } from './ResetPasswordPage';
 import { VerifyPage } from './VerifyPage';
 
 /**
- * Tests only: the sign-in pages inside AuthLayout at a URL, against the mock server.
+ * Tests only: the sign-in pages inside AuthLayout at a URL (or a history entry with its state),
+ * against the mock server.
  * (Until Safa's router uses these pages, renderApp still shows the placeholders.)
  */
-export function renderAuth(path: string) {
+export function renderAuth(entry: InitialEntry) {
   resetMockDb('none');
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false }, mutations: { retry: false } });
@@ -43,7 +44,7 @@ export function renderAuth(path: string) {
         ],
       },
     ],
-    { initialEntries: [path] },
+    { initialEntries: [entry] },
   );
   const view = render(
     <AppProviders queryClient={queryClient}>

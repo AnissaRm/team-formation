@@ -59,7 +59,8 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
       expect(within(card('Kerem Aydın')).getByText('Pending')).toBeInTheDocument(),
     );
     // USE-3: said for screen readers; the button is gone, so the focus moves to its card.
-    expect(await screen.findByText('Request sent to Kerem Aydın.')).toHaveAttribute('aria-live');
+    const said = await screen.findByText('Request sent to Kerem Aydın.');
+    expect(said.closest('[aria-live=polite]')).not.toBeNull();
     expect(card('Kerem Aydın').closest('li')).toHaveFocus();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     expect(sentToKerem()).toHaveLength(1);
