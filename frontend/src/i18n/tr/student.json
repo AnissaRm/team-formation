@@ -28,6 +28,12 @@
       "published": "Yayınlandı"
     }
   },
+  "projects": {
+    "title": "Projeler",
+    "subtitle": "Öğretim elemanlarınızın sizi eklediği projeler",
+    "requestsOpenUntil": "İstekler {{date}} tarihine kadar açık",
+    "teamPublished": "Takım yayınlandı"
+  },
   "profile": {
     "back": "Ana sayfaya dön",
     "loading": "Profiliniz yükleniyor…",

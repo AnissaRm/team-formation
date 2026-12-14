@@ -28,6 +28,12 @@
       "published": "Published"
     }
   },
+  "projects": {
+    "title": "Projects",
+    "subtitle": "Projects your instructors added you to",
+    "requestsOpenUntil": "Requests open until {{date}}",
+    "teamPublished": "Team published"
+  },
   "profile": {
     "back": "Back to home",
     "loading": "Loading your profile…",

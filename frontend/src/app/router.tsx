@@ -12,6 +12,7 @@ import {
   HomePage,
   MyTeamPage,
   ProfilePage,
+  ProjectsPage,
   RequirementsPage,
 } from '../features/student';
 import { AppLayout } from './AppLayout';
@@ -81,6 +82,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'projects', element: <ProjectsPage /> },
                   { path: 'projects/:id/requirements', element: <RequirementsPage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },
                   { path: 'projects/:id/team', element: <MyTeamPage /> },
