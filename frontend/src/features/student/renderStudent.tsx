@@ -9,6 +9,7 @@ import { FindTeammatesPage } from './FindTeammatesPage';
 import { HomePage } from './HomePage';
 import { MyTeamPage } from './MyTeamPage';
 import { ProfilePage } from './ProfilePage';
+import { ProjectsPage } from './ProjectsPage';
 import { RequirementsPage } from './RequirementsPage';
 
 /**
@@ -31,6 +32,7 @@ export function renderStudent(
         children: [
           { path: 'student', element: <HomePage /> },
           { path: 'student/profile', element: <ProfilePage /> },
+          { path: 'student/projects', element: <ProjectsPage /> },
           { path: 'student/projects/:id/teammates', element: <FindTeammatesPage /> },
           { path: 'student/projects/:id/team', element: <MyTeamPage /> },
           { path: 'student/projects/:id/requirements', element: <RequirementsPage /> },

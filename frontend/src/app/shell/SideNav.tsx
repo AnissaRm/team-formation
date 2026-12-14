@@ -105,12 +105,32 @@ function DisabledItem({ label, hint, level }: { label: string; hint: string; lev
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+function Group({
+  label,
+  link,
+  children,
+}: {
+  label: string;
+  /** Makes the label a link to the group's own page. */
+  link?: { to: string; current: boolean; onNavigate: () => void };
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <div className="ek-nav-group">
       <p className="ek-nav-group-label" id={id}>
-        {label}
+        {link ? (
+          <Link
+            to={link.to}
+            className="ek-nav-group-link"
+            aria-current={link.current ? 'page' : undefined}
+            onClick={link.onNavigate}
+          >
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
       </p>
       <ul className="ek-nav-list" aria-labelledby={id}>
         {children}
@@ -151,7 +171,14 @@ function StudentNav({ onNavigate }: { onNavigate: () => void }) {
           />
         </Group>
         {projects.data && projects.data.length > 0 && (
-          <Group label={t('common.nav.projects')}>
+          <Group
+            label={t('common.nav.projects')}
+            link={{
+              to: '/student/projects',
+              current: pathname === '/student/projects',
+              onNavigate,
+            }}
+          >
             {projects.data.map((project) => (
               <StudentProjectRow
                 key={project.id}

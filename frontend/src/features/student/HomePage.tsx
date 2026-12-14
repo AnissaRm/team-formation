@@ -1,24 +1,12 @@
 import { Loader } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../../app/session';
-import {
-  Button,
-  ButtonLink,
-  Card,
-  CardFooter,
-  CardHeader,
-  CardSection,
-  StatusBadge,
-} from '../../components';
+import { Button, ButtonLink } from '../../components';
 import { currentLanguage } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
 import { dayPart, firstName, longDate } from './greeting';
-import {
-  fetchStudentProjects,
-  studentProjectsKey,
-  type StudentProjectItem as ProjectItem,
-} from './projectsQuery';
+import { ProjectCard } from './ProjectCard';
+import { useStudentProjects, type StudentProjectItem as ProjectItem } from './projectsQuery';
 import './home.css';
 
 /** Student Home (Figma frame 06; REQ-6, REQ-13, REQ-32). */
@@ -26,11 +14,7 @@ export function HomePage() {
   const { t } = useTranslation();
   const me = useMe().data;
   const now = new Date();
-  const projects = useQuery({
-    queryKey: studentProjectsKey,
-    queryFn: fetchStudentProjects,
-    meta: { silent: true }, // this page shows its own error with Try again (USE-5)
-  });
+  const projects = useStudentProjects();
 
   return (
     <div className="ek-home">
@@ -108,52 +92,4 @@ function Attention({ projects }: { projects: ProjectItem[] }) {
       </ul>
     </section>
   );
-}
-
-function ProjectCard({ project }: { project: ProjectItem }) {
-  const { t } = useTranslation();
-  const canComplete = !project.profileComplete && project.state === 'open';
-  // Published: the team page; otherwise Find Teammates (the student routes in the roadmap).
-  const projectPath = `/student/projects/${project.id}/${project.teamsPublished ? 'team' : 'teammates'}`;
-  return (
-    <Card label={project.title}>
-      <CardHeader eyebrow={project.courseName} title={project.title} />
-      <CardSection>
-        <p className="ek-home-muted">
-          {t('student.home.projects.lock', { date: formatDateTime(project.lockAt) })}
-        </p>
-        <div className="ek-home-badges">
-          {project.profileComplete ? (
-            <StatusBadge kind="positive" label={t('student.home.status.profileComplete')} />
-          ) : (
-            <StatusBadge kind="caution" label={t('student.home.status.profileIncomplete')} />
-          )}
-          <RequestsBadge project={project} />
-        </div>
-      </CardSection>
-      <CardFooter>
-        {canComplete ? (
-          <ButtonLink to="/student/profile">
-            {t('student.home.projects.completeProfile')}
-          </ButtonLink>
-        ) : (
-          <ButtonLink to={projectPath}>{t('student.home.projects.open')}</ButtonLink>
-        )}
-      </CardFooter>
-    </Card>
-  );
-}
-
-function RequestsBadge({ project }: { project: ProjectItem }) {
-  const { t } = useTranslation();
-  if (project.teamsPublished) {
-    return <StatusBadge kind="info" label={t('student.home.status.published')} />;
-  }
-  if (project.findTeammates === 'open') {
-    return <StatusBadge kind="info" label={t('student.home.status.requestsOpen')} />;
-  }
-  if (project.findTeammates === 'off') {
-    return <StatusBadge kind="neutral" label={t('student.home.status.requestsOff')} />;
-  }
-  return <StatusBadge kind="neutral" label={t('student.home.status.requestsClosed')} />;
 }

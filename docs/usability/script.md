@@ -127,13 +127,16 @@ Anissa named this task. A project has several pages in the app; either of the tw
 
 - Starts on: the My Profile page, right after Task 2.
 - Instruction (test plan §6): "Show me how you would go back to the project page."
-- Success: the participant opens the test project from My Profile without an assist, by either
-  route (button and page names in English, then Turkish):
+- Success: the participant opens the test project from My Profile without an assist, by any
+  of these three routes (button and page names in English, then Turkish):
   - **Sidebar:** the project's name under "Projects" ("Projeler"). It opens the project's
     Requirements page, "What this project asks for, next to your profile" ("Bu projenin istedikleri
     ve profiliniz").
   - **Home:** "Home" ("Ana sayfa") in the sidebar, or "Back to home" ("Ana sayfaya dön") at the top
     of My Profile, then "Open project" ("Projeyi aç") on the project's card. It opens "Find
+    teammates" ("Takım arkadaşı bul").
+  - **Projects list:** "Projects" ("Projeler") itself in the sidebar, which opens the list of
+    projects, then "Open project" ("Projeyi aç") on the project's card. It also opens "Find
     teammates" ("Takım arkadaşı bul").
 - At 1280 px the sidebar is always visible on the left. At 360 px it is inside the menu button at
   the top left of the header; opening that menu is part of the route, not an error.

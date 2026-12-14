@@ -45,6 +45,22 @@ describe('AppLayout', () => {
     );
   });
 
+  it('links the student Projects label to the Projects list; the rows stay', async () => {
+    const { router } = renderApp('/student', { role: 'student' });
+    const nav = await mainNav();
+    const projects = await within(nav).findByRole('link', { name: 'Projects' });
+    expect(projects).not.toHaveAttribute('aria-current');
+    await userEvent.click(projects);
+    expect(router.state.location.pathname).toBe('/student/projects');
+    expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Projects' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const rows = within(within(nav).getByRole('list', { name: 'Projects' }));
+    expect(rows.getAllByRole('link')).toHaveLength(2);
+  });
+
   it('expands the open project: requests badge, dimmed My team and Your links', async () => {
     renderApp(`/student/projects/${OPEN}/teammates`, { role: 'student' });
     const nav = await mainNav();
