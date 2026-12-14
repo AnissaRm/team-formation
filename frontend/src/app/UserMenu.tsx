@@ -7,7 +7,7 @@ import { useLogout, type User } from './session';
 
 /**
  * Avatar in the top bar: initials, and from 768 px the name and role ("Dr. Elif Kaya",
- * "Instructor"). The menu holds My profile (students) and Log out; Account joins once its page exists.
+ * "Instructor"). The menu holds My profile (students), Account and Log out.
  */
 export function UserMenu({ user }: { user: User }) {
   const { t } = useTranslation();
@@ -34,6 +34,9 @@ export function UserMenu({ user }: { user: User }) {
             {t('common.nav.profile')}
           </Menu.Item>
         )}
+        <Menu.Item component={Link} to="/account">
+          {t('common.nav.account')}
+        </Menu.Item>
         <Menu.Item
           disabled={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/login') })}

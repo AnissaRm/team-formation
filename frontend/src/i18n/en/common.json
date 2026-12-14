@@ -3,6 +3,7 @@
   "nav": {
     "home": "Home",
     "profile": "My profile",
+    "account": "Account",
     "dashboard": "Home",
     "newProject": "New project",
     "openMenu": "Open menu",

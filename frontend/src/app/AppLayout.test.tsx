@@ -34,7 +34,7 @@ describe('AppLayout', () => {
     expect(within(nav).getByRole('link', { name: 'Databases Group Assignment' })).toBeVisible();
     expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
-    // Pages that do not exist yet have no item (Anissa, 9 Dec).
+    // Inbox does not exist yet (Anissa, 9 Dec); Account is in the account menu.
     for (const name of ['Inbox', 'Account'])
       expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
 
@@ -301,6 +301,19 @@ describe('AppLayout', () => {
       expect(router.state.location.pathname).toBe(`/student/projects/${OPEN}/team`),
     );
     expect(screen.queryByRole('link', { name: 'Teams were published' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['student', '/student', ['My profile', 'Account', 'Log out']],
+    ['instructor', '/instructor', ['Account', 'Log out']],
+  ] as const)('account menu of a %s', async (role, path, items) => {
+    const { router } = renderApp(path, { role });
+    await userEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    const account = await screen.findByRole('menuitem', { name: 'Account' });
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(items);
+    await userEvent.click(account);
+    expect(router.state.location.pathname).toBe('/account');
+    expect(await screen.findByRole('heading', { name: 'Account', level: 1 })).toBeInTheDocument();
   });
 
   it('logs out, clears the session and returns to /login', async () => {

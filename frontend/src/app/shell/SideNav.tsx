@@ -29,7 +29,7 @@ import './shell.css';
 // 23). Below 768 px the same tree is the drawer (D36). Every state comes from data the pages
 // already load: the shell decides nothing about permissions. A menu item shows only once its page
 // exists, and badges only on the open project (Anissa, 9 Dec). Turn an item on in the PR that adds
-// its page: Inbox, the Projects lists, Students and Account are not built yet.
+// its page: Inbox, the instructor's Projects list and Students are not built yet.
 
 interface Props {
   role: Role;
