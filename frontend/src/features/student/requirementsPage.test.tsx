@@ -269,6 +269,8 @@ describe('Requirements page (D25)', () => {
       await screen.findByRole('status', { name: "Loading the project's requirements…" }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Requirements' })).toBeInTheDocument(); // USE-3
+    // One spaced container, as in the other states (Safa, #115).
+    expect(document.querySelectorAll('.ek-req')).toHaveLength(1);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Something went wrong on our side.');
     fail = false;
