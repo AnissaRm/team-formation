@@ -97,8 +97,8 @@ describe('Reset password (REQ-5)', () => {
     const { router } = renderAuth('/reset-password?token=valid');
     await saveNewPassword('a-new-password');
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    // REQ-5, USE-4: Log in says that the save worked.
-    expect(screen.getByRole('status')).toHaveTextContent(
+    // REQ-5, USE-4: Log in says that the save worked. The route changes just before it renders.
+    expect(await screen.findByRole('status')).toHaveTextContent(
       'Password changed. Log in with your new password.',
     );
   });
