@@ -1,0 +1,34 @@
+/* Account. Tokens only (components/tokens.css), no raw colours. */
+.ek-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 640px;
+}
+
+.ek-account h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-account p {
+  margin: 0;
+  overflow-wrap: anywhere; /* a long email address must not leave the card */
+}
+
+.ek-account-muted {
+  color: var(--color-text-muted);
+  font: var(--type-small);
+}
+
+/* Read-only details do not look like fields to fill in. */
+.ek-account .ek-field-input[readonly]:not([role='combobox']) {
+  background: var(--color-surface-sunken);
+}
+
+@media (max-width: 600px) {
+  .ek-account h1 {
+    font: var(--type-heading);
+  }
+}

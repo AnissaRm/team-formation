@@ -1,4 +1,6 @@
-// Sign-in pages for the router (src/app/router.tsx, Safa): AuthLayout wraps the public auth routes.
+// Pages for the router (src/app/router.tsx, Safa): AuthLayout wraps the public sign-in routes;
+// AccountPage belongs inside AppLayout, for any signed-in person.
+export { AccountPage } from './AccountPage';
 export { AuthLayout } from './AuthLayout';
 export { ForgotPasswordPage } from './ForgotPasswordPage';
 export { LoginPage } from './LoginPage';

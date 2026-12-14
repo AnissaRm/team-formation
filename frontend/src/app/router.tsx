@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import {
+  AccountPage,
   AuthLayout,
   ForgotPasswordPage,
   LoginPage,
@@ -103,6 +104,8 @@ export const routes: RouteObject[] = [
                   { path: 'projects/:id/teams/:teamId', element: <TeamDetailsPage /> },
                 ],
               },
+              // Any signed-in person, student or instructor.
+              { path: 'account', element: <AccountPage /> },
               ...devRoutes,
               { path: '*', element: <NotFoundPage /> },
             ],

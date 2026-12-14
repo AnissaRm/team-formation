@@ -73,6 +73,7 @@ describe('role routing', () => {
       ['/student/projects/p1/teammates', 'Find teammates'],
       // My Team: p1 is not one of this student's projects, so the page says it isn't available.
       ['/student/projects/p1/team', "This project isn't available"],
+      ['/account', 'Account'],
     ];
     for (const [path, title] of student) {
       const { unmount } = renderApp(path, { role: 'student' });
@@ -91,6 +92,7 @@ describe('role routing', () => {
       [`/instructor/projects/${SEEDED_PROJECT}/teams/modify`, 'Edit teams'],
       // Team details of a team that doesn't exist: the not-found page (SEC-2).
       [`/instructor/projects/${SEEDED_PROJECT}/teams/t1`, 'Page not found'],
+      ['/account', 'Account'],
     ];
     for (const [path, title] of instructor) {
       const { unmount } = renderApp(path, { role: 'instructor' });

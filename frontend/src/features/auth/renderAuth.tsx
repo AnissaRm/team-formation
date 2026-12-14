@@ -5,6 +5,7 @@ import { AppProviders } from '../../app/providers';
 import { createQueryClient } from '../../app/queryClient';
 import { RequireAuth } from '../../app/RequireAuth';
 import { resetMockDb } from '../../mocks/db';
+import { AccountPage } from './AccountPage';
 import { AuthLayout } from './AuthLayout';
 import { ForgotPasswordPage } from './ForgotPasswordPage';
 import { LoginPage } from './LoginPage';
@@ -37,6 +38,7 @@ export function renderAuth(entry: InitialEntry) {
         // Signed-in stubs behind the real guard, so tests can check where login leads.
         element: <RequireAuth />,
         children: [
+          { path: 'account', element: <AccountPage /> },
           { path: 'student', element: <p>student home</p> },
           { path: 'student/profile', element: <p>student profile</p> },
           { path: 'instructor', element: <p>instructor home</p> },
