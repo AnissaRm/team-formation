@@ -88,11 +88,11 @@ export function RequirementsPage() {
       <div className="ek-req">
         <BackLink />
         <h1 className="ek-sr-only">{t('common.nav.requirements')}</h1>
-        <div className="ek-req" role="status" aria-label={t('student.requirements.loading')}>
-          <Skeleton height={14} width={90} />
+        <div className="ek-req-header" role="status" aria-label={t('student.requirements.loading')}>
+          <Skeleton height={14} width={90} className="ek-req-eyebrow" />
           <Skeleton height={34} width="60%" />
-          <Skeleton height={220} radius="lg" />
         </div>
+        <Skeleton height={220} radius="lg" />
       </div>
     );
 
