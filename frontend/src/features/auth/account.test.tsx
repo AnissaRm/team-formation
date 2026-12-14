@@ -64,7 +64,7 @@ describe('Account (REQ-5, REQ-6, USE-1)', () => {
     server.events.removeAllListeners();
   });
 
-  it('REQ-5: sends the reset link to my own address and confirms it', async () => {
+  it('REQ-5: sends the reset link to my own address and confirms it in place of the button', async () => {
     let body: unknown;
     server.use(
       http.post(FORGOT, async ({ request }) => {
@@ -74,11 +74,11 @@ describe('Account (REQ-5, REQ-6, USE-1)', () => {
     );
     renderApp('/account', { role: 'student' });
     await userEvent.click(await sendLink());
-    expect(
-      await screen.findByText(
-        'If an account uses student@std.medipol.edu.tr, we sent a link to choose a new password. It works for 1 hour.',
-      ),
-    ).toBeInTheDocument();
+    const message = await screen.findByText(
+      'If an account uses student@std.medipol.edu.tr, we sent a link to choose a new password. It works for 1 hour.',
+    );
+    expect(message).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Send reset link' })).not.toBeInTheDocument();
     expect(body).toEqual({ email: 'student@std.medipol.edu.tr' });
   });
 
@@ -100,6 +100,7 @@ describe('Account (REQ-5, REQ-6, USE-1)', () => {
     renderApp('/account', { role: 'student' });
     await userEvent.click(await sendLink());
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(await sendLink()).toBeEnabled(); // the link was not sent: try again
   });
 
   it('logs out and returns to Log in', async () => {

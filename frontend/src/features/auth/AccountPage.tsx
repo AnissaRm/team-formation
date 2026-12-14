@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { client, errorMessage, unwrapEmpty } from '../../api';
@@ -95,7 +96,10 @@ function LanguageCard() {
   );
 }
 
-/** The reset link of Forgot password, to the person's own address (REQ-5). */
+/**
+ * The reset link of Forgot password, to the person's own address (REQ-5). Once it is sent, the
+ * message takes the place of the button, as on Forgot password: no second email by a quick click.
+ */
 function PasswordCard({ email }: { email: string }) {
   const { t } = useTranslation();
   const send = useMutation({
@@ -113,17 +117,30 @@ function PasswordCard({ email }: { email: string }) {
             <p>{errorMessage(send.error)}</p>
           </AuthMessage>
         )}
-        {send.isSuccess && (
-          <AuthMessage tone="positive">
-            <p>{t('auth.forgot.sent.body', { email })}</p>
-          </AuthMessage>
+        {send.isSuccess ? (
+          <LinkSent email={email} />
+        ) : (
+          <div>
+            <Button kind="secondary" loading={send.isPending} onClick={() => send.mutate()}>
+              {t('auth.forgot.submit')}
+            </Button>
+          </div>
         )}
-        <div>
-          <Button kind="secondary" loading={send.isPending} onClick={() => send.mutate()}>
-            {t('auth.forgot.submit')}
-          </Button>
-        </div>
       </CardSection>
     </Card>
+  );
+}
+
+/** Takes the focus, because the button that had it is gone. */
+function LinkSent({ email }: { email: string }) {
+  const { t } = useTranslation();
+  const message = useRef<HTMLParagraphElement>(null);
+  useEffect(() => message.current?.focus(), []);
+  return (
+    <AuthMessage tone="positive">
+      <p ref={message} tabIndex={-1}>
+        {t('auth.forgot.sent.body', { email })}
+      </p>
+    </AuthMessage>
   );
 }
