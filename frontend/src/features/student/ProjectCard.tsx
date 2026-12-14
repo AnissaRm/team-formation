@@ -14,7 +14,8 @@ import './home.css';
 
 /**
  * One project on Home and on the Projects list (REQ-6, REQ-32). `status="line"` is the phone
- * layout of the Projects list: one pill, with the date the requests close.
+ * layout of the Projects list: one pill. An incomplete profile comes first, before and after the
+ * lock (D5); otherwise the requests or the publication, with the date the requests close.
  */
 export function ProjectCard({
   project,
@@ -38,12 +39,16 @@ export function ProjectCard({
           {t('student.home.projects.lock', { date: formatDateTime(project.lockAt) })}
         </p>
         <div className="ek-home-badges">
-          {status === 'badges' && <ProfileBadge complete={project.profileComplete} />}
-          <RequestsBadge
-            project={project}
-            publishedLabel={publishedLabel}
-            withDate={status === 'line'}
-          />
+          {(status === 'badges' || !project.profileComplete) && (
+            <ProfileBadge complete={project.profileComplete} />
+          )}
+          {(status === 'badges' || project.profileComplete) && (
+            <RequestsBadge
+              project={project}
+              publishedLabel={publishedLabel}
+              withDate={status === 'line'}
+            />
+          )}
         </div>
       </CardSection>
       <CardFooter>

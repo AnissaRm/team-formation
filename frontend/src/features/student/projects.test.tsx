@@ -98,6 +98,19 @@ describe('Projects list (REQ-6, REQ-32)', () => {
     expect(item.queryByText('Profile complete')).not.toBeInTheDocument();
   });
 
+  it.each<[string, Partial<Item>]>([
+    ['before the lock', {}],
+    ['after the lock', { state: 'locked', findTeammates: 'read_only' }],
+    ['after publication', { state: 'published', findTeammates: 'read_only', teamsPublished: true }],
+  ])('phone, incomplete profile %s: the line says so instead (D5)', async (_name, over) => {
+    onPhone();
+    onlyProject({ ...over, profileComplete: false });
+    renderStudent('/student/projects');
+    const item = within(await card());
+    expect(item.getByText('Profile incomplete')).toBeInTheDocument();
+    expect(item.queryByText(/^Requests|^Team published/)).not.toBeInTheDocument();
+  });
+
   it.each<[string, Partial<Item>, string, RegExp]>([
     ['Find teammates before publication', {}, 'Open project', /999\/teammates$/],
     ['My team once published', { teamsPublished: true }, 'Open project', /999\/team$/],
