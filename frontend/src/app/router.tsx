@@ -28,6 +28,7 @@ import { RoleRedirect } from './RoleRedirect';
 import { CreateProjectPage, DashboardPage } from '../features/instructor';
 import { EditProjectPage } from '../features/instructor/EditProjectPage';
 import { ProjectPage } from '../features/instructor/ProjectPage';
+import { StudentProfilePage, StudentsPage } from '../features/instructor/StudentsPage';
 import { ComparePage } from '../features/instructor/ComparePage';
 import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
@@ -97,6 +98,8 @@ export const routes: RouteObject[] = [
                   { path: 'projects/new', element: <CreateProjectPage /> },
                   { path: 'projects/:id/edit', element: <EditProjectPage /> },
                   { path: 'projects/:id', element: <ProjectPage /> },
+                  { path: 'projects/:id/students', element: <StudentsPage /> },
+                  { path: 'projects/:id/students/:entryId', element: <StudentProfilePage /> },
                   { path: 'projects/:id/teams', element: <TeamsPage /> },
                   { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   { path: 'projects/:id/teams/compare', element: <ComparePage /> },

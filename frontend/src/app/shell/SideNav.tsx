@@ -460,6 +460,13 @@ function InstructorProjectRow({
               onNavigate={onNavigate}
             />
             <Item
+              to={`${base}/students`}
+              label={t('common.nav.students')}
+              current={pathname.startsWith(`${base}/students`)}
+              level={2}
+              onNavigate={onNavigate}
+            />
+            <Item
               to={`${base}/teams`}
               label={t('common.nav.teams')}
               current={pathname.startsWith(`${base}/teams`)}
