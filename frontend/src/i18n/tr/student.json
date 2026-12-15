@@ -28,6 +28,12 @@
       "published": "Yayınlandı"
     }
   },
+  "projects": {
+    "title": "Projeler",
+    "subtitle": "Öğretim elemanlarınızın sizi eklediği projeler",
+    "requestsOpenUntil": "İstekler {{date}} tarihine kadar açık",
+    "teamPublished": "Takım yayınlandı"
+  },
   "profile": {
     "back": "Ana sayfaya dön",
     "loading": "Profiliniz yükleniyor…",
@@ -55,7 +61,7 @@
       "selectShort": "Seçin",
       "levelOf": "{{skill}} seviyesi",
       "remove": "Kaldır",
-      "removeOf": "{{skill}} becerisini kaldır"
+      "removeOf": "Kaldır: {{skill}}"
     },
     "levels": {
       "beginner": "Başlangıç",
@@ -73,7 +79,7 @@
     },
     "slots": {
       "title": "Boş olduğunuz saatler",
-      "total": "{{count}} sa"
+      "total": "{{count}} sa."
     },
     "preferences": {
       "title": "Çalışma tercihleri",
@@ -96,7 +102,8 @@
       "title": "Kaydetmeden çıkılsın mı?",
       "body": "Profilinizdeki değişiklikler kaybolacak.",
       "stay": "Kal",
-      "leave": "Çık"
+      "leave": "Çık",
+      "close": "Kapat"
     }
   },
   "teammates": {
@@ -105,7 +112,7 @@
       "suggested": "Önerilenler",
       "requests": "İstekler"
     },
-    "subtitle": "Önce size ve bu projeye en uygun olanlar; beceriler, roller ve ortak saatlere göre.",
+    "subtitle": "Size ve bu projeye en uygun olanlar önce gösterilir: beceriler, roller ve ortak saatlere göre.",
     "links": "Bağlantılarınız",
     "linksCount": "{{used}} / {{max}}",
     "loading": "Önerilen takım arkadaşları yükleniyor…",
@@ -123,7 +130,7 @@
       "withdrawn": "Geri çekildi"
     },
     "sendRequest": "İstek gönder",
-    "sendTo": "{{name}} adlı öğrenciye istek gönder",
+    "sendTo": "İstek gönder: {{name}}",
     "linksFull": "Bu projedeki tüm bağlantı haklarınızı kullandınız.",
     "requests": {
       "loading": "İstekleriniz yükleniyor…",
@@ -132,11 +139,12 @@
         "received": "Yanıtınızı bekleyenler",
         "sent": "Gönderdikleriniz",
         "accepted": "Bağlantılı takım arkadaşları",
-        "history": "Kapananlar"
+        "history": "Kapanan istekler"
       },
       "waitingCount": "{{count}} bekliyor",
       "dated": {
         "pending": "{{date}} tarihinde gönderildi",
+        "received": "{{date}} tarihinde alındı",
         "accepted": "{{date}} tarihinde kabul edildi",
         "declined": "{{date}} tarihinde reddedildi",
         "cancelled": "{{date}} tarihinde iptal edildi",
@@ -145,11 +153,105 @@
       },
       "onlyThey": "{{dated}} · yeni bir isteği yalnızca {{name}} gönderebilir",
       "accept": "Kabul et",
-      "acceptFrom": "{{name}} adlı öğrencinin isteğini kabul et",
+      "acceptFrom": "Kabul et: {{name}}",
       "decline": "Reddet",
-      "declineFrom": "{{name}} adlı öğrencinin isteğini reddet",
+      "declineFrom": "Reddet: {{name}}",
       "cancel": "İsteği iptal et",
-      "cancelTo": "{{name}} adlı öğrenciye gönderilen isteği iptal et"
+      "cancelTo": "İsteği iptal et: {{name}}",
+      "confirm": {
+        "declineTitle": "{{name}} adlı öğrencinin isteği reddedilsin mi?",
+        "declineBody": "{{name}} bu proje için size yeni bir istek gönderemeyecek.",
+        "declineConfirm": "İsteği reddet",
+        "cancelTitle": "{{name}} adlı öğrenciye gönderdiğiniz istek iptal edilsin mi?",
+        "cancelBody": "Bu proje için {{name}} adlı öğrenciye yeni bir istek gönderemeyeceksiniz.",
+        "cancelConfirm": "İsteği iptal et",
+        "keep": "Vazgeç",
+        "close": "Kapat"
+      },
+      "done": {
+        "sent": "{{name}} adlı öğrenciye istek gönderildi.",
+        "accept": "{{name}} adlı öğrencinin isteğini kabul ettiniz.",
+        "decline": "{{name}} adlı öğrencinin isteğini reddettiniz.",
+        "cancel": "{{name}} adlı öğrenciye gönderdiğiniz isteği iptal ettiniz."
+      }
+    }
+  },
+  "myTeam": {
+    "status": "Takım yayınlandı",
+    "facts": {
+      "label": "Takım bilgileri",
+      "teamSize": "Takım büyüklüğü",
+      "published": "Yayınlandı"
+    },
+    "subtitle_one": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "subtitle_other": "{{count}} üye · e-postaları yalnızca takımınız görebilir",
+    "copyEmails": "Tüm e-postaları kopyala",
+    "copied": "E-postalar kopyalandı.",
+    "copyFailed": "E-postalar kopyalanamadı. Seçip kendiniz kopyalayın.",
+    "loading": "Takımınız yükleniyor…",
+    "retry": "Tekrar dene",
+    "noSkillsOrRoles": "Beceri veya rol belirtilmemiş",
+    "unplaced": "Henüz bir takımda değilsiniz. Öğretim elemanınız sizi bir takıma yerleştirecek.",
+    "notPublished": {
+      "title": "Takımınız henüz yayınlanmadı",
+      "body": "Öğretim elemanınız takımları kilit tarihinden sonra yayınlar. Takımınız hazır olduğunda bildirim alacaksınız."
+    },
+    "notAvailable": {
+      "title": "Bu proje kullanılamıyor",
+      "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
+      "back": "Ana sayfaya dön"
+    }
+  },
+  "requirements": {
+    "eyebrow": "{{course}} · {{project}}",
+    "title": "Bu projenin istedikleri ve profiliniz",
+    "titleLocked": "Bu projenin istedikleri ve şu anki profiliniz",
+    "intro": "Yalnızca doğru olanı ekleyin. Değişiklikler tek profilinize kaydedilir ve {{date}} tarihindeki kilide kadar geçerlidir. Sonrasında bu sayfa salt okunurdur.",
+    "introShort": "Değişiklikler {{date}} tarihindeki kilide kadar profilinize kaydedilir.",
+    "locked": "Profiller {{date}} tarihinde kilitlendi. Proje, profilinizin o anda kaydedilmiş halini kullanır. Bu sayfa salt okunurdur; şimdi yapılan değişiklikler yalnızca gelecekteki projeler için geçerlidir.",
+    "lockedShort": "{{date}} tarihindeki kilitten beri salt okunur.",
+    "incomplete": "Önce profilinizi tamamlayın. Profiliniz tamamlanana kadar bu sayfa kaydedemez.",
+    "toProfile": "Profilime git",
+    "none": "Bu projenin beceri veya rol gereksinimi yok.",
+    "loading": "Projenin gereksinimleri yükleniyor…",
+    "dismiss": "Kapat",
+    "status": "Durum",
+    "action": "İşlem",
+    "skills": {
+      "title": "Gerekli beceriler",
+      "skill": "Beceri",
+      "needs": "Projenin istediği",
+      "yours": "Profiliniz",
+      "notInProfile": "Profilinizde yok",
+      "needsYou": "Gereken: {{level}} · sizde: {{yourLevel}}",
+      "needsNone": "Gereken: {{level}} · sizde: profilinizde yok",
+      "status": {
+        "covered": "Karşılandı",
+        "below": "Seviyenin altında",
+        "missing": "Eksik"
+      },
+      "raise": "{{level}} seviyesine yükselt",
+      "add": "Profilime ekle",
+      "raiseOf": "{{level}} seviyesine yükselt: {{skill}}",
+      "addOf": "Profilime ekle: {{skill}}, {{level}}"
+    },
+    "roles": {
+      "title": "Tercih edilen roller",
+      "role": "Rol",
+      "perTeam": "Takım başına",
+      "chosen": "Seçildi",
+      "notChosen": "Seçilmedi",
+      "perTeamCount_one": "Takım başına {{count}}",
+      "perTeamCount_other": "Takım başına {{count}}",
+      "perTeamNotAmong_one": "Takım başına {{count}} · rolleriniz arasında yok",
+      "perTeamNotAmong_other": "Takım başına {{count}} · rolleriniz arasında yok",
+      "add": "Rol ekle",
+      "addOf": "Rol ekle: {{role}}"
+    },
+    "notAvailable": {
+      "title": "Bu proje kullanılamıyor",
+      "body": "Bağlantı yanlış olabilir veya artık bu projenin sınıf listesinde değilsiniz.",
+      "back": "Ana sayfaya dön"
     }
   }
 }

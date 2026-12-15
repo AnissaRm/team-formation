@@ -33,7 +33,7 @@
 
 .ek-teammates-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -43,6 +43,7 @@
 .ek-teammates-cards > li {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .ek-teammates-cards > li > .ek-card {
@@ -114,12 +115,6 @@
   margin-top: var(--space-2);
 }
 
-@media (max-width: 360px) {
-  .ek-teammates-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
 .ek-teammates-notice[data-tone='info'] {
   background: var(--color-status-info-bg);
   border-color: var(--color-status-info-edge);
@@ -189,4 +184,37 @@
   margin: 0;
   color: var(--color-text-muted);
   font: var(--type-small);
+}
+
+/* Decline / Cancel confirmation (REQ-22). */
+.ek-request-confirm {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.ek-request-confirm-title {
+  min-width: 0;
+  color: var(--color-text-primary);
+  font: var(--type-subheading);
+  overflow-wrap: anywhere;
+}
+
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-teammates .mantine-Tabs-tab {
+    min-height: 44px;
+  }
+
+  .ek-teammates-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .ek-request-confirm-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
 }

@@ -58,11 +58,15 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
     await waitFor(() =>
       expect(within(card('Kerem Aydın')).getByText('Pending')).toBeInTheDocument(),
     );
+    // USE-3: said for screen readers; the button is gone, so the focus moves to its card.
+    const said = await screen.findByText('Request sent to Kerem Aydın.');
+    expect(said.closest('[aria-live=polite]')).not.toBeNull();
+    expect(card('Kerem Aydın').closest('li')).toHaveFocus();
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     expect(sentToKerem()).toHaveLength(1);
     // Now at my maximum (REQ-19): no Send buttons, and why.
     expect(
-      await screen.findByText('You have 1 pending requests. Decline one to free a slot.'),
+      await screen.findByText('You have 1 pending request. Decline one to free a slot.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument();
   });
@@ -86,6 +90,14 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
       expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument(),
     );
     expect(sentToKerem()).toHaveLength(0);
+  });
+
+  it('5b REQ-19: one request waiting for my answer -> the singular "1 pending request"', async () => {
+    await openPage(() => addRequest(me, CLASSMATE.kerem, 'accepted')); // Ayla pending + Kerem: 2 of 2
+    expect(
+      await screen.findByText('You have 1 pending request. Decline one to free a slot.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Send request to/ })).not.toBeInTheDocument();
   });
 
   it('5b REQ-19: at my maximum with nothing to decline -> "You\'ve used all your links", before sending', async () => {
@@ -162,7 +174,7 @@ describe('Find Teammates · Send request (REQ-18 – 23, 26)', () => {
       db.session = { ...db.session!, language: 'tr' };
     }, 'Önerilenler');
     expect(
-      await screen.findByRole('button', { name: 'Kerem Aydın adlı öğrenciye istek gönder' }),
+      await screen.findByRole('button', { name: 'İstek gönder: Kerem Aydın' }),
     ).toHaveTextContent('İstek gönder');
   });
 });

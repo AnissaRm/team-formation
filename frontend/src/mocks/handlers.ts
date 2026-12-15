@@ -5,10 +5,12 @@ import { db, MOCK_INSTRUCTOR, MOCK_STUDENT, nextId } from './db';
 import { generationHandlers } from './generation';
 import { projectHandlers } from './projects';
 import { teammateHandlers } from './teammates';
+import { myTeamHandlers } from './myTeam';
 import { teamHandlers } from './teams';
 import { publicationHandlers } from './publication';
 import { teamChangeHandlers } from './teamChanges';
 import { alternativeHandlers } from './alternatives';
+import { clockHandlers } from './clock';
 
 type Schemas = components['schemas'];
 
@@ -103,6 +105,7 @@ function profileProblems(
 }
 
 export const handlers: HttpHandler[] = [
+  ...clockHandlers,
   // --- Accounts ---------------------------------------------------------------------------
   http.post(api('/auth/register'), async ({ request }) => {
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
@@ -145,8 +148,11 @@ export const handlers: HttpHandler[] = [
     if (!role || body.password === 'wrong') return error(401, 'INVALID_CREDENTIALS');
     if (body.email.toLowerCase().startsWith('unverified@'))
       return error(403, 'ACCOUNT_NOT_VERIFIED');
+    const email = body.email.trim().toLowerCase();
+    // A seeded demo account becomes that person (E2E-4: several students in one browser page).
+    const account = db.accounts[email];
     const base = role === 'student' ? MOCK_STUDENT : MOCK_INSTRUCTOR;
-    db.session = { ...base, email: body.email.trim().toLowerCase() };
+    db.session = account ? { ...account } : { ...base, email };
     return json<Schemas['User']>(db.session);
   }),
 
@@ -359,6 +365,9 @@ export const handlers: HttpHandler[] = [
 
   // --- Find Teammates (REQ-14 – 26; Lina): src/mocks/teammates.ts ----------------------------
   ...teammateHandlers,
+
+  // --- View Assigned Team (REQ-27 – 29; Lina): src/mocks/myTeam.ts ----------------------------
+  ...myTeamHandlers,
 
   // --- Generate Teams (polling): src/mocks/generation.ts ----------------------------------------
   ...generationHandlers,

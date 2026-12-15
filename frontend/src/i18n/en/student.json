@@ -28,6 +28,12 @@
       "published": "Published"
     }
   },
+  "projects": {
+    "title": "Projects",
+    "subtitle": "Projects your instructors added you to",
+    "requestsOpenUntil": "Requests open until {{date}}",
+    "teamPublished": "Team published"
+  },
   "profile": {
     "back": "Back to home",
     "loading": "Loading your profile…",
@@ -96,7 +102,8 @@
       "title": "Leave without saving?",
       "body": "Your changes to your profile will be lost.",
       "stay": "Stay",
-      "leave": "Leave"
+      "leave": "Leave",
+      "close": "Close"
     }
   },
   "teammates": {
@@ -137,6 +144,7 @@
       "waitingCount": "{{count}} waiting",
       "dated": {
         "pending": "Sent {{date}}",
+        "received": "Received {{date}}",
         "accepted": "Accepted {{date}}",
         "declined": "Declined {{date}}",
         "cancelled": "Cancelled {{date}}",
@@ -149,7 +157,101 @@
       "decline": "Decline",
       "declineFrom": "Decline the request from {{name}}",
       "cancel": "Cancel request",
-      "cancelTo": "Cancel the request to {{name}}"
+      "cancelTo": "Cancel request to {{name}}",
+      "confirm": {
+        "declineTitle": "Decline {{name}}'s request?",
+        "declineBody": "{{name}} won't be able to send you another request for this project.",
+        "declineConfirm": "Decline request",
+        "cancelTitle": "Cancel your request to {{name}}?",
+        "cancelBody": "You won't be able to send {{name}} another request for this project.",
+        "cancelConfirm": "Cancel request",
+        "keep": "Keep it",
+        "close": "Close"
+      },
+      "done": {
+        "sent": "Request sent to {{name}}.",
+        "accept": "You accepted the request from {{name}}.",
+        "decline": "You declined the request from {{name}}.",
+        "cancel": "You cancelled your request to {{name}}."
+      }
+    }
+  },
+  "myTeam": {
+    "status": "Team published",
+    "facts": {
+      "label": "Team facts",
+      "teamSize": "Team size",
+      "published": "Published"
+    },
+    "subtitle_one": "{{count}} member · emails are visible to your team only",
+    "subtitle_other": "{{count}} members · emails are visible to your team only",
+    "copyEmails": "Copy all emails",
+    "copied": "Emails copied.",
+    "copyFailed": "Couldn't copy the emails. Select them and copy them yourself.",
+    "loading": "Loading your team…",
+    "retry": "Retry",
+    "noSkillsOrRoles": "No skills or roles listed",
+    "unplaced": "You're not on a team yet. Your instructor will place you.",
+    "notPublished": {
+      "title": "Your team isn't published yet",
+      "body": "Your instructor publishes the teams after the lock. You'll get a notification when your team is ready."
+    },
+    "notAvailable": {
+      "title": "This project isn't available",
+      "body": "The link may be wrong, or you are no longer on this project's class list.",
+      "back": "Back to Home"
+    }
+  },
+  "requirements": {
+    "eyebrow": "{{course}} · {{project}}",
+    "title": "What this project asks for, next to your profile",
+    "titleLocked": "What this project asked for, next to your current profile",
+    "intro": "Only add what's true. Changes save to your one profile and count until the lock on {{date}}. After that this page is read-only.",
+    "introShort": "Changes save to your profile until the lock on {{date}}.",
+    "locked": "Profiles locked on {{date}}. The project uses your profile as saved then. This page is read-only; changes now count only for future projects.",
+    "lockedShort": "Read-only since the lock on {{date}}.",
+    "incomplete": "Finish your profile first. This page can't save until your profile is complete.",
+    "toProfile": "Go to My Profile",
+    "none": "This project has no skill or role requirements.",
+    "loading": "Loading the project's requirements…",
+    "dismiss": "Close",
+    "status": "Status",
+    "action": "Action",
+    "skills": {
+      "title": "Required skills",
+      "skill": "Skill",
+      "needs": "Project needs",
+      "yours": "Your profile",
+      "notInProfile": "Not in your profile",
+      "needsYou": "Needs {{level}} · you: {{yourLevel}}",
+      "needsNone": "Needs {{level}} · you: not in your profile",
+      "status": {
+        "covered": "Covered",
+        "below": "Below the level",
+        "missing": "Missing"
+      },
+      "raise": "Raise to {{level}}",
+      "add": "Add to my profile",
+      "raiseOf": "Raise to {{level}}: {{skill}}",
+      "addOf": "Add to my profile: {{skill}}, {{level}}"
+    },
+    "roles": {
+      "title": "Preferred roles",
+      "role": "Role",
+      "perTeam": "Per team",
+      "chosen": "Chosen",
+      "notChosen": "Not chosen",
+      "perTeamCount_one": "{{count}} per team",
+      "perTeamCount_other": "{{count}} per team",
+      "perTeamNotAmong_one": "{{count}} per team · not among your roles",
+      "perTeamNotAmong_other": "{{count}} per team · not among your roles",
+      "add": "Add role",
+      "addOf": "Add role: {{role}}"
+    },
+    "notAvailable": {
+      "title": "This project isn't available",
+      "body": "The link may be wrong, or you are no longer on this project's class list.",
+      "back": "Back to Home"
     }
   }
 }

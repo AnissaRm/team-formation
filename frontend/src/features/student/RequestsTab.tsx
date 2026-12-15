@@ -1,4 +1,4 @@
-import { Skeleton, VisuallyHidden } from '@mantine/core';
+import { Group, Modal, Skeleton, VisuallyHidden } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -33,7 +33,14 @@ const dayMonth = (iso: string, language: string) =>
  * Requests tab of Find Teammates (Figma frame 15; REQ-24 – 26; SRS 3.2 steps 8 – 10).
  * Readable in every state; answers only while Find Teammates is open (2b: read-only after the lock).
  */
-export function RequestsTab({ projectId }: { projectId: string }) {
+export function RequestsTab({
+  projectId,
+  onDone,
+}: {
+  projectId: string;
+  /** Says what was done, for screen readers. */
+  onDone: (message: string) => void;
+}) {
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: myRequestsKey(projectId),
@@ -43,6 +50,7 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   });
   // 7b, 9b, 9c: the request was answered, cancelled or expired meanwhile.
   const [notPending, setNotPending] = useState(false);
+  const section = useRef<HTMLElement>(null);
 
   if (query.isPending)
     return (
@@ -80,7 +88,12 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   };
 
   return (
-    <section className="ek-teammates-requests" aria-label={t('student.teammates.tabs.requests')}>
+    <section
+      ref={section}
+      tabIndex={-1}
+      className="ek-teammates-requests"
+      aria-label={t('student.teammates.tabs.requests')}
+    >
       {readOnly && (
         <div className="ek-teammates-notice" data-tone="neutral" role="status">
           <p>{t('errors.REQUESTS_CLOSED')}</p>
@@ -131,6 +144,11 @@ export function RequestsTab({ projectId }: { projectId: string }) {
                       readOnly={readOnly}
                       onNotPending={() => setNotPending(true)}
                       onAnswered={() => setNotPending(false)}
+                      onDone={(message) => {
+                        onDone(message);
+                        // The card moved to another group and its buttons are gone.
+                        section.current?.focus({ preventScroll: true });
+                      }}
                     />
                   </li>
                 ))}
@@ -148,6 +166,7 @@ interface RequestCardProps {
   readOnly: boolean;
   onNotPending: () => void;
   onAnswered: () => void;
+  onDone: (message: string) => void;
 }
 
 /** Step 8: the other student's card (StudentCard fields only, SEC-3), the status pill, the actions. */
@@ -155,7 +174,10 @@ function RequestCard({ request, readOnly, ...rest }: RequestCardProps) {
   const { t, i18n } = useTranslation();
   const { studentId, fullName, skills, roles, sharedHours, sharedSlots } = request.other;
   const date = dayMonth(request.answeredAt ?? request.createdAt, i18n.language);
-  const dated = t(`student.teammates.requests.dated.${request.status}`, { date });
+  // A pending request I received says when it arrived (review on #69).
+  const when =
+    request.direction === 'received' && request.status === 'pending' ? 'received' : request.status;
+  const dated = t(`student.teammates.requests.dated.${when}`, { date });
   // REQ-22: after my declined or cancelled request, only the classmate can send a new one.
   const onlyThey =
     request.direction === 'sent' &&
@@ -184,10 +206,14 @@ function RequestActions({
   projectId,
   onNotPending,
   onAnswered,
+  onDone,
 }: Omit<RequestCardProps, 'readOnly'>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const name = request.other.fullName;
   const busy = useRef(false); // one answer per click (REL-2)
+  // REQ-22: after a decline or a cancel, no new request in that direction, so ask first.
+  const [confirming, setConfirming] = useState<'decline' | 'cancel' | null>(null);
   // REL-3: show what the server has now, here and on the Suggested tab.
   const refresh = () =>
     Promise.all([
@@ -197,9 +223,10 @@ function RequestActions({
   const answer = useMutation({
     mutationFn: (action: RequestAction) => answerRequest(request.id, action),
     meta: { silent: true },
-    onSuccess: async () => {
+    onSuccess: async (_request, action) => {
       onAnswered();
       await refresh();
+      onDone(t(`student.teammates.requests.done.${action}`, { name }));
     },
     onError: async (error) => {
       // 7b, 9b, 9c: no second answer; the refetch shows the current status.
@@ -216,6 +243,7 @@ function RequestActions({
     },
     onSettled: () => {
       busy.current = false;
+      setConfirming(null);
     },
   });
   const run = (action: RequestAction) => () => {
@@ -224,18 +252,41 @@ function RequestActions({
     answer.mutate(action);
   };
   const running = answer.isPending ? answer.variables : null;
-  const name = request.other.fullName;
+  const confirm = confirming && (
+    <Modal
+      opened
+      onClose={() => !answer.isPending && setConfirming(null)}
+      title={t(`student.teammates.requests.confirm.${confirming}Title`, { name })}
+      classNames={{ title: 'ek-request-confirm-title', close: 'ek-request-confirm-close' }}
+      closeButtonProps={{ 'aria-label': t('student.teammates.requests.confirm.close') }}
+    >
+      <p className="ek-request-confirm">
+        {t(`student.teammates.requests.confirm.${confirming}Body`, { name })}
+      </p>
+      <Group justify="flex-end" gap="sm">
+        <Button kind="secondary" onClick={() => setConfirming(null)} disabled={answer.isPending}>
+          {t('student.teammates.requests.confirm.keep')}
+        </Button>
+        <Button kind="danger" onClick={run(confirming)} loading={answer.isPending}>
+          {t(`student.teammates.requests.confirm.${confirming}Confirm`)}
+        </Button>
+      </Group>
+    </Modal>
+  );
 
   if (request.direction === 'sent')
     return (
-      <Button
-        kind="secondary"
-        aria-label={t('student.teammates.requests.cancelTo', { name })}
-        loading={running === 'cancel'}
-        onClick={run('cancel')}
-      >
-        {t('student.teammates.requests.cancel')}
-      </Button>
+      <>
+        <Button
+          kind="secondary"
+          aria-label={t('student.teammates.requests.cancelTo', { name })}
+          loading={running === 'cancel'}
+          onClick={() => setConfirming('cancel')}
+        >
+          {t('student.teammates.requests.cancel')}
+        </Button>
+        {confirm}
+      </>
     );
   return (
     <div className="ek-request-actions">
@@ -244,7 +295,7 @@ function RequestActions({
         aria-label={t('student.teammates.requests.declineFrom', { name })}
         loading={running === 'decline'}
         disabled={running === 'accept'}
-        onClick={run('decline')}
+        onClick={() => setConfirming('decline')}
       >
         {t('student.teammates.requests.decline')}
       </Button>
@@ -257,6 +308,7 @@ function RequestActions({
       >
         {t('student.teammates.requests.accept')}
       </Button>
+      {confirm}
     </div>
   );
 }

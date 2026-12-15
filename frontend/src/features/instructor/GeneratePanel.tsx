@@ -157,7 +157,20 @@ function GenerateForm({
               </Group>
             </>
           ) : (
-            <p>{errorMessage(failure)}</p>
+            <>
+              <p>{errorMessage(failure)}</p>
+              {/* 8b: the same settings, one click (part 3 review); a draft still asks first. */}
+              <Group>
+                <Button
+                  size="compact-sm"
+                  kind="secondary"
+                  onClick={onGenerate}
+                  disabled={start.isPending || confirming}
+                >
+                  {t('common.status.retry')}
+                </Button>
+              </Group>
+            </>
           )}
         </Notice>
       )}

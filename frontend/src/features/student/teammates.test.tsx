@@ -36,6 +36,7 @@ describe('Find Teammates · Suggested (REQ-14 – 17)', () => {
         'Best fit for you and this project first, by skills, roles and shared hours.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Suggested', level: 2 })).toBeInTheDocument(); // USE-3
     expect(screen.getByText('Your links')).toBeInTheDocument();
     expect(screen.getByText('1 of 2')).toBeInTheDocument(); // Ayla's pending request
     const names = within(list)
@@ -111,11 +112,14 @@ describe('Find Teammates · Suggested (REQ-14 – 17)', () => {
     expect(screen.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('2c REQ-15: own profile incomplete -> "Complete your profile" and a button to My Profile', async () => {
+  it('2c REQ-15: own profile incomplete -> "Complete your profile" and a link to My Profile', async () => {
     const user = userEvent.setup();
     const { router } = renderStudent(page());
     expect(await screen.findByText('Complete your profile to find teammates.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Go to my profile' }));
+    const link = screen.getByRole('link', { name: 'Go to my profile' }); // it navigates (review on #66)
+    expect(link).toHaveAttribute('href', '/student/profile');
+    expect(link).toHaveAttribute('data-kind', 'primary'); // the primary button's look
+    await user.click(link);
     expect(router.state.location.pathname).toBe('/student/profile');
   });
 

@@ -70,14 +70,17 @@ describe('Student Home (REQ-6, 13, 32)', () => {
         'Your profile is incomplete for Software Engineering Term Project. Complete it before 11 Dec 2026, 23:59.',
       ),
     ).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: 'Complete profile' }));
+    // USE-3: it navigates, so it is a link; in the card and in Needs your attention.
+    for (const link of screen.getAllByRole('link', { name: 'Complete profile' }))
+      expect(link).toHaveAttribute('href', '/student/profile');
+    await userEvent.click(within(card).getByRole('link', { name: 'Complete profile' }));
     expect(router.state.location.pathname).toBe('/student/profile');
   });
 
   it('Open project leads to Find Teammates while teams are not published', async () => {
     const { router } = renderStudent('/student');
     const card = await screen.findByRole('region', { name: 'Databases Group Assignment' });
-    await userEvent.click(within(card).getByRole('button', { name: 'Open project' }));
+    await userEvent.click(within(card).getByRole('link', { name: 'Open project' }));
     expect(router.state.location.pathname).toMatch(/^\/student\/projects\/.+\/teammates$/);
   });
 
@@ -93,7 +96,7 @@ describe('Student Home (REQ-6, 13, 32)', () => {
     const { router } = renderStudent('/student');
     const card = await screen.findByRole('region', { name: 'Mobile Apps Project' });
     expect(within(card).getByText('Published')).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: 'Open project' }));
+    await userEvent.click(within(card).getByRole('link', { name: 'Open project' }));
     expect(router.state.location.pathname).toMatch(/\/team$/);
   });
 

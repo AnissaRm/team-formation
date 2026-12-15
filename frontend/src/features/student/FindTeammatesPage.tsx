@@ -3,9 +3,9 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage, hasErrorCode, isApiError, type Schemas } from '../../api';
-import { Button, StudentCard } from '../../components';
+import { Button, ButtonLink, StudentCard } from '../../components';
 import { RequestPill } from './RequestPill';
 import { RequestsTab } from './RequestsTab';
 import {
@@ -16,6 +16,7 @@ import {
   recommendationsKey,
   sendRequest,
 } from './teammateQueries';
+import { useAnnouncer } from './useAnnouncer';
 import './teammates.css';
 
 type Tab = 'suggested' | 'requests';
@@ -36,13 +37,16 @@ export function FindTeammatesPage() {
   const { id = '' } = useParams();
   const [search, setSearch] = useSearchParams();
   const tab: Tab = search.get('tab') === 'requests' ? 'requests' : 'suggested';
+  // What just happened, for screen readers: on screen the card's pill or group changes.
+  const { region, announce } = useAnnouncer();
 
   return (
     <div className="ek-teammates">
-      <Anchor component={Link} to="/student" size="sm">
+      <Anchor component={Link} to="/student" size="sm" className="ek-teammates-link">
         {t('student.profile.back')}
       </Anchor>
       <h1>{t('student.teammates.title')}</h1>
+      {region}
       <Tabs
         value={tab}
         onChange={(value) => setSearch(value === 'requests' ? { tab: 'requests' } : {})}
@@ -52,19 +56,24 @@ export function FindTeammatesPage() {
           <Tabs.Tab value="requests">{t('student.teammates.tabs.requests')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="suggested" pt="lg">
-          {tab === 'suggested' && <Suggested key={id} projectId={id} />}
+          {tab === 'suggested' && <Suggested key={id} projectId={id} onDone={announce} />}
         </Tabs.Panel>
         <Tabs.Panel value="requests" pt="lg">
-          {tab === 'requests' && <RequestsTab key={id} projectId={id} />}
+          {tab === 'requests' && <RequestsTab key={id} projectId={id} onDone={announce} />}
         </Tabs.Panel>
       </Tabs>
     </div>
   );
 }
 
-function Suggested({ projectId }: { projectId: string }) {
+function Suggested({
+  projectId,
+  onDone,
+}: {
+  projectId: string;
+  onDone: (message: string) => void;
+}) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const query = useQuery({
     queryKey: recommendationsKey(projectId),
     queryFn: () => fetchRecommendations(projectId),
@@ -106,7 +115,7 @@ function Suggested({ projectId }: { projectId: string }) {
       return (
         <div className="ek-teammates-notice" data-tone="caution" role="status">
           <p>{t('errors.REQUESTS_CLOSED')}</p>
-          <Anchor component={Link} to="?tab=requests">
+          <Anchor component={Link} to="?tab=requests" className="ek-teammates-link">
             {t('student.teammates.seeRequests')}
           </Anchor>
         </div>
@@ -116,9 +125,8 @@ function Suggested({ projectId }: { projectId: string }) {
       return (
         <div className="ek-teammates-empty">
           <p>{t('student.teammates.incomplete')}</p>
-          <Button onClick={() => void navigate('/student/profile')}>
-            {t('student.teammates.goToProfile')}
-          </Button>
+          {/* A link (it navigates), with the primary button's look (review on #66). */}
+          <ButtonLink to="/student/profile">{t('student.teammates.goToProfile')}</ButtonLink>
         </div>
       );
     // 3b: anything else: the reason and Try again.
@@ -135,12 +143,13 @@ function Suggested({ projectId }: { projectId: string }) {
   const { linksUsed, maxLinks, recommendations } = query.data;
   return (
     <section className="ek-teammates-suggested" aria-label={t('student.teammates.tabs.suggested')}>
+      <h2 className="ek-sr-only">{t('student.teammates.tabs.suggested')}</h2>
       {/* REQ-19, 5b: the student's own limit. Never a classmate's (REQ-20). */}
       {atMax && pendingReceived !== undefined && (
         <div className="ek-teammates-notice" data-tone="caution" role="status">
           <p>
             {pendingReceived > 0
-              ? t('errors.LINK_LIMIT_SELF', { pendingReceived })
+              ? t('errors.LINK_LIMIT_SELF', { pendingReceived, count: pendingReceived })
               : t('student.teammates.linksFull')}
           </p>
         </div>
@@ -160,7 +169,7 @@ function Suggested({ projectId }: { projectId: string }) {
         <ul className="ek-teammates-cards" aria-label={t('student.teammates.tabs.suggested')}>
           {/* Server order: best fit first (REQ-16). Only the card fields are passed on (SEC-3). */}
           {recommendations.map((r) => (
-            <li key={r.studentId}>
+            <li key={r.studentId} tabIndex={-1}>
               <StudentCard
                 student={{
                   studentId: r.studentId,
@@ -179,6 +188,7 @@ function Suggested({ projectId }: { projectId: string }) {
                       student={r}
                       onLimit={(count) => setLimitHit(count)}
                       onSent={() => setLimitHit(null)}
+                      onDone={onDone}
                     />
                   ) : undefined
                 }
@@ -197,14 +207,17 @@ function SendAction({
   student,
   onLimit,
   onSent,
+  onDone,
 }: {
   projectId: string;
   student: Schemas['Recommendation'];
   onLimit: (pendingReceived: number) => void;
   onSent: () => void;
+  onDone: (message: string) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const root = useRef<HTMLDivElement>(null);
   const sending = useRef(false); // a double click sends one request (REL-2, 5f)
   // REL-3: show what the server has now: the Pending pill and the new link count (step 7).
   const refresh = () =>
@@ -216,8 +229,12 @@ function SendAction({
     mutationFn: () => sendRequest(projectId, student.studentId),
     meta: { silent: true },
     onSuccess: async () => {
+      const card = root.current?.closest('li');
       onSent();
       await refresh();
+      // The button is gone, the pill says Pending: say it, and keep the keyboard on this card.
+      onDone(t('student.teammates.requests.done.sent', { name: student.fullName }));
+      card?.focus({ preventScroll: true });
     },
     onError: async (error) => {
       if (hasErrorCode(error, 'LINK_LIMIT_SELF'))
@@ -240,7 +257,7 @@ function SendAction({
     : cardError && errorMessage(cardError);
 
   return (
-    <div className="ek-send">
+    <div className="ek-send" ref={root}>
       <Button
         aria-label={t('student.teammates.sendTo', { name: student.fullName })}
         disabled={resendBlocked}

@@ -23,6 +23,7 @@ from app.core import clock
 from app.core.errors import AppError, not_found
 from app.db.models import Project, User
 from app.db.repositories import catalog as catalog_repo
+from app.db.repositories import configurations as config_repo
 from app.db.repositories import lock as lock_repo
 from app.db.repositories import profiles as profile_repo
 from app.db.repositories import projects as project_repo
@@ -390,6 +391,8 @@ def add_students(db: Session, project: Project, emails: Iterable[str]) -> AddStu
         raise AppError("PROJECT_PUBLISHED", 409)
     valid, invalid = split_emails(emails)
     added = project_repo.add_class_list_entries(db, project.id, valid)
+    if added:  # D34: they are unplaced in an existing draft, so its revision goes up
+        config_repo.bump_draft_revision(db, project.id)
     for entry in added:
         snapshot_for_new_entry(db, entry)
     _notify_added_to_project(db, project, added)
@@ -445,9 +448,10 @@ def add_students_from_csv(db: Session, project: Project, data: bytes) -> AddStud
 def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
     """DELETE /projects/{id}/class-list/{entryId} (REQ-38, REQ-40, flow 15a).
 
-    Until publication. All of the student's pending and accepted requests are withdrawn
-    and the classmates on the other side are notified. The removed student is not: the
-    project is no longer theirs to open.
+    Until publication. All of the student's pending and accepted requests are withdrawn,
+    and both students of each request are notified (request_withdrawn, with the other
+    student's name), the removed student included: REQ-40 "the affected Students shall be
+    notified in-app", and the notice tells them why the project left their list.
 
     The project row is locked first, the same lock send_request takes (Liwa's review of
     #60): a send that arrives during the removal waits, then finds the student no longer
@@ -461,9 +465,10 @@ def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
         raise not_found()
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
+    config_repo.bump_draft_revision(db, project.id)  # D34: the student leaves the draft
     if entry.student_id is not None:
         changed = request_repo.withdraw_for_student(db, project.id, entry.student_id, clock.now())
-        _notify_withdrawn(db, project, changed, skip={entry.student_id})
+        _notify_withdrawn(db, project, changed)
     project_repo.remove_entry(db, entry)
 
 
@@ -481,16 +486,12 @@ def _notify_added_to_project(db: Session, project: Project, entries: Sequence) -
             )
 
 
-def _notify_withdrawn(
-    db: Session, project: Project, changed: Sequence[ChangedRequest], skip=frozenset()
-) -> None:
+def _notify_withdrawn(db: Session, project: Project, changed: Sequence[ChangedRequest]) -> None:
     """REQ-40: both students of each withdrawn request are told, each with the other's
     name (contract section 8: request_withdrawn needs otherStudentName)."""
     names = lock_repo.full_names(db, {i for c in changed for i in (c.sender_id, c.receiver_id)})
     for c in changed:
         for student_id, other_id in ((c.sender_id, c.receiver_id), (c.receiver_id, c.sender_id)):
-            if student_id in skip:
-                continue
             notify(
                 db,
                 student_id,

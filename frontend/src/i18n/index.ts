@@ -21,6 +21,14 @@ void i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+// <html lang> follows the interface language from the start, also after a reload in Turkish
+// (screen readers and hyphenation read it), and on every change, wherever it comes from.
+const syncDocumentLanguage = () => {
+  if (typeof document !== 'undefined') document.documentElement.lang = currentLanguage();
+};
+syncDocumentLanguage();
+i18n.on('languageChanged', syncDocumentLanguage);
+
 /** Language of the interface right now, always a supported one. */
 export function currentLanguage(): AppLanguage {
   return isAppLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE;
@@ -30,7 +38,6 @@ export function currentLanguage(): AppLanguage {
 export async function setLanguage(language: AppLanguage): Promise<void> {
   storeLanguage(language);
   await i18n.changeLanguage(language);
-  if (typeof document !== 'undefined') document.documentElement.lang = language;
 }
 
 export { i18n };

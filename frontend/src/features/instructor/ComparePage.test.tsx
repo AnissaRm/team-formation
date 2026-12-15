@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../mocks/db';
+import { server } from '../../mocks/server';
 import { buildConfiguration } from '../../mocks/teams';
 import { renderApp } from '../../test/utils';
 import { comparisonRows, metDelta, type Summary } from './compare';
@@ -9,6 +11,7 @@ import { generationPolling } from './generation';
 
 // Compare alternatives (Figma frame 25; SRS 3.2, REQ-51 – 54). 902: 60 students, teams of 4 – 5.
 const LOCKED = '00000000-0000-4000-8000-000000000902';
+const url = (path: string) => `*/api/v1${path}`;
 
 const defaultInterval = generationPolling.intervalMs;
 beforeEach(() => {
@@ -149,6 +152,21 @@ describe('Compare alternatives (Figma frame 25)', () => {
     ).toBeInTheDocument();
     expect(db.configurations[LOCKED]).toBe(draft);
     expect(db.projectDetails[LOCKED].state).toBe('drafted');
+  });
+
+  it('keeps "Generate two new options" disabled until the options have loaded (part 3 review)', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(url('/projects/:projectId/alternatives'), async () => {
+        await gate; // then the mock's own handler answers
+      }),
+    );
+    openCompare();
+    const generate = await screen.findByRole('button', { name: 'Generate two new options' });
+    expect(generate).toBeDisabled();
+    release();
+    await waitFor(() => expect(generate).toBeEnabled());
   });
 
   it('is not available once the teams are published (2b)', async () => {

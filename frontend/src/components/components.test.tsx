@@ -1,9 +1,11 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AppHeader,
   Button,
+  ButtonLink,
   Card,
   CardFooter,
   CardHeader,
@@ -42,6 +44,39 @@ describe('Button', () => {
   });
 });
 
+describe('ButtonLink', () => {
+  it('is a link with the primary look by default, and navigates', async () => {
+    renderUi(
+      <MemoryRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={<ButtonLink to="/student/profile">Go to my profile</ButtonLink>}
+          />
+          <Route path="/student/profile" element={<p>My profile page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'Go to my profile' });
+    expect(link).toHaveAttribute('href', '/student/profile');
+    expect(link).toHaveAttribute('data-kind', 'primary');
+    expect(link).toHaveClass('ek-btn');
+    await userEvent.click(link);
+    expect(screen.getByText('My profile page')).toBeInTheDocument();
+  });
+
+  it('takes the other kinds too', () => {
+    renderUi(
+      <MemoryRouter>
+        <ButtonLink to="/x" kind="secondary">
+          Back
+        </ButtonLink>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('data-kind', 'secondary');
+  });
+});
+
 describe('Fields', () => {
   it('links the label, hint and error to the input', () => {
     renderUi(
@@ -61,6 +96,26 @@ describe('Fields', () => {
     renderUi(<PasswordField label="Password" hint="Use at least 8 characters." />);
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
     expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument();
+  });
+
+  it('USE-3: an error is announced (alert) and describes its input', () => {
+    renderUi(<TextField label="University email" error="Enter a valid email." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email.');
+    expect(screen.getByLabelText('University email')).toHaveAccessibleDescription(
+      'Enter a valid email.',
+    );
+  });
+
+  it('USE-3: the password eye has a name and works by keyboard', async () => {
+    const user = userEvent.setup();
+    renderUi(<PasswordField label="Password" />);
+    const eye = screen.getByRole('button', { name: 'Show password', pressed: false });
+    await user.tab(); // the input
+    await user.tab();
+    expect(eye).toHaveFocus();
+    await user.keyboard(' ');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Show password', pressed: true })).toBe(eye);
   });
 });
 

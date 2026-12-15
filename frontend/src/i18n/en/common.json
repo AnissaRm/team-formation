@@ -1,20 +1,50 @@
 {
   "app": { "title": "Ekip" },
   "nav": {
-    "home": "My projects",
+    "home": "Home",
     "profile": "My profile",
-    "dashboard": "Dashboard",
+    "account": "Account",
+    "dashboard": "Home",
     "newProject": "New project",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "main": "Main navigation",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "menu": "Menu",
+    "projects": "Projects",
+    "requirements": "Requirements",
+    "findTeammates": "Find teammates",
+    "requests": "Requests",
+    "myTeam": "My team",
+    "myTeamHint": "After the instructor publishes",
+    "overview": "Overview",
+    "teams": "Teams",
+    "settings": "Settings",
+    "badge": {
+      "waiting_one": "{{count}} waiting",
+      "waiting_other": "{{count}} waiting",
+      "warnings": "Draft has warnings",
+      "toAdd_one": "{{count}} you could add",
+      "toAdd_other": "{{count}} you could add"
+    },
+    "links": {
+      "title": "Your links",
+      "used": "{{used}} of {{max}}",
+      "counts": "{{accepted}} accepted · {{pending}} pending · {{free}} free",
+      "countsNoLimit": "{{accepted}} accepted · {{pending}} pending"
+    },
+    "lock": {
+      "title": "Profile lock",
+      "passed": "Passed {{date}}",
+      "draftHidden": "Draft hidden from students"
+    }
   },
   "header": {
     "language": "Language",
     "userMenu": "Account menu",
     "signedInAs": "Signed in as {{name}}",
-    "logout": "Log out"
+    "logout": "Log out",
+    "role": { "student": "Student", "instructor": "Instructor" }
   },
   "status": {
     "loading": "Loading…",

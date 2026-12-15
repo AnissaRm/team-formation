@@ -1,20 +1,24 @@
 {
+  "fields": {
+    "showPassword": "Şifreyi göster"
+  },
   "team": {
     "title": "Takım {{number}}",
     "you": "Siz",
     "incomplete": "Eksik",
     "noProfile": "Kilitlenmeden önce kayıtlı profil yok",
     "sharedHours": "Hepinizin boş olduğu saatler",
-    "hoursWeek": "Haftada {{count}} sa",
-    "hoursShort": "{{count}} sa",
+    "hoursWeek": "Haftada {{count}} sa.",
+    "hoursShort": "{{count}} sa.",
     "noSharedHours": "Henüz ortak boş saat yok.",
     "members": "Üyeler",
+    "skills": "Beceriler",
     "experienced": "deneyimli"
   },
   "studentCard": {
     "skills": "Beceriler",
     "roles": "Tercih ettiği roller",
-    "sharedHours": "Sizinle aynı anda boş olduğu saatler",
+    "sharedHours": "Sizinle ortak boş saatleri",
     "hoursWeek_one": "Haftada {{count}} ortak saat",
     "hoursWeek_other": "Haftada {{count}} ortak saat",
     "noSharedHours": "Henüz ortak boş saat yok.",
@@ -36,11 +40,15 @@
   "grid": {
     "summary": "Haftada {{count}} saat boş: {{ranges}}.",
     "summaryNone": "İşaretli boş saat yok.",
-    "summaryShared": "Ekiple ortak, {{count}} saat: {{ranges}}."
+    "summaryShared": "Ortak {{count}} saat: {{ranges}}."
   },
   "gallery": {
     "title": "Bileşen galerisi",
     "intro": "Örnek verilerle tüm ortak bileşenler. Yalnızca geliştirme için.",
+    "buttons": "Button · ButtonLink (düğme görünümlü bağlantı)",
+    "buttonSample": "Kaydet",
+    "buttonSecondary": "İptal",
+    "buttonLinkSample": "Profilime git",
     "teamStudent": "TeamCard · öğrenci görünümü",
     "teamInstructor": "TeamCard · öğretim elemanı görünümü",
     "criteria": "CriterionRow · tüm durumlar",
