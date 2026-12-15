@@ -180,6 +180,103 @@ describe('Compare alternatives (Figma frame 25)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('discards options made from a draft that changed during the run (STALE_REVISION)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await user.click(await screen.findByRole('button', { name: 'Generate two new options' }));
+    await screen.findByText('Generating two options… The current draft stays as it is.');
+    db.configurations[LOCKED].revision += 1; // a Modify teams save in another tab
+    expect(
+      await screen.findByText('The new options were not kept', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Option A' })).not.toBeInTheDocument();
+    expect(db.alternatives[LOCKED] ?? []).toHaveLength(0);
+    expect(db.projectDetails[LOCKED].state).toBe('drafted');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByText('The new options were not kept')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Generate two new options' })).toBeEnabled(),
+    );
+  });
+
+  it('shows the published state when the teams are published during the run (PROJECT_PUBLISHED)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await user.click(await screen.findByRole('button', { name: 'Generate two new options' }));
+    await screen.findByText('Generating two options… The current draft stays as it is.');
+    db.projectDetails[LOCKED].state = 'published'; // published in another tab
+    expect(
+      await screen.findByText(
+        /The teams are published, so alternatives are no longer available/,
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No new options')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Generate two new options' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reloads and keeps the draft when the chosen option no longer exists', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    // Teams generated again in another tab: a new draft, its options gone.
+    const regenerated = buildConfiguration(LOCKED);
+    db.configurations[LOCKED] = regenerated;
+    delete db.alternatives[LOCKED];
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(await screen.findByText('These options are out of date')).toBeInTheDocument();
+    expect(screen.queryByText('Use Option A as the draft?')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'No options yet. Generate two new options to compare them with the current draft.',
+      ),
+    ).toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(regenerated);
+  });
+
+  it('shows the published state when the teams were published before the confirmation (2b)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    await user.click(screen.getByRole('button', { name: 'Use Option B' }));
+    db.projectDetails[LOCKED].state = 'published';
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText(/The teams are published, so alternatives are no longer available/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replace the draft' })).not.toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+  });
+
+  it('keeps the confirmation to try again when saving fails (10a)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    server.use(
+      http.post(
+        url('/projects/:projectId/alternatives/:configId/select'),
+        () => new Response(JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }), { status: 500 }),
+        { once: true },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Something went wrong on our side. Try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Option A is now the draft. The earlier draft was replaced.'),
+    ).toBeInTheDocument();
+  });
+
   it('asks to generate teams first when there is no draft (2a)', async () => {
     openCompare({ draft: false });
     expect(
