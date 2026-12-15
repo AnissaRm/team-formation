@@ -38,7 +38,7 @@ Already covered by Anissa's `test_generate_v1.py`: S3, S4, S5, S6, S10, S11, P7,
 
 **Result: every property (P1 to P9) and every scenario (S1 to S12, F1 to F3) of the plan now has a test, with Anissa's `test_generate_v1.py` and `test_generate_avoid.py`. All 53 engine tests pass. No bugs found.**
 
-## Report 3 · Wed 16 Dec 2026 · PERF-2 on the test server
+## Report 3 · Thu 10 Dec 2026 · PERF-2 on the test server (run of Wed 9 Dec)
 
 Run by Yosr on the test server (tf-api on Render, 0.5 CPU / 512 MB, main at `b4a4cbf`), 9 Dec 2026, 14:13 UTC: `python scripts/bench_engine.py --table` (plan, section 6). Settings for every run: teams of 4 to 5; 3 required skills (1 or 2 members each, minimum Intermediate); 2 preferred roles; experience required; minimum 3 shared hours; all importance Normal; 10 % of students in accepted pairs. Time is the engine only, with the 50 s solver limit (PERF-2: whole request ≤ 60 s = 50 s solver + 10 s loading and saving).
 
@@ -57,14 +57,14 @@ Run by Yosr on the test server (tf-api on Render, 0.5 CPU / 512 MB, main at `b4a
 | 100 | 2 | 1 | 19.1 | 20 | PASS | 47/9/4 | 20/20 | 1-2 | 15/20 | 16/20 | 0/5 | 2 |
 | 100 | 3 | 1 | 23.1 | 20 | PASS | 49/9/2 | 20/20 | 1-2 | 19/20 | 20/20 | 2/5 | 2 |
 | 100 | 1 | 2 | 50.3 | 20 | PASS | 45/15/0 | 20/20 | 1-2 | 20/20 | 20/20 | 5/5 | 5 |
-| 100 | 2 | 2 | 50.2 | 20 | PASS | not in the posted output | | | | | | |
-| 100 | 3 | 2 | 50.3 | 20 | PASS | not in the posted output | | | | | | |
+| 100 | 2 | 2 | 50.2 | 20 | PASS | 50/10/0 | 20/20 | 1-2 | 17/20 | 20/20 | 5/5 | 2 |
+| 100 | 3 | 2 | 50.3 | 20 | PASS | 52/8/0 | 20/20 | 1-2 | 20/20 | 20/20 | 4/5 | 2 |
 
 **Result: all 15 runs PASS (every student placed exactly once, D4 sizes). Slowest run 50.3 s, which is the 50 s solver limit, so the engine part of PERF-2 holds on the 0.5-CPU server.**
 
 What it shows (agreed with Anissa, 9 Dec):
 - 20 and 60 students finish well under the limit; 100 students reach it with 8 and 2 workers.
-- At 100 students, 8 workers gives the best teams: 0 missing required skills in all three seeds. 1 worker is faster (19 to 25 s) but weaker: 2 to 6 missing skills and fewer teams with the shared hours met. 2 workers reaches the same quality as 8 on the seed shown, but always uses the full 50 s.
+- At 100 students, 8 workers gives the best teams: 0 missing required skills in all three seeds. 1 worker is faster (19 to 25 s) but weaker: 2 to 6 missing skills and fewer teams with the shared hours met. 2 workers gives teams of the same quality as 8 on all three seeds (45/15/0, 50/10/0, 52/8/0 skills; same experience, roles and hours), but always uses the full 50 s.
 - So `ENGINE_WORKERS` stays 8 (D24); no change.
 - The whole request (load snapshots, solve, save the draft) on the test server is measured in the G3 pass and added here.
 
