@@ -17,6 +17,7 @@ import {
 import { requirementsCheck, useStudentProject } from '../../features/student/requirements';
 import { fetchMyRequests, myRequestsKey } from '../../features/student/teammateQueries';
 import { client, unwrap } from '../../api';
+import { useNotifications } from '../../features/notifications/notifications';
 import { currentLanguage } from '../../i18n';
 import { APP_TIME_ZONE } from '../../i18n/format';
 import type { Schemas } from '../../api';
@@ -158,6 +159,7 @@ function StudentNav({ onNavigate }: { onNavigate: () => void }) {
   });
   const openId = openProjectId(pathname, 'student');
   const open = projects.data?.find((p) => p.id === openId) ?? null;
+  const unread = useNotifications().data?.unreadCount ?? 0; // the bell's list, one request
 
   return (
     <>
@@ -167,6 +169,17 @@ function StudentNav({ onNavigate }: { onNavigate: () => void }) {
             to="/student"
             label={t('common.nav.home')}
             current={pathname === '/student'}
+            onNavigate={onNavigate}
+          />
+          <Item
+            to="/student/inbox"
+            label={t('common.nav.inbox')}
+            current={pathname === '/student/inbox'}
+            badge={
+              unread > 0
+                ? { text: String(unread), label: t('common.nav.badge.unread', { count: unread }) }
+                : null
+            }
             onNavigate={onNavigate}
           />
         </Group>

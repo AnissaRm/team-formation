@@ -33,6 +33,7 @@ import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
 import { TeamDetailsPage } from '../features/instructor/TeamDetailsPage';
+import { InboxPage } from '../features/notifications/InboxPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -83,6 +84,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'inbox', element: <InboxPage /> },
                   { path: 'projects', element: <ProjectsPage /> },
                   { path: 'projects/:id/requirements', element: <RequirementsPage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },

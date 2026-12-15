@@ -34,9 +34,12 @@ describe('AppLayout', () => {
     expect(within(nav).getByRole('link', { name: 'Databases Group Assignment' })).toBeVisible();
     expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
-    // Inbox does not exist yet (Anissa, 9 Dec); Account is in the account menu.
-    for (const name of ['Inbox', 'Account'])
-      expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
+    // Inbox with its unread count (shell spec, 9 Dec); Account is in the account menu.
+    expect(await within(nav).findByRole('link', { name: 'Inbox, 2 unread' })).toHaveAttribute(
+      'href',
+      '/student/inbox',
+    );
+    expect(within(nav).queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(await screen.findByRole('menuitem', { name: 'My profile' })).toHaveAttribute(

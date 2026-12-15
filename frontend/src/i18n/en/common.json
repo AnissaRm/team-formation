@@ -2,6 +2,7 @@
   "app": { "title": "Ekip" },
   "nav": {
     "home": "Home",
+    "inbox": "Inbox",
     "profile": "My profile",
     "account": "Account",
     "dashboard": "Home",
@@ -25,7 +26,9 @@
       "waiting_other": "{{count}} waiting",
       "warnings": "Draft has warnings",
       "toAdd_one": "{{count}} you could add",
-      "toAdd_other": "{{count}} you could add"
+      "toAdd_other": "{{count}} you could add",
+      "unread_one": "{{count}} unread",
+      "unread_other": "{{count}} unread"
     },
     "links": {
       "title": "Your links",
