@@ -77,7 +77,9 @@ def mark_succeeded(session: Session, run: GenerationRun, now: datetime) -> None:
 
 
 def mark_failed(session: Session, run: GenerationRun, error_code: str, now: datetime) -> None:
-    """error_code: SOLVER_ERROR, TEAM_SIZE_NOT_POSSIBLE, NO_ALTERNATIVE_FOUND or INTERNAL_ERROR."""
+    """error_code: SOLVER_ERROR, TEAM_SIZE_NOT_POSSIBLE, NO_ALTERNATIVE_FOUND, INTERNAL_ERROR,
+    or for an alternatives run whose draft changed meanwhile: STALE_REVISION, NO_DRAFT or
+    PROJECT_PUBLISHED."""
     run.status = "failed"
     run.error_code = error_code
     run.finished_at = now
