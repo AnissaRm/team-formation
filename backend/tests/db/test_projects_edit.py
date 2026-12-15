@@ -274,7 +274,8 @@ def test_only_the_owner_edits(app, w):
 
 # ------------------------------------------------------------------ class list
 def test_remove_student_withdraws_their_requests(app, w):
-    """REQ-38, REQ-40: removed; their requests withdrawn; the other students notified."""
+    """REQ-38, REQ-40, flow 15a: removed; their requests withdrawn; every affected student
+    notified, the removed one included (one notice per request, with the other's name)."""
     pending = _request(w, w.ali, w.ece)
     accepted = _request(w, w.deniz, w.ali, accept=True)
     entry = _entry(w, w.ali)
@@ -284,7 +285,10 @@ def test_remove_student_withdraws_their_requests(app, w):
     assert (_status(w, pending), _status(w, accepted)) == ("withdrawn", "withdrawn")
     assert len(_notes(w, w.ece, "request_withdrawn")) == 1
     assert len(_notes(w, w.deniz, "request_withdrawn")) == 1
-    assert _notes(w, w.ali, "request_withdrawn") == []
+    assert sorted(p["otherStudentName"] for _, p in _notes(w, w.ali, "request_withdrawn")) == [
+        "Deniz Ak",
+        "Ece Demir",
+    ]
     assert as_user(app, w.ali).get(f"/api/v1/projects/{w.project.id}").status_code == 404
     again = c.delete(f"/api/v1/projects/{w.project.id}/class-list/{entry.id}", headers=FETCH)
     assert again.status_code == 404
