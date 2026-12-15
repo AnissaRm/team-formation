@@ -24,7 +24,7 @@ from sqlalchemy import func, select
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import create_session_token
-from app.db.models import Notification, Project, TeamConfiguration
+from app.db.models import Notification, Project, TeamConfiguration, TeamMember
 from app.db.repositories import catalog, profiles, users
 from app.db.repositories import configurations as config_repo
 from app.db.repositories import projects as project_repo
@@ -246,9 +246,53 @@ def test_unplaced_student_blocks_publication(app, w):
     assert [(b["kind"], b["email"], b["fullName"]) for b in body["blocking"]] == [
         ("unplaced", late.email, "Eda")
     ]
+    assert body["revision"] == 2  # D34: adding a student changes the draft (#83)
+    r = _publish(app, w, revision=body["revision"])
+    assert (r.status_code, r.json()) == (409, {"error": {"code": "PUBLICATION_BLOCKED"}})
+    assert w.db.get(Project, w.project.id).published_at is None
+
+
+def test_member_of_another_project_blocks_publication(app, w):
+    """REQ-63, flow 3a, SEC-2: a team member whose entry belongs to another project (the
+    foreign key only checks that the entry exists). The check reports it by its entry ID,
+    without that project's name or email, evaluates only this project's students, and
+    publishing is refused."""
+    other = _account(w.db, f"baska.{RUN}@medipol.edu.tr", "Baska", "instructor")
+    zeynep = _account(w.db, std("zeynep"), "Zeynep Gizli")
+    elsewhere = project_repo.create(
+        w.db,
+        instructor_id=other.id,
+        data=NewProject(
+            title="Other course",
+            course_name="Other",
+            description=None,
+            min_team_size=2,
+            max_team_size=3,
+            lock_at=LOCK,
+        ),
+    )
+    (stranger,) = project_repo.add_class_list_entries(w.db, elsewhere.id, [zeynep.email])
+    draft = config_repo.get_current(w.db, w.project.id)
+    team1 = config_repo.get_teams(w.db, draft.id)[0]
+    w.db.add(TeamMember(configuration_id=draft.id, team_id=team1.team_id, entry_id=stranger.id))
+    w.db.flush()
+
+    r = _check(app, w)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["canPublish"] is False
+    assert body["blocking"] == [
+        {"kind": "not_on_class_list", "entryId": str(stranger.id), "email": "", "fullName": None}
+    ]
+    assert "Zeynep" not in r.text and zeynep.email not in r.text
+    assert [[m["email"] for m in t["members"]] for t in body["teams"]] == [
+        [w.ali.email, w.bora.email],
+        [w.cem.email, w.deniz.email],
+    ]
     r = _publish(app, w)
     assert (r.status_code, r.json()) == (409, {"error": {"code": "PUBLICATION_BLOCKED"}})
     assert w.db.get(Project, w.project.id).published_at is None
+    assert w.db.scalar(select(func.count()).select_from(Notification)) == 0
 
 
 # ------------------------------------------------------------------ publish (REQ-64 - 66)

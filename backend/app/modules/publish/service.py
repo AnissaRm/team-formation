@@ -7,7 +7,9 @@ GET /projects/{id}/publication-check (steps 2 - 4) and POST /projects/{id}/publi
   current_teams() (Liwa's evaluator on the project's snapshots, the same rules as View
   Team Explanation & Gap Analysis, step 3).
 - Blocking problems (REQ-63, flow 3a): class-list entries in no team, in two teams, or team
-  members not on the class list.
+  members not on the class list. Members are checked against this project's class list
+  before the evaluation, so an entry of another project is reported (without its name or
+  email) and never evaluated.
 - Warnings (REQ-64, flow 4a): per team, in this order: size outside the limits, required
   skills not covered, experience not met, preferred roles not met, shared hours not met.
   The params match the front end's mock (frontend/src/mocks/publication.ts).
@@ -22,7 +24,9 @@ GET /projects/{id}/publication-check (steps 2 - 4) and POST /projects/{id}/publi
 
 from __future__ import annotations
 
+import uuid
 from collections import Counter
+from dataclasses import replace
 
 from sqlalchemy.orm import Session
 
@@ -33,7 +37,7 @@ from app.db.repositories import configurations as config_repo
 from app.db.repositories import lock as lock_repo
 from app.db.repositories import projects as project_repo
 from app.modules.generation.schemas import ConfigurationOut, TeamOut
-from app.modules.generation.service import current_teams
+from app.modules.generation.service import configuration_view
 from app.modules.notifications.service import commit_and_notify_teams
 from app.modules.projects.locking import lock_if_due
 from app.modules.publish.schemas import (
@@ -46,15 +50,17 @@ from app.modules.publish.schemas import (
 
 
 # ------------------------------------------------------------------ check (REQ-63, 64)
-def _blocking(db: Session, project: Project, config: ConfigurationOut) -> list[BlockingProblem]:
-    """REQ-63, flow 3a: who is in no team, in two teams, or in a team but not on the list."""
+def _blocking(config: ConfigurationOut, off_list: list[uuid.UUID]) -> list[BlockingProblem]:
+    """REQ-63, flow 3a: who is in no team, in two teams, or in a team but not on the list.
+
+    An entry of another project is shown by its ID only: its name and email belong to
+    that project, not to this instructor's."""
     problems = [
         BlockingProblem(kind="unplaced", entry_id=m.entry_id, email=m.email, full_name=m.full_name)
         for m in config.unplaced_entries
     ]
     members = [m for team in config.teams for m in team.members]
     counts = Counter(m.entry_id for m in members)
-    on_list = config_repo.entry_infos(db, project.id).keys()
     seen = set()
     for m in members:
         if m.entry_id in seen:
@@ -66,15 +72,10 @@ def _blocking(db: Session, project: Project, config: ConfigurationOut) -> list[B
                     kind="in_two_teams", entry_id=m.entry_id, email=m.email, full_name=m.full_name
                 )
             )
-        if m.entry_id not in on_list:  # cannot happen (ON DELETE CASCADE); still checked
-            problems.append(
-                BlockingProblem(
-                    kind="not_on_class_list",
-                    entry_id=m.entry_id,
-                    email=m.email,
-                    full_name=m.full_name,
-                )
-            )
+    problems += [
+        BlockingProblem(kind="not_on_class_list", entry_id=e, email="", full_name=None)
+        for e in off_list
+    ]
     return problems
 
 
@@ -110,8 +111,18 @@ def publication_check(db: Session, project: Project) -> PublicationCheck:
     """GET /projects/{id}/publication-check (REQ-63, 64, steps 2 - 4). NO_DRAFT if there
     are no teams (flow 2a)."""
     lock_if_due(db, project)
-    config = current_teams(db, project)
-    blocking = _blocking(db, project, config)
+    configuration = config_repo.get_current(db, project.id)
+    if configuration is None:
+        raise AppError("NO_DRAFT", 409)
+    # Members are checked against this project's class list first (REQ-63): the
+    # evaluation only knows this project's snapshots, and another project's entry must not
+    # be named here.
+    infos = config_repo.entry_infos(db, project.id)
+    rows = config_repo.get_teams(db, configuration.id)
+    off_list = list(dict.fromkeys(e for row in rows for e in row.entry_ids if e not in infos))
+    rows = [replace(row, entry_ids=tuple(e for e in row.entry_ids if e in infos)) for row in rows]
+    config = configuration_view(db, configuration, rows, infos=infos)
+    blocking = _blocking(config, off_list)
     return PublicationCheck(
         revision=config.revision,
         can_publish=not blocking,
