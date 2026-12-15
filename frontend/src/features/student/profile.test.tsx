@@ -72,6 +72,21 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     expect(within(section(/^Working preferences/)).getByRole('heading')).not.toHaveTextContent('*');
   });
 
+  it('3a: skills and preferred roles can only be chosen from the shared lists', async () => {
+    await openProfile();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Select skill' }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
+      db.skills.map((skill) => skill.name).sort(),
+    );
+    expect(
+      within(section(/^Roles you'd like/))
+        .getAllByRole('checkbox')
+        .map((option) => option.getAttribute('value'))
+        .sort(),
+    ).toEqual(db.teamRoles.map((role) => role.id).sort());
+  });
+
   it('7: a complete profile is saved, the toast says so, and the form shows the refetched values (REL-3)', async () => {
     await openProfile();
     const user = userEvent.setup();
@@ -92,6 +107,42 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
       expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument(),
     );
     expect(screen.getByText(/last saved/)).toBeInTheDocument();
+  });
+
+  it("7b: saving the live profile does not replace a locked project's snapshot", async () => {
+    await openProfile(seedSavedProfile);
+    const lockedSnapshot =
+      'Databases Group Assignment: locked 4 Dec 2026, 23:59, uses the version saved 18 Nov 2026, 13:00';
+    expect(await screen.findByText(lockedSnapshot)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
+    expect(screen.getByText(lockedSnapshot)).toBeInTheDocument();
+  });
+
+  it('7c: repeated Save clicks during a slow response submit one update', async () => {
+    let calls = 0;
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    server.use(
+      http.put(PROFILE, async () => {
+        calls += 1;
+        await waiting;
+        return HttpResponse.json(db.profile);
+      }),
+    );
+    await openProfile(seedSavedProfile);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+    const save = screen.getByRole('button', { name: 'Save profile' });
+    await user.click(save);
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(calls).toBe(1);
+    finish();
+    expect(await screen.findByText('Profile saved')).toBeInTheDocument();
   });
 
   it('6a: a chosen skill without a level is caught before anything is sent', async () => {
