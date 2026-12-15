@@ -11,7 +11,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -239,4 +239,131 @@ def test_a_new_generation_removes_the_alternatives(db_session):
     project, ids = _project(db_session)
     _start(db_session, project)
     config_repo.replace_draft(db_session, project.id, [ids[:3], ids[3:]])
+    assert config_repo.get_alternatives(db_session, project.id) == []
+
+
+# ------------------------------------------------------------------ changes during the solve
+def _change_during_solve(monkeypatch, change, *, finds: bool = True) -> None:
+    """The first engine call runs `change` first, as another request would while the job
+    solves without the project lock. The changes are core UPDATEs that do not touch the
+    objects this session already loaded, like a commit from another transaction.
+    finds=False: the engine then finds no alternative at all (NoAlternativeFound)."""
+    real = engine.generate
+    done = []
+
+    def generate(*args, **kwargs):
+        if not done:
+            done.append(True)
+            change()
+        if not finds:
+            raise engine.NoAlternativeFound("none left")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "generate", generate)
+
+
+def test_draft_changed_during_the_job_discards_the_results(db_session, monkeypatch):
+    """Liwa's review of #86 (REQ-51, 3c): a Modify Teams save or a class-list change raises
+    the draft's revision while the engine runs. The new alternatives are discarded, the run
+    fails with STALE_REVISION, and the draft and the earlier alternatives stay."""
+    project, _ = _project(db_session)
+    _start(db_session, project)
+    earlier = [a.id for a in config_repo.get_alternatives(db_session, project.id)]
+    draft = _draft(db_session, project)
+    draft_id, revision = draft.id, draft.revision
+
+    def save_a_change_elsewhere():
+        db_session.execute(
+            update(TeamConfiguration)
+            .where(TeamConfiguration.id == draft_id)
+            .values(revision=TeamConfiguration.revision + 1)
+            .execution_options(synchronize_session=False)
+        )
+
+    _change_during_solve(monkeypatch, save_a_change_elsewhere)
+    run = _start(db_session, project)
+    assert (run.status, run.error_code) == ("failed", "STALE_REVISION")
+    assert [a.id for a in config_repo.get_alternatives(db_session, project.id)] == earlier
+    now = config_repo.get_current(db_session, project.id, refresh=True)
+    assert (now.id, now.kind, now.revision) == (draft_id, "draft", revision + 1)
+
+
+def test_published_during_the_job_saves_nothing(db_session, monkeypatch):
+    """Liwa's review of #86 (2b, REQ-66): the instructor publishes while the engine runs.
+    Nothing is saved, so no alternatives appear after publication, and the run fails with
+    PROJECT_PUBLISHED."""
+    project, _ = _project(db_session)
+    draft_id = _draft(db_session, project).id
+
+    def publish_elsewhere():
+        db_session.execute(
+            update(Project)
+            .where(Project.id == project.id)
+            .values(published_at=NOW)
+            .execution_options(synchronize_session=False)
+        )
+        db_session.execute(
+            update(TeamConfiguration)
+            .where(TeamConfiguration.id == draft_id)
+            .values(kind="published")
+            .execution_options(synchronize_session=False)
+        )
+
+    _change_during_solve(monkeypatch, publish_elsewhere)
+    run = _start(db_session, project)
+    assert (run.status, run.error_code) == ("failed", "PROJECT_PUBLISHED")
+    assert config_repo.get_alternatives(db_session, project.id) == []
+
+
+def test_draft_changed_during_a_solve_that_finds_nothing(db_session, monkeypatch):
+    """Liwa's second review of #86 (3c): the engine finds no alternative, but meanwhile the
+    draft's revision was raised. The run fails with STALE_REVISION, not
+    NO_ALTERNATIVE_FOUND (that answer was about a draft that no longer exists), and the
+    draft and the earlier alternatives stay."""
+    project, _ = _project(db_session)
+    _start(db_session, project)
+    earlier = [a.id for a in config_repo.get_alternatives(db_session, project.id)]
+    draft = _draft(db_session, project)
+    draft_id, revision = draft.id, draft.revision
+
+    def save_a_change_elsewhere():
+        db_session.execute(
+            update(TeamConfiguration)
+            .where(TeamConfiguration.id == draft_id)
+            .values(revision=TeamConfiguration.revision + 1)
+            .execution_options(synchronize_session=False)
+        )
+
+    _change_during_solve(monkeypatch, save_a_change_elsewhere, finds=False)
+    run = _start(db_session, project)
+    assert (run.status, run.error_code) == ("failed", "STALE_REVISION")
+    assert [a.id for a in config_repo.get_alternatives(db_session, project.id)] == earlier
+    now = config_repo.get_current(db_session, project.id, refresh=True)
+    assert (now.id, now.kind, now.revision) == (draft_id, "draft", revision + 1)
+
+
+def test_published_during_a_solve_that_finds_nothing(db_session, monkeypatch):
+    """Liwa's second review of #86 (2b, REQ-66): the engine finds no alternative, but
+    meanwhile the instructor published. The run fails with PROJECT_PUBLISHED, not
+    NO_ALTERNATIVE_FOUND, and nothing is saved."""
+    project, _ = _project(db_session)
+    draft_id = _draft(db_session, project).id
+
+    def publish_elsewhere():
+        db_session.execute(
+            update(Project)
+            .where(Project.id == project.id)
+            .values(published_at=NOW)
+            .execution_options(synchronize_session=False)
+        )
+        db_session.execute(
+            update(TeamConfiguration)
+            .where(TeamConfiguration.id == draft_id)
+            .values(kind="published")
+            .execution_options(synchronize_session=False)
+        )
+
+    _change_during_solve(monkeypatch, publish_elsewhere, finds=False)
+    run = _start(db_session, project)
+    assert (run.status, run.error_code) == ("failed", "PROJECT_PUBLISHED")
     assert config_repo.get_alternatives(db_session, project.id) == []

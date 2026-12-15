@@ -38,7 +38,7 @@ test.describe('E2E-1 Register and log in', () => {
     // 2. Open the verification link: the account is active and Log In comes next
     await page.goto(await verificationLink(page, email));
     await expect(page.getByRole('heading', { name: 'Your email is verified' })).toBeVisible();
-    await page.getByRole('button', { name: 'Log in to continue' }).click();
+    await page.getByRole('link', { name: 'Log in to continue' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     // 3. Log in: student home with the project list (or "no projects")

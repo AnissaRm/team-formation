@@ -36,6 +36,7 @@ describe('Find Teammates · Suggested (REQ-14 – 17)', () => {
         'Best fit for you and this project first, by skills, roles and shared hours.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Suggested', level: 2 })).toBeInTheDocument(); // USE-3
     expect(screen.getByText('Your links')).toBeInTheDocument();
     expect(screen.getByText('1 of 2')).toBeInTheDocument(); // Ayla's pending request
     const names = within(list)

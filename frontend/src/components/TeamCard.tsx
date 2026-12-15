@@ -20,8 +20,10 @@ export interface TeamCardMember {
   details?: string;
   /** Only rendered when passed: the page decides who may see it (SEC-3, SEC-4). */
   email?: string;
-  /** No profile saved before the lock (D5). */
+  /** No profile saved before the lock (D5). Instructor view only. */
   incomplete?: boolean;
+  /** A neutral line under the member, e.g. "No skills or roles listed" (student view). */
+  note?: string;
 }
 
 export interface TeamCardProps {
@@ -33,6 +35,8 @@ export interface TeamCardProps {
   members: TeamCardMember[];
   /** Slots where every member is free (day * 24 + hour, Monday = 0). Omit to hide the section. */
   sharedSlots?: readonly number[];
+  /** The title's level: 2 right under the page's h1, 3 (the default) inside a section. */
+  headingLevel?: 2 | 3;
   /** e.g. "Malek and Samar linked through a request, so they stay together." */
   note?: ReactNode;
 }
@@ -41,16 +45,25 @@ export interface TeamCardProps {
  * One team (Figma frames 17 and 26). Presentational only: it shows exactly the fields it is
  * given, never fetches and never decides who may see what.
  */
-export function TeamCard({ number, subtitle, action, members, sharedSlots, note }: TeamCardProps) {
+export function TeamCard({
+  number,
+  subtitle,
+  action,
+  members,
+  sharedSlots,
+  headingLevel = 3,
+  note,
+}: TeamCardProps) {
   const { t, i18n } = useTranslation();
   const phone = useMediaQuery('(max-width: 600px)');
   const title = t('components.team.title', { number });
+  const Title = `h${headingLevel}` as const;
 
   return (
     <Card label={title}>
       <header className="ek-card-header ek-team-header">
         <div className="ek-card-header-text">
-          <h3 className="ek-card-title">{title}</h3>
+          <Title className="ek-card-title">{title}</Title>
           {subtitle && <p className="ek-team-subtitle">{subtitle}</p>}
         </div>
         {action}
@@ -70,15 +83,19 @@ export function TeamCard({ number, subtitle, action, members, sharedSlots, note 
                 </p>
                 {member.role && <p className="ek-team-meta">{member.role}</p>}
                 {member.skills && member.skills.length > 0 && (
-                  <ul className="ek-team-skills">
-                    {member.skills.map((skill) => (
-                      <li key={skill.name} className="ek-team-skill">
-                        {skill.name} · {skill.level}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <span className="ek-card-label">{t('components.team.skills')}</span>
+                    <ul className="ek-team-skills">
+                      {member.skills.map((skill) => (
+                        <li key={skill.name} className="ek-team-skill">
+                          {skill.name} · {skill.level}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
                 {member.details && <p className="ek-team-meta">{member.details}</p>}
+                {member.note && <p className="ek-team-meta">{member.note}</p>}
                 {member.email && (
                   <a className="ek-team-email" href={`mailto:${member.email}`}>
                     {member.email}

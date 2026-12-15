@@ -3,9 +3,10 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { client, fieldErrorMessages, hasErrorCode, unwrapEmpty } from '../../api';
-import { Button, PasswordField } from '../../components';
+import { Button, ButtonLink, PasswordField } from '../../components';
 import { AuthMessage } from './AuthLayout';
 import { authErrorText } from './authErrors';
+import { FocusHeading } from './FocusHeading';
 
 /**
  * Reset password (Figma frame 05; REQ-5). The token comes from the link in the email:
@@ -20,18 +21,17 @@ export function ResetPasswordPage() {
     mutationFn: (value: string) =>
       unwrapEmpty(client.POST('/auth/reset-password', { body: { token, password: value } })),
     meta: { silent: true }, // this page shows its own message
-    // No session is created: Log In comes next.
-    onSuccess: () => void navigate('/login'),
+    // No session is created: Log In comes next, and says that the password was saved.
+    onSuccess: () => void navigate('/login', { state: { passwordReset: true } }),
   });
 
   // 10c: no token, or the server says it is invalid or expired.
   if (!token || hasErrorCode(save.error, 'TOKEN_INVALID_OR_EXPIRED')) {
     return (
       <>
-        <h1>{t('auth.reset.expired.title')}</h1>
-        <Button onClick={() => void navigate('/forgot-password')}>
-          {t('auth.reset.expired.requestNew')}
-        </Button>
+        <FocusHeading>{t('auth.reset.expired.title')}</FocusHeading>
+        <p className="ek-auth-muted">{t('auth.reset.expired.body')}</p>
+        <ButtonLink to="/forgot-password">{t('auth.reset.expired.requestNew')}</ButtonLink>
       </>
     );
   }

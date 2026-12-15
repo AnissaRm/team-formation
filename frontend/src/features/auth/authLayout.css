@@ -94,6 +94,12 @@
 
 .ek-auth-card p {
   margin: 0;
+  overflow-wrap: anywhere; /* a long email address must not leave the card */
+}
+
+/* The result headings take the focus from code; they are not a control. */
+.ek-auth-card h1:focus {
+  outline: none;
 }
 
 .ek-auth-card form {
@@ -137,6 +143,16 @@
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-top: var(--space-2);
+}
+
+/* Phone (the shell's breakpoint, D36): links at least 44 px tall, like the buttons. */
+@media (max-width: 47.99em) {
+  .ek-auth-card a:not(.ek-btn) {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
 }
 
 /* Phone: the hero becomes a header above the form. */

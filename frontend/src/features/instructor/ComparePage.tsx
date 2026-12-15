@@ -130,7 +130,8 @@ function CompareView({ project }: { project: Project }) {
             kind="secondary"
             onClick={() => start.mutate()}
             loading={start.isPending}
-            disabled={running || alternatives.isError}
+            // Not while a run is going, the options load, or they could not be loaded (part 3 review).
+            disabled={running || alternatives.isPending || alternatives.isError}
           >
             {t('comparePage.generate')}
           </Button>

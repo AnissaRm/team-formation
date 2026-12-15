@@ -9,11 +9,13 @@ import { renderAuth } from './renderAuth';
 describe('Verify (Register / Log In, REQ-3)', () => {
   it('8–9: a valid link activates the account and leads to Log in', async () => {
     const { router } = renderAuth('/verify?token=valid');
-    expect(
-      await screen.findByRole('heading', { name: 'Your email is verified' }),
-    ).toBeInTheDocument();
+    // USE-3: the result takes the focus, so it is announced after "Checking your link…".
+    expect(await screen.findByRole('heading', { name: 'Your email is verified' })).toHaveFocus();
     expect(screen.getByText('Welcome to Ekip. Your account is active.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Log in to continue' }));
+    // A link, not a button (Safa, #84).
+    const toLogin = screen.getByRole('link', { name: 'Log in to continue' });
+    expect(toLogin).toHaveAttribute('href', '/login');
+    await userEvent.click(toLogin);
     expect(router.state.location.pathname).toBe('/login');
   });
 
@@ -25,6 +27,30 @@ describe('Verify (Register / Log In, REQ-3)', () => {
     await userEvent.type(screen.getByLabelText('University email'), 'ada@std.medipol.edu.tr');
     await userEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
     expect(await screen.findByText('We sent a new link. Check your inbox.')).toBeInTheDocument();
+  });
+
+  it('6a/7a: the expired page says how long links work and leads back to Log in', async () => {
+    const { router } = renderAuth('/verify?token=expired');
+    await screen.findByRole('heading', { name: "This link has expired or isn't valid." });
+    expect(
+      screen.getByText('Verification links work for 24 hours. Enter your email to get a new one.'),
+    ).toBeInTheDocument();
+    const back = screen.getByRole('link', { name: 'Back to log in' });
+    expect(back).toHaveAttribute('href', '/login');
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('6a/7a: the expired page is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    const { router } = renderAuth('/verify');
+    expect(
+      screen.getByText(
+        'Doğrulama bağlantıları 24 saat geçerlidir. Yeni bir bağlantı almak için e-postanızı girin.',
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Girişe dön' }));
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('6a/7a: a link without a token is treated as not valid, without calling the server', () => {

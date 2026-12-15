@@ -128,6 +128,7 @@ describe('initialsOf', () => {
     expect(initialsOf('ilker yıldız', 'en')).toBe('IY');
     expect(initialsOf('  ada  lovelace byron ', 'en')).toBe('AL');
     expect(initialsOf('', 'en')).toBe('');
+    expect(initialsOf('ayla.demir@std.medipol.edu.tr', 'en')).toBe('AD');
   });
 });
 

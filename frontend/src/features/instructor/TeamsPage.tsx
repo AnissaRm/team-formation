@@ -9,6 +9,8 @@ import {
   Title,
   VisuallyHidden,
 } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { errorMessage, hasErrorCode, type Schemas } from '../../api';
@@ -24,7 +26,9 @@ import { currentLanguage } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
 import { useInstructorProject } from './api';
 import { ButtonLink } from './ButtonLink';
+import { generationPolling } from './generation';
 import {
+  teamsKey,
   metStatus,
   rowTone,
   shortName,
@@ -65,7 +69,8 @@ const KIND: Record<CriterionStatus, StatusKind> = {
  */
 export function TeamsPage() {
   const { id = '' } = useParams();
-  const project = useInstructorProject(id);
+  // Polled while a run is going, so the actions come back when it ends (part 3 review, frame 23).
+  const project = useInstructorProject(id, generationPolling.intervalMs);
   return <QueryBoundary query={project}>{(data) => <TeamsView project={data} />}</QueryBoundary>;
 }
 
@@ -76,6 +81,16 @@ function TeamsView({ project }: { project: Project }) {
   const navState = useLocation().state as TeamsPageState | null;
   const justPublished = navState?.published === true;
   const notNotified = justPublished && navState?.notificationFailed === true;
+  const generating = project.state === 'generating';
+
+  // A run that ends while this page is open replaces the draft: show the new one.
+  const queryClient = useQueryClient();
+  const wasGenerating = useRef(generating);
+  useEffect(() => {
+    if (wasGenerating.current && !generating)
+      void queryClient.invalidateQueries({ queryKey: teamsKey(project.id), exact: true });
+    wasGenerating.current = generating;
+  }, [generating, project.id, queryClient]);
 
   let body;
   if (teams.isPending) {
@@ -90,13 +105,7 @@ function TeamsView({ project }: { project: Project }) {
         <p>
           <strong>{t('teamsPage.noDraft.title')}</strong>
         </p>
-        <p>
-          {t(
-            project.state === 'generating'
-              ? 'teamsPage.noDraft.generating'
-              : 'teamsPage.noDraft.body',
-          )}
-        </p>
+        <p>{t(generating ? 'teamsPage.noDraft.generating' : 'teamsPage.noDraft.body')}</p>
         <ButtonLink to={projectPath}>{t('teamsPage.noDraft.action')}</ButtonLink>
       </div>
     );
@@ -112,7 +121,9 @@ function TeamsView({ project }: { project: Project }) {
       </Notice>
     );
   } else {
-    body = <ConfigurationView project={project} configuration={teams.data} />;
+    body = (
+      <ConfigurationView project={project} configuration={teams.data} generating={generating} />
+    );
   }
 
   return (
@@ -206,9 +217,12 @@ export function TeamsHeader({
 function ConfigurationView({
   project,
   configuration,
+  generating,
 }: {
   project: Project;
   configuration: Configuration;
+  /** A run is going: the draft is about to be replaced, so nothing can be started from it. */
+  generating: boolean;
 }) {
   const { t } = useTranslation();
   const base = `/instructor/projects/${project.id}`;
@@ -231,17 +245,26 @@ function ConfigurationView({
         {!published && (
           <Group gap="sm">
             {linkedScreens.compare && (
-              <ButtonLink to={`${base}/teams/compare`} kind="secondary">
+              <ActionLink to={`${base}/teams/compare`} kind="secondary" disabled={generating}>
                 {t('teamsPage.actions.compare')}
-              </ButtonLink>
+              </ActionLink>
             )}
-            <ButtonLink to={base} kind="secondary">
+            <ActionLink to={base} kind="secondary" disabled={generating}>
               {t('teamsPage.actions.regenerate')}
-            </ButtonLink>
-            <ButtonLink to={`${base}/teams/publish`}>{t('teamsPage.actions.publish')}</ButtonLink>
+            </ActionLink>
+            <ActionLink to={`${base}/teams/publish`} disabled={generating}>
+              {t('teamsPage.actions.publish')}
+            </ActionLink>
           </Group>
         )}
       </Group>
+
+      {/* USE-5: the disabled actions say why, and when they come back. */}
+      {generating && (
+        <Notice tone="info">
+          <p>{t('teamsPage.generating')}</p>
+        </Notice>
+      )}
 
       {/* REQ-63: a student added after generation is in no team, which blocks publishing. */}
       {unplacedEntries.length > 0 && (
@@ -253,7 +276,7 @@ function ConfigurationView({
               names: unplacedEntries.map((m) => m.fullName ?? m.email).join(', '),
             })}
           </p>
-          {linkedScreens.modify && (
+          {linkedScreens.modify && !generating && (
             <Group>
               <ButtonLink to={`${base}/teams/modify`} kind="secondary" size="sm">
                 {t('teamsPage.unplaced.action', { count: unplacedEntries.length })}
@@ -310,13 +333,38 @@ function ConfigurationView({
             {t('teamsPage.count', { count: teams.length })}
           </Text>
           {linkedScreens.modify && (
-            <ButtonLink to={`${base}/teams/modify`} kind="secondary">
+            <ActionLink to={`${base}/teams/modify`} kind="secondary" disabled={generating}>
               {t(published ? 'teamsPage.actions.modify' : 'teamsPage.actions.edit')}
-            </ButtonLink>
+            </ActionLink>
           )}
         </Group>
       </div>
     </Stack>
+  );
+}
+
+/** A ButtonLink, or the same button disabled (not a link) while it cannot be used (REL-2). */
+function ActionLink({
+  to,
+  kind,
+  disabled,
+  children,
+}: {
+  to: string;
+  kind?: 'primary' | 'secondary';
+  disabled: boolean;
+  children: string;
+}) {
+  if (disabled)
+    return (
+      <Button kind={kind} disabled>
+        {children}
+      </Button>
+    );
+  return (
+    <ButtonLink to={to} kind={kind}>
+      {children}
+    </ButtonLink>
   );
 }
 

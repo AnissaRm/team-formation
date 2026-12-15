@@ -19,7 +19,10 @@ Generate Teams runs in the background (Back-End tab, step 4; decision D35):
 5. Compare Alternatives (REQ-51 - 54): Liwa's POST /projects/{id}/alternative-runs
    calls start_alternatives(), which starts a run of kind "alternatives" on the same
    thread. Its job (_execute_alternatives) saves up to two alternatives of the current
-   draft and never touches the draft. GET /generation-runs/{runId} reports it too.
+   draft and never touches the draft. It saves them only if, with the project locked again
+   after the solve, the same unpublished draft is still at the same revision; otherwise
+   nothing is saved and the run fails (Liwa's review of #86). GET /generation-runs/{runId}
+   reports it too.
 
 Why a thread and not a process (D35): CP-SAT solves in C++ without holding Python's GIL,
 so the API keeps answering during a run; one worker means one run at a time on our
@@ -57,7 +60,7 @@ from app.modules.generation.schemas import (
     TeamMemberOut,
     TeamOut,
 )
-from app.modules.profiles.lock_job import ensure_locked
+from app.modules.projects.locking import lock_if_due
 
 log = logging.getLogger(__name__)
 
@@ -104,8 +107,10 @@ def start_generation(
     project = run_repo.get_project_for_update(session, project.id)
     now = clock.now()
     # The lock date may have passed before the lock job's next minute: lock now, so the
-    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26).
-    ensure_locked(session, project)
+    # run uses the snapshots and pending requests expire first (REQ-12, REQ-26). If this
+    # request locked it and then answers an error below, the router keeps the lock
+    # (keep_lock_on_error, Sara's review of #50).
+    lock_if_due(session, project)
     if project.published_at is not None or (project.locked_at is None and now < project.lock_at):
         raise AppError("GENERATION_NOT_ALLOWED", 409)
 
@@ -231,16 +236,26 @@ def _execute_alternatives(
     teammates than the draft and than the alternative before it (engine avoid=), and gets
     time_limit_s / ALTERNATIVES, so all of them fit PERF-2's 60 s.
     3b: if the engine finds fewer, the ones found are kept (decided 9 Dec); if it finds
-    none, the run fails with NO_ALTERNATIVE_FOUND (REQ-54). Any failure keeps the draft and
-    the earlier alternatives (3a, 3c): they are replaced inside a savepoint.
+    none, the run fails with NO_ALTERNATIVE_FOUND (REQ-54), but only for a draft that is
+    still current (see below). Any failure keeps the draft and the earlier alternatives
+    (3a, 3c): they are replaced inside a savepoint.
+
+    The solve runs without the project lock (it can take 50 s), so meanwhile the instructor
+    may publish, save a Modify Teams change or change the class list. The draft's id and
+    revision are taken before solving; afterwards the project row is locked again (until the
+    job's commit) and the alternatives are saved only for that same unpublished draft at the
+    same revision. Otherwise they are discarded and the run fails (3c): STALE_REVISION
+    (the draft changed), NO_DRAFT (it is gone) or PROJECT_PUBLISHED (Liwa's review of #86).
+    This check runs even when the engine found nothing, so a run whose draft changed or was
+    published says so instead of NO_ALTERNATIVE_FOUND (Liwa's second review of #86).
     """
     error_code = None
     try:
         with session.begin_nested():  # a failure undoes everything written here
             draft = config_repo.get_current(session, run.project_id)
-            if draft is None or draft.kind != "draft":
-                error_code = "NO_DRAFT"  # published (or gone) since the POST
-            else:
+            error_code = _draft_problem(draft)  # published or gone since the POST
+            if error_code is None:
+                base = (draft.id, draft.revision)
                 data = load_generation_input(session, run.project_id)
                 avoid = [[list(t.entry_ids) for t in config_repo.get_teams(session, draft.id)]]
                 found = []
@@ -259,10 +274,11 @@ def _execute_alternatives(
                     except engine.NoAlternativeFound:
                         break
                     avoid.append(found[-1])
-                if found:
-                    config_repo.replace_alternatives(session, run.project_id, found)
-                else:
+                error_code = _still_current(session, run.project_id, base)
+                if error_code is None and not found:
                     error_code = "NO_ALTERNATIVE_FOUND"
+                elif error_code is None:
+                    config_repo.replace_alternatives(session, run.project_id, found)
     except engine.SolverError:
         error_code = "SOLVER_ERROR"
     except ValueError:  # the class list changed since the POST and no longer splits (D4)
@@ -274,6 +290,32 @@ def _execute_alternatives(
         run_repo.mark_succeeded(session, run, clock.now())
     else:
         run_repo.mark_failed(session, run, error_code, clock.now())
+
+
+def _draft_problem(configuration: TeamConfiguration | None) -> str | None:
+    """Why no alternatives can be made for the project's current configuration (2a, 2b)."""
+    if configuration is None:
+        return "NO_DRAFT"
+    if configuration.kind != "draft":
+        return "PROJECT_PUBLISHED"
+    return None
+
+
+def _still_current(
+    session: Session, project_id: uuid.UUID, base: tuple[uuid.UUID, int]
+) -> str | None:
+    """After the solve: lock the project row again and check that the draft `base`
+    (id, revision) the alternatives were made from is still the current, unpublished draft.
+    Reads fresh rows, not the ones this session loaded before the solve. Returns the reason
+    to discard the alternatives, or None to save them."""
+    project = run_repo.get_project_for_update(session, project_id)
+    if project is not None and project.published_at is not None:
+        return "PROJECT_PUBLISHED"
+    current = config_repo.get_current(session, project_id, refresh=True)
+    problem = _draft_problem(current)
+    if problem is None and (current.id, current.revision) != base:
+        problem = "STALE_REVISION"
+    return problem
 
 
 def fail_unfinished_runs(session_factory: Callable[[], Session] | None = None) -> None:
@@ -350,7 +392,7 @@ def configuration_view(
                 id=row.team_id,
                 number=row.number,
                 members=[member(e) for e in row.entry_ids],
-                evaluation=_evaluation_out(evaluation, skill_names, role_names),
+                evaluation=evaluation_out(evaluation, skill_names, role_names),
             )
             for row, evaluation in zip(team_rows, evaluations, strict=True)
         ],
@@ -377,7 +419,7 @@ def _run_out(run: GenerationRun) -> GenerationRunOut:
     )
 
 
-def _evaluation_out(
+def evaluation_out(
     evaluation: TeamEvaluation, skill_names: dict, role_names: dict
 ) -> TeamEvaluationOut:
     """TeamEvaluation (snake_case dataclass) -> the contract's JSON, with names."""

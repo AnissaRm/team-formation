@@ -1,29 +1,20 @@
 import { Loader } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { client, unwrap, type Schemas } from '../../api';
 import { useMe } from '../../app/session';
-import { Button, Card, CardFooter, CardHeader, CardSection, StatusBadge } from '../../components';
+import { Button, ButtonLink } from '../../components';
 import { currentLanguage } from '../../i18n';
 import { formatDateTime } from '../../i18n/format';
 import { dayPart, firstName, longDate } from './greeting';
+import { ProjectCard } from './ProjectCard';
+import { useStudentProjects, type StudentProjectItem as ProjectItem } from './projectsQuery';
 import './home.css';
-
-type ProjectItem = Schemas['StudentProjectListItem'];
-
-const studentProjectsKey = ['projects', 'student'] as const;
 
 /** Student Home (Figma frame 06; REQ-6, REQ-13, REQ-32). */
 export function HomePage() {
   const { t } = useTranslation();
   const me = useMe().data;
   const now = new Date();
-  const projects = useQuery({
-    queryKey: studentProjectsKey,
-    queryFn: () => unwrap(client.GET('/projects')) as Promise<ProjectItem[]>,
-    meta: { silent: true }, // this page shows its own error with Try again (USE-5)
-  });
+  const projects = useStudentProjects();
 
   return (
     <div className="ek-home">
@@ -79,7 +70,6 @@ export function HomePage() {
 /** Only what the list can tell today: an incomplete profile before the lock (D25 items come with the project page). */
 function Attention({ projects }: { projects: ProjectItem[] }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const items = projects.filter((p) => !p.profileComplete && p.state === 'open');
   if (items.length === 0) return null;
   return (
@@ -94,63 +84,12 @@ function Attention({ projects }: { projects: ProjectItem[] }) {
                 date: formatDateTime(p.lockAt),
               })}
             </p>
-            <Button kind="secondary" onClick={() => void navigate('/student/profile')}>
+            <ButtonLink to="/student/profile" kind="secondary">
               {t('student.home.projects.completeProfile')}
-            </Button>
+            </ButtonLink>
           </li>
         ))}
       </ul>
     </section>
   );
-}
-
-function ProjectCard({ project }: { project: ProjectItem }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const canComplete = !project.profileComplete && project.state === 'open';
-  // Published: the team page; otherwise Find Teammates (the student routes in the roadmap).
-  const projectPath = `/student/projects/${project.id}/${project.teamsPublished ? 'team' : 'teammates'}`;
-  return (
-    <Card label={project.title}>
-      <CardHeader eyebrow={project.courseName} title={project.title} />
-      <CardSection>
-        <p className="ek-home-muted">
-          {t('student.home.projects.lock', { date: formatDateTime(project.lockAt) })}
-        </p>
-        <div className="ek-home-badges">
-          {project.profileComplete ? (
-            <StatusBadge kind="positive" label={t('student.home.status.profileComplete')} />
-          ) : (
-            <StatusBadge kind="caution" label={t('student.home.status.profileIncomplete')} />
-          )}
-          <RequestsBadge project={project} />
-        </div>
-      </CardSection>
-      <CardFooter>
-        {canComplete ? (
-          <Button onClick={() => void navigate('/student/profile')}>
-            {t('student.home.projects.completeProfile')}
-          </Button>
-        ) : (
-          <Button onClick={() => void navigate(projectPath)}>
-            {t('student.home.projects.open')}
-          </Button>
-        )}
-      </CardFooter>
-    </Card>
-  );
-}
-
-function RequestsBadge({ project }: { project: ProjectItem }) {
-  const { t } = useTranslation();
-  if (project.teamsPublished) {
-    return <StatusBadge kind="info" label={t('student.home.status.published')} />;
-  }
-  if (project.findTeammates === 'open') {
-    return <StatusBadge kind="info" label={t('student.home.status.requestsOpen')} />;
-  }
-  if (project.findTeammates === 'off') {
-    return <StatusBadge kind="neutral" label={t('student.home.status.requestsOff')} />;
-  }
-  return <StatusBadge kind="neutral" label={t('student.home.status.requestsClosed')} />;
 }

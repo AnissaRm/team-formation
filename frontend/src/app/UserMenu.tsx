@@ -1,33 +1,42 @@
-import { Avatar, Menu, UnstyledButton } from '@mantine/core';
+import { Avatar, Box, Menu, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { initialsOf } from '../components';
+import { currentLanguage } from '../i18n';
 import { useLogout, type User } from './session';
 
-function initials(fullName: string): string {
-  return fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-}
-
+/**
+ * Avatar in the top bar: initials, and from 768 px the name and role ("Dr. Elif Kaya",
+ * "Instructor"). The menu holds My profile (students), Account and Log out.
+ */
 export function UserMenu({ user }: { user: User }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const logout = useLogout();
 
   return (
-    <Menu position="bottom-end" withinPortal>
+    <Menu position="bottom-end" withinPortal classNames={{ item: 'ek-header-menu-item' }}>
       <Menu.Target>
-        <UnstyledButton aria-label={t('common.header.userMenu')}>
-          <Avatar size="sm" radius="xl" color="blue">
-            {initials(user.fullName)}
+        <UnstyledButton aria-label={t('common.header.userMenu')} className="ek-header-user">
+          <Avatar size="sm" radius="xl" variant="filled">
+            {initialsOf(user.fullName, currentLanguage())}
           </Avatar>
+          <Box component="span" className="ek-header-user-name" visibleFrom="sm" aria-hidden>
+            <span>{user.fullName}</span>
+            <span className="ek-header-user-role">{t(`common.header.role.${user.role}`)}</span>
+          </Box>
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{t('common.header.signedInAs', { name: user.fullName })}</Menu.Label>
+        {user.role === 'student' && (
+          <Menu.Item component={Link} to="/student/profile">
+            {t('common.nav.profile')}
+          </Menu.Item>
+        )}
+        <Menu.Item component={Link} to="/account">
+          {t('common.nav.account')}
+        </Menu.Item>
         <Menu.Item
           disabled={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSuccess: () => void navigate('/login') })}

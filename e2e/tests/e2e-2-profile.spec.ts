@@ -9,7 +9,7 @@ const STUDENT = process.env.E2E_STUDENT ?? 'demo.student1@std.medipol.edu.tr';
 const TEXT = {
   en: {
     myProfile: 'My profile',
-    myProjects: 'My projects',
+    myProjects: 'Home',
     projectsTitle: 'Your projects',
     selectSkill: /^Select( skill)?$/, // the short label is used at 360 px
     skills: /^Skills/,
@@ -28,7 +28,7 @@ const TEXT = {
   },
   tr: {
     myProfile: 'Profilim',
-    myProjects: 'Projelerim',
+    myProjects: 'Ana sayfa',
     projectsTitle: 'Projeleriniz',
     selectSkill: /^(Beceri seçin|Seçin)$/,
     skills: /^Beceriler/,
@@ -40,7 +40,7 @@ const TEXT = {
     save: /^(Profili kaydet|Kaydet)$/,
     saved: 'Profil kaydedildi',
     unsaved: /^(Kaydedilmemiş değişiklikleriniz var|Kaydedilmemiş değişiklikler)$/,
-    removePython: 'Python becerisini kaldır',
+    removePython: 'Kaldır: Python',
     skillsMissing: 'Seviyesiyle birlikte en az bir beceri ekleyin.',
     nothingSaved: 'Bazı bölümlere bakmanız gerekiyor. Hiçbir şey kaydedilmedi.',
     hours: (n: number) => `${n} sa.`,

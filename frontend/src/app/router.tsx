@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import {
+  AccountPage,
   AuthLayout,
   ForgotPasswordPage,
   LoginPage,
@@ -7,7 +8,14 @@ import {
   ResetPasswordPage,
   VerifyPage,
 } from '../features/auth';
-import { FindTeammatesPage, HomePage, ProfilePage } from '../features/student';
+import {
+  FindTeammatesPage,
+  HomePage,
+  MyTeamPage,
+  ProfilePage,
+  ProjectsPage,
+  RequirementsPage,
+} from '../features/student';
 import { AppLayout } from './AppLayout';
 import { SamplePage } from './dev/SamplePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -24,6 +32,7 @@ import { ComparePage } from '../features/instructor/ComparePage';
 import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
+import { TeamDetailsPage } from '../features/instructor/TeamDetailsPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -74,11 +83,10 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'projects', element: <ProjectsPage /> },
+                  { path: 'projects/:id/requirements', element: <RequirementsPage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },
-                  {
-                    path: 'projects/:id/team',
-                    element: placeholder('myTeam', 'Lina', 'REQ-27 – 29'),
-                  },
+                  { path: 'projects/:id/team', element: <MyTeamPage /> },
                 ],
               },
               {
@@ -93,12 +101,11 @@ export const routes: RouteObject[] = [
                   { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   { path: 'projects/:id/teams/compare', element: <ComparePage /> },
                   { path: 'projects/:id/teams/modify', element: <ModifyTeamsPage /> },
-                  {
-                    path: 'projects/:id/teams/:teamId',
-                    element: placeholder('explanation', 'Safa', 'REQ-55 – 57'),
-                  },
+                  { path: 'projects/:id/teams/:teamId', element: <TeamDetailsPage /> },
                 ],
               },
+              // Any signed-in person, student or instructor.
+              { path: 'account', element: <AccountPage /> },
               ...devRoutes,
               { path: '*', element: <NotFoundPage /> },
             ],

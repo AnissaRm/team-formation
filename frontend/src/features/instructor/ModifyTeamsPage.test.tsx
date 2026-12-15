@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -146,6 +146,20 @@ describe('Modify Teams (design Figure 4.8)', () => {
     expect(within(team(2)).getByText('5 members')).toBeInTheDocument();
     expect(keys).toHaveLength(1);
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+
+    // Saved: nothing left to lose, so the way out says so (review on #90)
+    expect(screen.getByRole('link', { name: 'Back to teams' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${LOCKED}/teams`,
+    );
+    expect(screen.queryByRole('link', { name: 'Exit without saving' })).not.toBeInTheDocument();
+
+    // A new preview is unsaved again
+    const next = membersOf(1)[0]!;
+    await user.click(studentIn(1, next));
+    await user.click(within(team(2)).getByRole('button', { name: `Move ${next} to Team 2` }));
+    await screen.findByText('Preview, not saved');
+    expect(screen.getByRole('link', { name: 'Exit without saving' })).toBeInTheDocument();
   });
 
   it('swaps two students of different teams', async () => {
@@ -217,6 +231,34 @@ describe('Modify Teams (design Figure 4.8)', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Preview, not saved')).not.toBeInTheDocument();
     expect(membersOf(1)).toContain('Aya Kaya');
+  });
+
+  it('clears the preview and the tick after a 409 on save (part 3 review, 8a)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(
+        url('/projects/:projectId/teams/changes'),
+        () => HttpResponse.json({ error: { code: 'WARNINGS_NOT_ACKNOWLEDGED' } }, { status: 409 }),
+        { once: true },
+      ),
+    );
+    openModify(draft());
+    await screen.findByRole('region', { name: 'Team 1' });
+    await user.click(studentIn(1, 'Aya Kaya'));
+    await user.click(within(team(2)).getByRole('button', { name: 'Move Aya Kaya to Team 2' }));
+    await screen.findByText('Preview, not saved');
+    await saveChange(user);
+    // "Too small": the move has a warning, so the box was ticked before saving.
+    await waitFor(() => expect(screen.queryByText('Preview, not saved')).not.toBeInTheDocument());
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(membersOf(1)).toContain('Aya Kaya');
+    expect(db.configurations[LOCKED].revision).toBe(7); // nothing saved
+
+    // A new preview starts unticked.
+    await user.click(studentIn(1, 'Aya Kaya'));
+    await user.click(within(team(2)).getByRole('button', { name: 'Move Aya Kaya to Team 2' }));
+    await screen.findByText('Preview, not saved');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 
   it('keeps the preview when a save fails and saves it once on the second try (8b, 7b)', async () => {

@@ -12,6 +12,8 @@ Rules
   (replace_alternatives); the draft keeps its own revision.
 - revision only grows: a new draft gets the old draft's revision + 1, so a page still
   showing the old draft gets STALE_REVISION instead of editing the new one by mistake.
+  It also grows when the class list changes while a draft exists (bump_draft_revision):
+  a removed student has left the draft and an added one is unplaced.
 """
 
 from __future__ import annotations
@@ -24,7 +26,15 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import ClassListEntry, Team, TeamConfiguration, TeamMember, User
+from app.db.models import (
+    ClassListEntry,
+    ProfileSnapshot,
+    ProfileVersion,
+    Team,
+    TeamConfiguration,
+    TeamMember,
+    User,
+)
 from app.db.repositories.lock import get_for_update
 
 
@@ -48,14 +58,62 @@ class EntryInfo:
 
 
 # ------------------------------------------------------------------ reads
-def get_current(session: Session, project_id: uuid.UUID) -> TeamConfiguration | None:
-    """The project's draft or published configuration; None if teams were never generated."""
-    return session.scalars(
-        select(TeamConfiguration).where(
+def published_teammates(session: Session, project_id: uuid.UUID, email: str):
+    """Read the caller's assignment and its members in one statement, including during moves."""
+    own_team = (
+        select(TeamMember.team_id)
+        .join(TeamConfiguration, TeamConfiguration.id == TeamMember.configuration_id)
+        .join(ClassListEntry, ClassListEntry.id == TeamMember.entry_id)
+        .where(
             TeamConfiguration.project_id == project_id,
-            TeamConfiguration.kind.in_(("draft", "published")),
+            TeamConfiguration.kind == "published",
+            ClassListEntry.project_id == project_id,
+            ClassListEntry.email == email,
         )
-    ).one_or_none()
+        .correlate(None)
+        .scalar_subquery()
+    )
+    return session.execute(
+        select(
+            Team.number,
+            ClassListEntry.email,
+            ClassListEntry.student_id,
+            User.full_name,
+            ProfileVersion.skills,
+            ProfileVersion.role_ids,
+            ProfileVersion.slots,
+        )
+        .select_from(TeamMember)
+        .join(Team, Team.id == TeamMember.team_id)
+        .join(ClassListEntry, ClassListEntry.id == TeamMember.entry_id)
+        .outerjoin(User, User.id == ClassListEntry.student_id)
+        .outerjoin(ProfileSnapshot, ProfileSnapshot.entry_id == ClassListEntry.id)
+        .outerjoin(
+            ProfileVersion,
+            (ProfileVersion.id == ProfileSnapshot.profile_version_id)
+            & ProfileSnapshot.is_complete
+            & ClassListEntry.student_id.is_not(None),
+        )
+        .where(Team.id == own_team, ClassListEntry.project_id == project_id)
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    ).all()
+
+
+def get_current(
+    session: Session, project_id: uuid.UUID, *, refresh: bool = False
+) -> TeamConfiguration | None:
+    """The project's draft or published configuration; None if teams were never generated.
+
+    refresh=True reloads the row even if this session loaded it before, so a long job sees
+    what other requests committed meanwhile (revision, kind; Liwa's review of #86).
+    """
+    query = select(TeamConfiguration).where(
+        TeamConfiguration.project_id == project_id,
+        TeamConfiguration.kind.in_(("draft", "published")),
+    )
+    if refresh:
+        query = query.execution_options(populate_existing=True)
+    return session.scalars(query).one_or_none()
 
 
 def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
@@ -75,6 +133,29 @@ def get_teams(session: Session, configuration_id: uuid.UUID) -> list[TeamRow]:
     for team_id, entry_id in rows:
         members[team_id].append(entry_id)
     return [TeamRow(team.id, team.number, tuple(members[team.id])) for team in teams]
+
+
+def project_team(session: Session, project_id: uuid.UUID, team_id: uuid.UUID) -> TeamRow | None:
+    """Find a team in this project's current draft or published configuration (REQ-55)."""
+    rows = session.execute(
+        select(Team.number, ClassListEntry.id)
+        .select_from(Team)
+        .join(TeamConfiguration, TeamConfiguration.id == Team.configuration_id)
+        .outerjoin(TeamMember, TeamMember.team_id == Team.id)
+        .outerjoin(
+            ClassListEntry,
+            (ClassListEntry.id == TeamMember.entry_id) & (ClassListEntry.project_id == project_id),
+        )
+        .where(
+            Team.id == team_id,
+            TeamConfiguration.project_id == project_id,
+            TeamConfiguration.kind.in_(("draft", "published")),
+        )
+        .order_by(ClassListEntry.added_at, ClassListEntry.email)
+    ).all()
+    if not rows:
+        return None
+    return TeamRow(team_id, rows[0].number, tuple(entry for _, entry in rows if entry is not None))
 
 
 def entry_infos(session: Session, project_id: uuid.UUID) -> dict[uuid.UUID, EntryInfo]:
@@ -153,6 +234,26 @@ def replace_alternatives(
 
 
 # ------------------------------------------------------------------ writes
+def bump_draft_revision(session: Session, project_id: uuid.UUID) -> int | None:
+    """The class list changed while a draft exists (D34). A removed student leaves the draft
+    with their entry (ON DELETE CASCADE) and an added one is unplaced, so a page still
+    showing the old draft must get STALE_REVISION. Takes the project row lock first, like
+    Modify Teams' save, so its baseRevision check and this change cannot overlap.
+    Returns the new revision, or None when the project has no draft (nothing to do)."""
+    session.flush()  # write the caller's pending changes first
+    get_for_update(session, project_id)
+    draft = session.scalars(
+        select(TeamConfiguration)
+        .where(TeamConfiguration.project_id == project_id, TeamConfiguration.kind == "draft")
+        .execution_options(populate_existing=True)
+    ).one_or_none()
+    if draft is None:
+        return None
+    draft.revision += 1
+    session.flush()
+    return draft.revision
+
+
 def replace_draft(
     session: Session, project_id: uuid.UUID, assignment: Sequence[Sequence[uuid.UUID]]
 ) -> TeamConfiguration:

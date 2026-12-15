@@ -43,6 +43,8 @@ function ModifyView({ project }: { project: Project }) {
   const { t } = useTranslation();
   const teams = useTeams(project.id);
   const published = project.state === 'published';
+  // After a save there is nothing left to lose: "Back to teams" (review on #90).
+  const [saved, setSaved] = useState(false);
   const teamsPath = `/instructor/projects/${project.id}/teams`;
 
   let body;
@@ -72,7 +74,7 @@ function ModifyView({ project }: { project: Project }) {
       </Notice>
     );
   } else {
-    body = <Editor project={project} configuration={teams.data} />;
+    body = <Editor project={project} configuration={teams.data} onSavedChange={setSaved} />;
   }
 
   return (
@@ -88,7 +90,7 @@ function ModifyView({ project }: { project: Project }) {
           </Text>
         </div>
         <ButtonLink to={teamsPath} kind="secondary">
-          {t('modifyPage.exit')}
+          {t(saved ? 'modifyPage.back' : 'modifyPage.exit')}
         </ButtonLink>
       </Group>
       {body}
@@ -101,7 +103,16 @@ interface Pending {
   preview: ChangePreview;
 }
 
-function Editor({ project, configuration }: { project: Project; configuration: Configuration }) {
+function Editor({
+  project,
+  configuration,
+  onSavedChange,
+}: {
+  project: Project;
+  configuration: Configuration;
+  /** true after a save, false again as soon as a new change is previewed. */
+  onSavedChange: (saved: boolean) => void;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Selection | null>(null);
@@ -125,7 +136,10 @@ function Editor({ project, configuration }: { project: Project; configuration: C
     meta: { silent: true },
     mutationFn: (operation: Operation) =>
       previewChange(project.id, operation, configuration.revision),
-    onMutate: () => setSaved(null),
+    onMutate: () => {
+      setSaved(null);
+      onSavedChange(false);
+    },
     onSuccess: (result, operation) => {
       renewKey(); // a new change: a new key (made when the preview opens)
       setAcknowledged(false);
@@ -149,14 +163,21 @@ function Editor({ project, configuration }: { project: Project; configuration: C
       });
       discard();
       setSaved(notificationFailed ? 'notNotified' : 'notified');
+      onSavedChange(true);
     },
     onError: (error) => {
-      // 8a: the teams changed meanwhile: reload them and start again from step 2.
-      if (hasErrorCode(error, 'STALE_REVISION') || hasErrorCode(error, 'INVALID_CHANGE')) {
+      // 8a: the teams changed meanwhile (409 STALE_REVISION, or 409 WARNINGS_NOT_ACKNOWLEDGED
+      // when the box was ticked: the warnings changed), or the change is no longer possible
+      // (422 INVALID_CHANGE). The preview and the tick are out of date: clear both, reload the
+      // teams and start again from step 2 (part 3 review, frame 27 8a).
+      if (
+        hasErrorCode(error, 'STALE_REVISION') ||
+        hasErrorCode(error, 'WARNINGS_NOT_ACKNOWLEDGED') ||
+        hasErrorCode(error, 'INVALID_CHANGE')
+      ) {
         discard();
         reloadTeams();
       }
-      if (hasErrorCode(error, 'WARNINGS_NOT_ACKNOWLEDGED')) setAcknowledged(false);
       // 8b: anything else keeps the preview; Save again uses the same key, so it is saved once.
     },
   });

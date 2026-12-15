@@ -37,6 +37,19 @@ body {
   color: var(--color-danger-text);
   border: 1px solid var(--color-danger-border);
 }
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-btn,
+  .ek-field-input,
+  .ek-field-input input {
+    min-height: 44px;
+  }
+  .ek-field-toggle {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}
 .ek-btn:disabled,
 .ek-btn[data-disabled] {
   background: var(--color-disabled-bg);
@@ -59,7 +72,10 @@ body {
 .ek-field-input:focus,
 .ek-field-input:focus-within {
   border-color: var(--color-action-focus);
-  box-shadow: 0 0 0 3px var(--color-action-tint);
+  /* A 2 px ring in the focus colour, then the soft tint. */
+  box-shadow:
+    0 0 0 1px var(--color-action-focus),
+    0 0 0 4px var(--color-action-tint);
 }
 .ek-field-input[data-error] {
   border-color: var(--color-status-negative-edge);
@@ -117,6 +133,7 @@ body {
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
+  overflow-wrap: anywhere; /* a long name breaks instead of running under the status pill */
 }
 .ek-card-section {
   display: flex;
@@ -179,7 +196,7 @@ body {
   border-color: var(--color-status-info-border);
 }
 
-/* AppHeader: dark navy, translucent, frosted; logo + name left, actions right */
+/* AppHeader: navy in both themes (header tokens); logo + name left, actions right */
 .ek-header {
   position: sticky;
   top: 0;
@@ -189,10 +206,8 @@ body {
   gap: 16px;
   height: 56px;
   padding: 0 24px;
-  background: rgba(19, 25, 52, 0.93);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-header-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-header-text) 8%, transparent);
   color: var(--color-header-text);
 }
 .ek-header-brand {
@@ -227,7 +242,6 @@ body {
   display: grid;
   grid-template-columns: 48px repeat(7, minmax(0, 1fr));
   gap: 2px;
-  touch-action: none; /* dragging selects hours instead of scrolling */
   user-select: none;
 }
 
@@ -271,13 +285,25 @@ body {
   border-color: var(--color-grid-selected);
 }
 
+/* The editable grid: each hour is a control, so its edge needs 3:1. Dragging over the hours
+   selects; the day and hour labels still scroll the page on a phone. */
+.ek-grid:not([data-readonly]) .ek-grid-mark {
+  touch-action: none;
+}
+
+.ek-grid:not([data-readonly]) .ek-grid-cell:not([data-on]) .ek-grid-mark {
+  border-color: var(--color-border-strong);
+}
+
+@media (max-width: 47.99em) {
+  .ek-grid:not([data-readonly]) .ek-grid-mark {
+    min-height: 44px;
+  }
+}
+
 .ek-grid-mark:focus-visible {
   outline: 2px solid var(--color-action-focus);
   outline-offset: 1px;
-}
-
-.ek-grid[data-readonly] {
-  touch-action: auto; /* nothing to drag: let the page scroll over it on phones */
 }
 
 .ek-grid[data-readonly] .ek-grid-mark {
@@ -361,8 +387,11 @@ body {
 
 .ek-team-member-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  /* An email in place of the name (no account yet) must wrap at 360 px. */
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font: var(--type-body);
   font-weight: 600;
@@ -406,6 +435,16 @@ body {
   color: var(--color-action-primary);
   font: var(--type-small);
   overflow-wrap: anywhere;
+}
+
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-team-email {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
 }
 
 .ek-team-incomplete {
