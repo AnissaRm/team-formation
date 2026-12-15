@@ -188,3 +188,24 @@ def test_only_the_projects_instructor(app, w):
     assert _get(app, w, "ali", user=other).status_code == 404
     r = as_user(app, w.hoca).get(f"/api/v1/projects/{w.project.id}/class-list/{uuid4()}/profile")
     assert (r.status_code, r.json()) == (404, {"error": {"code": "NOT_FOUND"}})
+    # A real entry of the same instructor's other project, asked for under this project.
+    second = project_repo.create(
+        w.db,
+        instructor_id=w.hoca.id,
+        data=NewProject(
+            title="Other project",
+            course_name="SE",
+            description=None,
+            min_team_size=2,
+            max_team_size=4,
+            lock_at=LOCK,
+        ),
+    )
+    project_repo.add_class_list_entries(w.db, second.id, [w.ali.email])
+    other_entry = w.db.scalar(
+        select(ClassListEntry.id).where(ClassListEntry.project_id == second.id)
+    )
+    r = as_user(app, w.hoca).get(
+        f"/api/v1/projects/{w.project.id}/class-list/{other_entry}/profile"
+    )
+    assert (r.status_code, r.json()) == (404, {"error": {"code": "NOT_FOUND"}})
