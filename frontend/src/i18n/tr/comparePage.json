@@ -10,7 +10,7 @@
   "none": "Henüz seçenek yok. Mevcut taslakla karşılaştırmak için iki yeni seçenek oluşturun.",
   "stale": {
     "runTitle": "Yeni seçenekler saklanmadı",
-    "runBody": "Seçenekler oluşturulurken taslak değişti, örneğin Takımları değiştir ile bir kayıt yapıldı. Karşılaştırma artık mevcut taslağı gösteriyor. Onunla karşılaştırmak için iki yeni seçenek oluşturun.",
+    "runBody": "Seçenekler oluşturulurken taslak değişti, örneğin Takımları düzenle ile bir kayıt yapıldı. Karşılaştırma artık mevcut taslağı gösteriyor. Onunla karşılaştırmak için iki yeni seçenek oluşturun.",
     "selectTitle": "Bu seçenekler güncel değil",
     "selectBody": "Bu sayfayı açtıktan sonra taslak değişti, bu yüzden seçtiğiniz seçenekler artık yok. Karşılaştırma mevcut taslakla yeniden yüklendi. Taslak değiştirilmedi."
   },

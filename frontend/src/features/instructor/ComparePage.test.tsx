@@ -253,6 +253,34 @@ describe('Compare alternatives (Figma frame 25)', () => {
     expect(db.configurations[LOCKED]).toBe(draft);
   });
 
+  it('reloads into the run in progress when a run started elsewhere (select: GENERATION_RUNNING)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    server.use(
+      http.post(
+        url('/projects/:projectId/alternatives/:configId/select'),
+        () =>
+          new Response(JSON.stringify({ error: { code: 'GENERATION_RUNNING' } }), {
+            status: 409,
+          }),
+        { once: true },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    db.projectDetails[LOCKED].state = 'generating'; // a run started in another tab
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Team generation is already running. Wait for it to finish.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Generating two options… The current draft stays as it is.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('These options are out of date')).not.toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+  });
+
   it('keeps the confirmation to try again when saving fails (10a)', async () => {
     const user = userEvent.setup();
     openCompare();

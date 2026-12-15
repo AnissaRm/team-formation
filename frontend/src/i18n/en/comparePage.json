@@ -10,7 +10,7 @@
   "none": "No options yet. Generate two new options to compare them with the current draft.",
   "stale": {
     "runTitle": "The new options were not kept",
-    "runBody": "The draft changed while they were being made, for example by a Modify teams save. The comparison now shows the current draft. Generate two new options to compare with it.",
+    "runBody": "The draft changed while they were being made, for example by a save in Edit teams. The comparison now shows the current draft. Generate two new options to compare with it.",
     "selectTitle": "These options are out of date",
     "selectBody": "The draft changed after you opened this page, so the options you chose no longer exist. The comparison has been reloaded with the current draft. The draft was not replaced."
   },

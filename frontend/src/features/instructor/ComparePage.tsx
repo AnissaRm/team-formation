@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ApiError, errorMessage, hasErrorCode, isUnexpected, type Schemas } from '../../api';
+import { ApiError, errorMessage, hasErrorCode, type Schemas } from '../../api';
 import { QueryBoundary } from '../../app/QueryBoundary';
 import { Button } from '../../components';
 import { projectKey, projectsKey, useInstructorProject } from './api';
@@ -289,19 +289,23 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
       const state: TeamsPageState = { replacedBy: labelOf(configId) };
       void navigate(`/instructor/projects/${project.id}/teams`, { state });
     },
+    // The select contract (Anissa, 15 Dec): 404 NOT_FOUND when the option no longer exists (7c),
+    // 409 PROJECT_PUBLISHED (2b) or GENERATION_RUNNING (1a), 422 without confirmReplace, 500 when
+    // the save fails (10a). No STALE_REVISION or NO_DRAFT here: those come from the run only.
     onError: (error) => {
-      if (
-        hasErrorCode(error, 'NOT_FOUND') ||
-        hasErrorCode(error, 'STALE_REVISION') ||
-        hasErrorCode(error, 'NO_DRAFT')
-      ) {
+      if (hasErrorCode(error, 'NOT_FOUND')) {
         setConfirming(null);
         setViewing(null);
         setOutdated(true);
       }
-      // PROJECT_PUBLISHED reloads the page into "published" (2b); GENERATION_RUNNING into the
-      // run in progress. A failure of the save itself (10a) keeps the confirmation to try again.
-      if (!isUnexpected(error)) reloadCompare(queryClient, project.id);
+      // NOT_FOUND reloads the options; PROJECT_PUBLISHED reloads into "published", and
+      // GENERATION_RUNNING into the run in progress. Anything else keeps the confirmation (10a).
+      if (
+        hasErrorCode(error, 'NOT_FOUND') ||
+        hasErrorCode(error, 'PROJECT_PUBLISHED') ||
+        hasErrorCode(error, 'GENERATION_RUNNING')
+      )
+        reloadCompare(queryClient, project.id);
     },
   });
 
