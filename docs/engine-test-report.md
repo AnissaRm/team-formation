@@ -66,7 +66,7 @@ What it shows (agreed with Anissa, 9 Dec):
 - 20 and 60 students finish well under the limit; 100 students reach it with 8 and 2 workers.
 - At 100 students, 8 workers gives the best teams: 0 missing required skills in all three seeds. 1 worker is faster (19 to 25 s) but weaker: 2 to 6 missing skills and fewer teams with the shared hours met. 2 workers gives teams of the same quality as 8 on all three seeds (45/15/0, 50/10/0, 52/8/0 skills; same experience, roles and hours), but always uses the full 50 s.
 - So `ENGINE_WORKERS` stays 8 (D24); no change.
-- The whole request (load snapshots, solve, save the draft) on the test server is measured in the G3 pass and added here.
+- The whole request (load snapshots, solve, save the draft) was timed by hand in the G3 pass (Sara, Tue 15 Dec 2026, 21:02, test server at main `230c9d9`): 2 students, 1 team, about 1 to 2 s from clicking Generate teams to the draft on screen. This shows the full path works on the server; it does not measure 100 students. For PERF-2 at 100 students, the engine alone takes up to 50.3 s (table above), which leaves under 10 s for loading and saving, so the whole request is not yet measured at that size.
 
 ### Notes from Anissa's review of report 2
 
@@ -77,5 +77,5 @@ What it shows (agreed with Anissa, 9 Dec):
 
 | Item | When |
 |---|---|
-| The whole generation request time on the test server (from the G3 pass) | With the G3 pass |
+| The whole generation request time on the test server with 100 students (G3 only tried 2) | To agree with Anissa and Yosr |
 | All properties and scenarios green in CI | Sun 13 Dec (G4) |
