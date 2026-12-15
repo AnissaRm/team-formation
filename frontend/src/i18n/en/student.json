@@ -203,7 +203,7 @@
     }
   },
   "requirements": {
-    "eyebrow": "{{course}} · {{project}}",
+    "eyebrow": "{{course}} · <name>{{project}}</name>",
     "title": "What this project asks for, next to your profile",
     "titleLocked": "What this project asked for, next to your current profile",
     "intro": "Only add what's true. Changes save to your one profile and count until the lock on {{date}}. After that this page is read-only.",

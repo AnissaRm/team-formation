@@ -203,7 +203,7 @@
     }
   },
   "requirements": {
-    "eyebrow": "{{course}} · {{project}}",
+    "eyebrow": "{{course}} · <name>{{project}}</name>",
     "title": "Bu projenin istedikleri ve profiliniz",
     "titleLocked": "Bu projenin istedikleri ve şu anki profiliniz",
     "intro": "Yalnızca doğru olanı ekleyin. Değişiklikler tek profilinize kaydedilir ve {{date}} tarihindeki kilide kadar geçerlidir. Sonrasında bu sayfa salt okunurdur.",

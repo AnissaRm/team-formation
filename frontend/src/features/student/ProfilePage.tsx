@@ -76,7 +76,8 @@ export function ProfilePage() {
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
       setDraft(null);
       setProblems({});
-      notifications.show({ color: 'green', message: t('student.profile.saved') });
+      // On phones the result sits next to the Save bar instead (frames 08 · 7 / 7a, G5).
+      if (!phone) notifications.show({ color: 'green', message: t('student.profile.saved') });
     },
     onError: (error) => {
       if (isApiError(error) && error.status === 422) setProblems(sectionMessages(error, t));
@@ -137,12 +138,9 @@ export function ProfilePage() {
   const saveRefused =
     save.isError && !saveFailed && !(isApiError(save.error) && save.error.status === 422);
 
-  return (
-    <div className="ek-profile">
-      <BackLink />
-      <ProfileHeader profile={profile.data} />
-      <SnapshotsBanner />
-
+  // 7a / 7: the save result. Desktop: at the top of the form; phone: just above the Save bar.
+  const saveResult = (
+    <>
       {saveFailed && (
         // 7a: nothing was saved; the values stay in the form.
         <div className="ek-profile-notice" data-tone="negative" role="alert">
@@ -159,6 +157,16 @@ export function ProfilePage() {
           <p>{t('student.profile.checkSections')}</p>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className="ek-profile">
+      <BackLink />
+      <ProfileHeader profile={profile.data} />
+      <SnapshotsBanner />
+
+      {!phone && saveResult}
 
       <Section
         id="skills"
@@ -290,27 +298,38 @@ export function ProfilePage() {
       </Section>
 
       {/* USE-4: Save is always visible; the bar says when something is not saved yet. */}
-      <div className="ek-profile-bar">
-        <span className="ek-profile-bar-text" aria-live="polite">
-          {dirty && t(phone ? 'student.profile.bar.unsavedShort' : 'student.profile.bar.unsaved')}
-        </span>
-        <div className="ek-profile-bar-actions">
-          {dirty && (
-            <Button
-              kind="secondary"
-              disabled={save.isPending}
-              onClick={() => {
-                setDraft(null);
-                setProblems({});
-                save.reset();
-              }}
-            >
-              {t('student.profile.bar.discard')}
+      <div className="ek-profile-dock">
+        {phone && saveResult}
+        {phone && save.isSuccess && !dirty && (
+          <div className="ek-profile-notice" data-tone="positive" role="status">
+            <p>
+              <span aria-hidden>✓ </span>
+              {t('student.profile.saved')}
+            </p>
+          </div>
+        )}
+        <div className="ek-profile-bar">
+          <span className="ek-profile-bar-text" aria-live="polite">
+            {dirty && t(phone ? 'student.profile.bar.unsavedShort' : 'student.profile.bar.unsaved')}
+          </span>
+          <div className="ek-profile-bar-actions">
+            {dirty && (
+              <Button
+                kind="secondary"
+                disabled={save.isPending}
+                onClick={() => {
+                  setDraft(null);
+                  setProblems({});
+                  save.reset();
+                }}
+              >
+                {t('student.profile.bar.discard')}
+              </Button>
+            )}
+            <Button onClick={onSave} loading={save.isPending}>
+              {t(phone ? 'student.profile.bar.saveShort' : 'student.profile.bar.save')}
             </Button>
-          )}
-          <Button onClick={onSave} loading={save.isPending}>
-            {t(phone ? 'student.profile.bar.saveShort' : 'student.profile.bar.save')}
-          </Button>
+          </div>
         </div>
       </div>
 

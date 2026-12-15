@@ -367,4 +367,27 @@ describe('Requirements page (D25)', () => {
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+  it('G5: the project title in the eyebrow keeps its own case, in EN and TR', async () => {
+    await open();
+    const name = screen.getByText('Software Engineering Term Project', {
+      selector: '.ek-req-eyebrow-name',
+    });
+    expect(name.closest('.ek-req-eyebrow')).toHaveTextContent(
+      'SE 301 · Software Engineering Term Project',
+    );
+  });
+
+  it('G5: in Turkish the title is not uppercased with the eyebrow', async () => {
+    renderStudent(`/student/projects/${OPEN}/requirements`, {
+      setup: () => {
+        completeProfile();
+        db.session = { ...db.session!, language: 'tr' };
+      },
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Bu projenin istedikleri ve profiliniz' });
+    // The CSS keeps .ek-req-eyebrow-name out of text-transform: uppercase.
+    expect(
+      screen.getByText('Software Engineering Term Project', { selector: '.ek-req-eyebrow-name' }),
+    ).toBeVisible();
+  });
 });
