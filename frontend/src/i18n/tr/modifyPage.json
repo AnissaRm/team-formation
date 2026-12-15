@@ -9,8 +9,8 @@
   "members_other": "{{count}} üye",
   "hint": "{{name}} seçildi. Taşımak için bir takım ya da yer değiştirmek için başka takımdan bir öğrenci seçin.",
   "hintPlace": "{{name}} seçildi. Yerleştirileceği takımı seçin.",
-  "moveHere": "{{name}} öğrencisini Takım {{number}}'e taşı",
-  "placeHere": "{{name}} öğrencisini Takım {{number}}'e yerleştir",
+  "moveHere": "{{name}} öğrencisini {{number}} numaralı takıma taşı",
+  "placeHere": "{{name}} öğrencisini {{number}} numaralı takıma yerleştir",
   "previewing": "Değişiklik kontrol ediliyor",
   "unplaced": {
     "title_one": "{{names}} henüz bir takımda değil.",
@@ -26,8 +26,8 @@
     "sharedHours": "Ortak saatler"
   },
   "preview": {
-    "move": "{{name}} Takım {{number}}'e taşınırsa",
-    "place": "{{name}} Takım {{number}}'e yerleştirilirse",
+    "move": "{{name}} {{number}} numaralı takıma taşınırsa",
+    "place": "{{name}} {{number}} numaralı takıma yerleştirilirse",
     "swap": "{{a}} ile {{b}} yer değiştirirse",
     "notSaved": "Önizleme, kaydedilmedi",
     "team": "Değişiklikten sonra Takım {{number}}",
