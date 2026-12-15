@@ -17,6 +17,11 @@
   overflow-wrap: anywhere; /* a long email address must not leave the card */
 }
 
+/* The sent message takes the focus from the button it replaces; it is not a control. */
+.ek-account p:focus {
+  outline: none;
+}
+
 .ek-account-muted {
   color: var(--color-text-muted);
   font: var(--type-small);
