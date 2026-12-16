@@ -478,6 +478,30 @@ def remove_entry(session: Session, entry: ClassListEntry) -> None:
     session.flush()
 
 
+
+# ------------------------------------------------------------------ full profile (SEC-3)
+def snapshot_of_entry(
+    session: Session, entry_id: uuid.UUID
+) -> tuple[ProfileSnapshot, ProfileVersion | None] | None:
+    """The entry's lock-date snapshot and the profile version it points to (REQ-12), or
+    None if it has no snapshot."""
+    row = session.execute(
+        select(ProfileSnapshot, ProfileVersion)
+        .outerjoin(ProfileVersion, ProfileVersion.id == ProfileSnapshot.profile_version_id)
+        .where(ProfileSnapshot.entry_id == entry_id)
+    ).one_or_none()
+    return (row[0], row[1]) if row else None
+
+
+def live_version_of(session: Session, student_id: uuid.UUID) -> ProfileVersion | None:
+    """The student's current profile version, or None if they never saved one."""
+    return session.scalars(
+        select(ProfileVersion)
+        .join(Profile, Profile.current_version_id == ProfileVersion.id)
+        .where(Profile.student_id == student_id)
+    ).one_or_none()
+
+
 # ------------------------------------------------------------------ publication (REQ-65, 66)
 def mark_published(
     session: Session, project: Project, configuration: TeamConfiguration, now: datetime
