@@ -45,6 +45,15 @@ describe('AppLayout', () => {
     );
   });
 
+  it('keeps the student Projects label with no projects, so the empty list is reachable (#122 note)', async () => {
+    server.use(http.get(url('/projects'), () => HttpResponse.json([])));
+    const { router } = renderApp('/student', { role: 'student' });
+    const nav = await mainNav();
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Projects' }));
+    expect(router.state.location.pathname).toBe('/student/projects');
+    expect(within(nav).queryByRole('list', { name: 'Projects' })).not.toBeInTheDocument();
+  });
+
   it('links the student Projects label to the Projects list; the rows stay', async () => {
     const { router } = renderApp('/student', { role: 'student' });
     const nav = await mainNav();

@@ -1,6 +1,6 @@
 import { VisuallyHidden } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Children, useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import {
@@ -29,7 +29,7 @@ import './shell.css';
 // 23). Below 768 px the same tree is the drawer (D36). Every state comes from data the pages
 // already load: the shell decides nothing about permissions. A menu item shows only once its page
 // exists, and badges only on the open project (Anissa, 9 Dec). Turn an item on in the PR that adds
-// its page: Inbox, the instructor's Projects list and Students are not built yet.
+// its page: Inbox and Students are not built yet.
 
 interface Props {
   role: Role;
@@ -132,9 +132,11 @@ function Group({
           label
         )}
       </p>
-      <ul className="ek-nav-list" aria-labelledby={id}>
-        {children}
-      </ul>
+      {Children.count(children) > 0 && (
+        <ul className="ek-nav-list" aria-labelledby={id}>
+          {children}
+        </ul>
+      )}
     </div>
   );
 }
@@ -170,7 +172,9 @@ function StudentNav({ onNavigate }: { onNavigate: () => void }) {
             onNavigate={onNavigate}
           />
         </Group>
-        {projects.data && projects.data.length > 0 && (
+        {/* Shown once loaded, also with no projects, so the Projects page and its empty state
+            are reachable (#122 note). */}
+        {projects.data && (
           <Group
             label={t('common.nav.projects')}
             link={{
@@ -403,7 +407,14 @@ function InstructorNav({ onNavigate }: { onNavigate: () => void }) {
             onNavigate={onNavigate}
           />
         </Group>
-        <Group label={t('common.nav.projects')}>
+        <Group
+          label={t('common.nav.projects')}
+          link={{
+            to: '/instructor/projects',
+            current: pathname === '/instructor/projects',
+            onNavigate,
+          }}
+        >
           <Item
             to="/instructor/projects/new"
             label={t('common.nav.newProject')}

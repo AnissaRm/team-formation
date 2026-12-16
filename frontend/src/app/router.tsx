@@ -25,7 +25,7 @@ import { PublicLayout } from './PublicLayout';
 import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
 import { RoleRedirect } from './RoleRedirect';
-import { CreateProjectPage, DashboardPage } from '../features/instructor';
+import { CreateProjectPage, DashboardPage, InstructorProjectsPage } from '../features/instructor';
 import { EditProjectPage } from '../features/instructor/EditProjectPage';
 import { ProjectPage } from '../features/instructor/ProjectPage';
 import { ComparePage } from '../features/instructor/ComparePage';
@@ -94,6 +94,7 @@ export const routes: RouteObject[] = [
                 element: <RequireRole role="instructor" />,
                 children: [
                   { index: true, element: <DashboardPage /> },
+                  { path: 'projects', element: <InstructorProjectsPage /> },
                   { path: 'projects/new', element: <CreateProjectPage /> },
                   { path: 'projects/:id/edit', element: <EditProjectPage /> },
                   { path: 'projects/:id', element: <ProjectPage /> },
