@@ -2,6 +2,7 @@
   "app": { "title": "Ekip" },
   "nav": {
     "home": "Ana sayfa",
+    "inbox": "Gelen kutusu",
     "profile": "Profilim",
     "account": "Hesap",
     "dashboard": "Ana sayfa",
@@ -26,7 +27,9 @@
       "waiting_other": "{{count}} bekliyor",
       "warnings": "Taslakta uyarılar var",
       "toAdd_one": "{{count}} eklenebilir",
-      "toAdd_other": "{{count}} eklenebilir"
+      "toAdd_other": "{{count}} eklenebilir",
+      "unread_one": "{{count}} okunmamış",
+      "unread_other": "{{count}} okunmamış"
     },
     "links": {
       "title": "Bağlantılarınız",
