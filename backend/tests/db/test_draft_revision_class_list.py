@@ -61,7 +61,7 @@ def _draft(db_session, project, e):
 
 
 def _login(client, user: User) -> None:
-    client.cookies.set(get_settings().session_cookie_name, create_session_token(user.id))
+    client.cookies.set(get_settings().session_cookie_name, create_session_token(user.id, user.password_hash))
 
 
 def _teams(client, project):
