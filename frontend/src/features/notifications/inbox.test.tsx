@@ -27,7 +27,7 @@ const item = (type: Notification['type'], payload: Partial<Notification['payload
 describe('Inbox (Figma frame 07)', () => {
   it('lists every notification, newest first, with its project and the unread count', async () => {
     renderApp('/student/inbox', { role: 'student' });
-    const list = await screen.findByRole('list', { name: 'Inbox' });
+    const list = await screen.findByRole('list', { name: 'Earlier' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Demo Classmate sent you a teammate request, unread');
@@ -49,11 +49,58 @@ describe('Inbox (Figma frame 07)', () => {
 
   it('marks all as read', async () => {
     renderApp('/student/inbox', { role: 'student' });
-    await screen.findByRole('list', { name: 'Inbox' });
+    await screen.findByRole('list', { name: 'Earlier' });
     await userEvent.click(main().getByRole('button', { name: 'Mark all as read' }));
     expect(await main().findByText('Everything is read.')).toBeInTheDocument();
     expect(main().queryByRole('button', { name: 'Mark all as read' })).not.toBeInTheDocument();
     expect(db.notifications.every((n) => n.readAt !== null)).toBe(true);
+  });
+
+  it('groups Today and Earlier, in Istanbul days (#139)', async () => {
+    renderApp('/student/inbox', { role: 'student' });
+    // 21:30 UTC yesterday is already today in Istanbul (UTC+3).
+    const now = new Date();
+    const lateYesterdayUtc = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1, 21, 30),
+    );
+    const todayInIstanbul = now.getUTCHours() < 21 ? lateYesterdayUtc : now;
+    db.notifications = [
+      {
+        ...item('teams_published', { teamNumber: 3 }),
+        id: 'today',
+        createdAt: todayInIstanbul.toISOString(),
+      },
+      ...db.notifications,
+    ];
+    const today = await screen.findByRole('list', { name: 'Today' });
+    expect(within(today).getAllByRole('listitem')).toHaveLength(1);
+    expect(today).toHaveTextContent('Teams are published: you are in Team 3');
+    const earlier = screen.getByRole('list', { name: 'Earlier' });
+    expect(within(earlier).getAllByRole('listitem')).toHaveLength(2);
+    expect(main().getByRole('heading', { name: 'Today', level: 2 })).toBeInTheDocument();
+  });
+
+  it('has Review on a received request and See team on published teams (#139)', async () => {
+    const { router } = renderApp('/student/inbox', { role: 'student' });
+    db.notifications = [
+      { ...item('teams_published', { teamNumber: 3 }), id: 'published' },
+      ...db.notifications,
+    ];
+    const earlier = await screen.findByRole('list', { name: 'Earlier' });
+    const rows = within(earlier).getAllByRole('listitem');
+    expect(within(rows[0]).getByRole('link', { name: /^See team: / })).toHaveAttribute(
+      'href',
+      `/student/projects/${OPEN}/team`,
+    );
+    // The "added to project" row has no inline action.
+    expect(within(rows[2]).getAllByRole('link')).toHaveLength(1);
+    await userEvent.click(
+      within(rows[1]).getByRole('link', {
+        name: 'Review: Demo Classmate sent you a teammate request',
+      }),
+    );
+    expect(router.state.location.search).toBe('?tab=requests');
+    expect(db.notifications.find((n) => n.type === 'request_received')?.readAt).not.toBeNull();
   });
 
   it('says so when there are no notifications', async () => {
@@ -74,7 +121,7 @@ describe('Inbox (Figma frame 07)', () => {
     await screen.findByRole('heading', { name: 'Inbox', level: 1 });
     expect(main().getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
     release();
-    expect(await screen.findByRole('list', { name: 'Inbox' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Earlier' })).toBeInTheDocument();
   });
 
   it('shows the error with Try again when the list cannot be loaded', async () => {
@@ -85,7 +132,7 @@ describe('Inbox (Figma frame 07)', () => {
     expect(alert).toHaveTextContent('Cannot reach the server.');
     server.resetHandlers();
     await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('list', { name: 'Inbox' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Earlier' })).toBeInTheDocument();
   });
 
   it('is reached from the bell with See all', async () => {

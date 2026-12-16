@@ -2,7 +2,7 @@
 .ek-inbox {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
   max-width: 1040px;
 }
 
@@ -111,4 +111,26 @@
 
 .ek-inbox-notice p {
   margin: 0;
+}
+
+/* Today / Earlier (frame 07, #139). */
+.ek-inbox-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ek-inbox-group h2 {
+  margin: 0;
+  font: var(--type-small);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* Review / See team: above the row's link area, so it gets its own click. */
+.ek-inbox-action {
+  flex: none;
+  margin-left: auto;
+  align-self: center;
+  position: relative;
+  z-index: 1;
 }

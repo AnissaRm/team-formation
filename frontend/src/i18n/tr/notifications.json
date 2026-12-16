@@ -24,6 +24,15 @@
     "title": "Gelen kutusu",
     "allRead": "Hepsi okundu.",
     "unread": "okunmadı",
+    "groups": {
+      "today": "Bugün",
+      "earlier": "Daha önce"
+    },
+    "actions": {
+      "review": "İncele",
+      "seeTeam": "Takımı gör"
+    },
+    "actionOf": "{{action}}: {{message}}",
     "someone": "Bir sınıf arkadaşı",
     "message": {
       "added_to_project": "{{project}} projesine eklendiniz",
