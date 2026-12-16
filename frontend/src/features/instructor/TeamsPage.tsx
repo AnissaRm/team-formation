@@ -128,7 +128,7 @@ function TeamsView({ project }: { project: Project }) {
 
   return (
     <Stack gap="lg" maw={1100}>
-      <Anchor component={Link} to={projectPath} size="sm">
+      <Anchor component={Link} to={projectPath} size="sm" className="ek-back-link">
         ← {project.title}
       </Anchor>
       <TeamsHeader project={project} configuration={teams.data} />
