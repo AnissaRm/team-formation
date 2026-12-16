@@ -89,6 +89,8 @@ export interface MockRun {
   previousState: Schemas['ProjectState'];
   /** errorCode of a failed run; SOLVER_ERROR when not set. */
   failCode?: Schemas['ErrorCode'];
+  /** Alternatives run: the draft it started from. They are kept only if it is still current. */
+  base?: { configurationId: string; revision: number };
 }
 
 export interface MockDb {
@@ -127,6 +129,14 @@ export interface MockDb {
    * are classmates with complete profiles, on the class list of any project that lists their address.
    */
   accounts: Record<string, Schemas['User']>;
+  /** The signed-in student's team per published project, when not the default (src/mocks/myTeam.ts). */
+  myTeams: Record<string, MockMyTeam>;
+}
+
+/** A student's team: its number and the classmates in it (the student is always in it). */
+export interface MockMyTeam {
+  number: number;
+  memberIds: string[];
 }
 
 /** A student who has not saved a profile yet: empty lists and nulls (contract: Profile). */
@@ -154,18 +164,26 @@ function seedDetail(project: MockProject): Schemas['ProjectInstructorView'] {
     description: '',
     minTeamSize: 4,
     maxTeamSize: 5,
+    // The open project has requirements too, for the student Requirements page (D25).
     skillRequirements: withRequirements
       ? [
           { skillId: uuid(103), name: 'SQL', minLevel: 'intermediate', membersNeeded: 2 },
           { skillId: uuid(100), name: 'Python', minLevel: 'beginner', membersNeeded: 1 },
         ]
-      : [],
+      : project.id === uuid(901)
+        ? [
+            { skillId: uuid(102), name: 'React', minLevel: 'advanced', membersNeeded: 1 },
+            { skillId: uuid(103), name: 'SQL', minLevel: 'intermediate', membersNeeded: 1 },
+          ]
+        : [],
     roleRequirements: withRequirements
       ? [
           { roleId: uuid(204), name: 'Back-End Developer', membersNeeded: 1 },
           { roleId: uuid(205), name: 'Tester', membersNeeded: 1 },
         ]
-      : [],
+      : project.id === uuid(901)
+        ? [{ roleId: uuid(203), name: 'Front-End Developer', membersNeeded: 1 }]
+        : [],
     experienceRequired: false,
     minSharedHours: withRequirements ? 3 : 0,
     requestsEnabled: project.findTeammates !== 'off',
@@ -399,6 +417,7 @@ export function createMockDb(role: MockRole): MockDb {
     notificationRecipients: {},
     failNotifications: false,
     accounts: seedAccounts(),
+    myTeams: {},
     profile: emptyProfile(),
   };
 }

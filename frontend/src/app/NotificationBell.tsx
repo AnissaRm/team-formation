@@ -1,11 +1,16 @@
-import { ActionIcon, Button, Indicator, Popover, Stack, Text } from '@mantine/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ActionIcon, Anchor, Button, Indicator, Popover, Stack, Text } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { client, errorMessage, unwrap, unwrapEmpty } from '../api';
+import { Link } from 'react-router';
+import { client, errorMessage, unwrapEmpty } from '../api';
+import {
+  linkOf,
+  notificationsKey,
+  useNotifications,
+} from '../features/notifications/notifications';
 import { formatDateTime } from '../i18n/format';
-
-const notificationsKey = ['notifications'] as const;
-const REFRESH_MS = 30_000; // the unread count is refetched every 30 seconds
+import { useMe } from './session';
 
 function BellIcon() {
   return (
@@ -25,19 +30,15 @@ function BellIcon() {
 }
 
 /**
- * Bell with the unread count. The full panel (links per type) is a Sprint 5 task; this shows the
- * latest notifications by type and lets the person mark them all as read.
+ * Bell with the unread count: the latest 8, each leading to its project's page, "Mark all as
+ * read", and for students "See all", the Inbox (shell spec, 9 Dec).
  */
 export function NotificationBell() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const list = useQuery({
-    queryKey: notificationsKey,
-    queryFn: () => unwrap(client.GET('/notifications')),
-    refetchInterval: REFRESH_MS,
-    refetchIntervalInBackground: false,
-    meta: { silent: true }, // a failed refresh must not interrupt the page
-  });
+  const [opened, { toggle, close }] = useDisclosure(false);
+  const list = useNotifications();
+  const student = useMe().data?.role === 'student';
   const markAll = useMutation({
     mutationFn: () => unwrapEmpty(client.POST('/notifications/read-all')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: notificationsKey }),
@@ -48,10 +49,33 @@ export function NotificationBell() {
     unread > 0 ? t('notifications.bell.unread', { count: unread }) : t('notifications.bell.label');
 
   return (
-    <Popover position="bottom-end" width={320} withinPortal>
+    <Popover
+      position="bottom-end"
+      width={320}
+      withinPortal
+      opened={opened}
+      onChange={(value) => (value ? undefined : close())}
+      onDismiss={close}
+    >
       <Popover.Target>
-        <Indicator label={unread} disabled={unread === 0} size={16} offset={4} color="red">
-          <ActionIcon variant="subtle" size="lg" aria-label={label}>
+        <Indicator
+          label={unread}
+          disabled={unread === 0}
+          size={16}
+          offset={4}
+          color="var(--color-danger-text)"
+        >
+          <ActionIcon
+            variant="transparent"
+            size="lg"
+            aria-label={label}
+            className="ek-header-icon"
+            onClick={toggle}
+            // Mantine closes on Escape only inside the dropdown; the focus stays here after a click.
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') close();
+            }}
+          >
             <BellIcon />
           </ActionIcon>
         </Indicator>
@@ -64,16 +88,31 @@ export function NotificationBell() {
               {t('notifications.bell.empty')}
             </Text>
           )}
-          {list.data?.items.slice(0, 8).map((item) => (
-            <div key={item.id}>
-              <Text size="sm" fw={item.readAt ? 400 : 600}>
-                {t(`notifications.type.${item.type}`)}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {formatDateTime(item.createdAt)}
-              </Text>
-            </div>
-          ))}
+          {list.data?.items.slice(0, 8).map((item) => {
+            const to = student ? linkOf(item) : null; // the pages are the student's
+            const text = t(`notifications.type.${item.type}`); // short; the Inbox has the details
+            return (
+              <div key={item.id}>
+                <Text size="sm" fw={item.readAt ? 400 : 600}>
+                  {to ? (
+                    <Anchor component={Link} to={to} onClick={close} inherit>
+                      {text}
+                    </Anchor>
+                  ) : (
+                    text
+                  )}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {formatDateTime(item.createdAt)}
+                </Text>
+              </div>
+            );
+          })}
+          {student && (
+            <Anchor component={Link} to="/student/inbox" onClick={close} size="sm">
+              {t('notifications.bell.seeAll')}
+            </Anchor>
+          )}
           {unread > 0 && (
             <Button
               size="compact-sm"

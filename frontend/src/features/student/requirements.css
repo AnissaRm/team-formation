@@ -1,0 +1,200 @@
+/* Requirements (D25; Figma frames 12 / 12b): tokens only */
+.ek-req {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-6);
+  max-width: 1040px;
+}
+
+.ek-req-header h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-req-eyebrow {
+  margin: 0 0 var(--space-1);
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ek-req-intro {
+  margin: var(--space-2) 0 0;
+  font: var(--type-body);
+  color: var(--color-text-muted);
+}
+
+.ek-req-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  font: var(--type-small);
+}
+.ek-req-notice p {
+  margin: 0;
+}
+.ek-req-notice-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ek-req-notice[data-tone='info'] {
+  background: var(--color-status-info-bg);
+  border-color: var(--color-status-info-border);
+  border-left-color: var(--color-status-info-edge);
+  color: var(--color-text-primary);
+}
+.ek-req-notice[data-tone='caution'] {
+  background: var(--color-status-caution-bg);
+  border-color: var(--color-status-caution-border);
+  border-left-color: var(--color-status-caution-edge);
+  color: var(--color-status-caution-text);
+}
+.ek-req-notice[data-tone='negative'] {
+  background: var(--color-status-negative-bg);
+  border-color: var(--color-status-negative-border);
+  border-left-color: var(--color-status-negative-edge);
+  color: var(--color-status-negative-text);
+}
+
+.ek-req-card {
+  padding: var(--space-6);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.ek-req-card h2 {
+  margin: 0 0 var(--space-4);
+  font: var(--type-heading);
+  color: var(--color-text-primary);
+}
+
+.ek-req-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-small);
+  color: var(--color-text-primary);
+}
+.ek-req-table th,
+.ek-req-table td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border-default);
+  text-align: left;
+  vertical-align: middle;
+}
+.ek-req-table thead th {
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.ek-req-table tbody th {
+  min-width: 140px;
+  font-weight: 600;
+  overflow-wrap: anywhere; /* a long skill name wraps in its cell */
+}
+.ek-req-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.ek-req-action {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.ek-req-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ek-req-list li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+.ek-req-list li:last-child {
+  border-bottom: 0;
+}
+.ek-req-row-head {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ek-req-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-small);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.ek-req-muted {
+  margin: 0;
+  font: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+.ek-req-empty,
+.ek-req-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  font: var(--type-body);
+  color: var(--color-text-muted);
+}
+.ek-req-unavailable h1 {
+  margin: 0;
+  font: var(--type-heading);
+  color: var(--color-text-primary);
+}
+.ek-req-unavailable p {
+  margin: 0;
+}
+
+/* Phone (the shell's breakpoint, D36): targets at least 44 px tall. */
+@media (max-width: 47.99em) {
+  .ek-req-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .ek-req-list .ek-btn {
+    padding-inline: var(--space-4);
+  }
+
+  .ek-req-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.ek-req-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

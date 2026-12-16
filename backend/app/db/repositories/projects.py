@@ -478,6 +478,7 @@ def remove_entry(session: Session, entry: ClassListEntry) -> None:
     session.flush()
 
 
+
 # ------------------------------------------------------------------ full profile (SEC-3)
 def snapshot_of_entry(
     session: Session, entry_id: uuid.UUID
@@ -499,3 +500,20 @@ def live_version_of(session: Session, student_id: uuid.UUID) -> ProfileVersion |
         .join(Profile, Profile.current_version_id == ProfileVersion.id)
         .where(Profile.student_id == student_id)
     ).one_or_none()
+
+
+# ------------------------------------------------------------------ publication (REQ-65, 66)
+def mark_published(
+    session: Session, project: Project, configuration: TeamConfiguration, now: datetime
+) -> None:
+    """Approve & Publish step 6: the draft becomes the published configuration, the
+    alternatives are deleted, and the project is published (published_at). One transaction
+    with the caller; the project row is already locked by the service."""
+    session.execute(
+        delete(TeamConfiguration).where(
+            TeamConfiguration.project_id == project.id, TeamConfiguration.kind == "alternative"
+        )
+    )
+    configuration.kind = "published"
+    project.published_at = now
+    session.flush()

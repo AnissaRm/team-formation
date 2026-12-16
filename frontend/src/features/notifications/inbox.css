@@ -1,0 +1,114 @@
+/* Inbox (Figma frame 07): one row per notification, unread ones tinted with a dot. */
+.ek-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1040px;
+}
+
+.ek-inbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ek-inbox h1 {
+  margin: 0;
+  font: var(--type-title);
+  color: var(--color-text-primary);
+}
+
+.ek-inbox-muted {
+  margin: 0;
+  font: var(--type-small);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ek-inbox-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-inbox-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  position: relative;
+}
+
+.ek-inbox-item[data-unread] {
+  background: var(--color-action-tint);
+}
+
+.ek-inbox-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+  border-radius: 50%;
+}
+
+.ek-inbox-item[data-unread] .ek-inbox-dot {
+  background: var(--color-action-primary);
+}
+
+.ek-inbox-text {
+  min-width: 0;
+}
+
+.ek-inbox-message {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ek-inbox-item[data-unread] .ek-inbox-message {
+  font-weight: 600;
+}
+
+.ek-inbox-message a {
+  color: inherit;
+}
+
+/* The whole row is the link's target size on a phone (44 px, Lina's pass). */
+.ek-inbox-message a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.ek-inbox-item:focus-within {
+  outline: 2px solid var(--color-action-focus);
+  outline-offset: 2px;
+}
+
+.ek-inbox-message a:focus {
+  outline: none;
+}
+
+.ek-inbox-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.ek-inbox-notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-status-negative-edge);
+  background: var(--color-status-negative-bg);
+  color: var(--color-status-negative-text);
+}
+
+.ek-inbox-notice p {
+  margin: 0;
+}

@@ -1,8 +1,17 @@
-import { Anchor, Avatar, Checkbox, Loader, Modal, Radio, Textarea } from '@mantine/core';
+import {
+  Anchor,
+  Avatar,
+  Checkbox,
+  Loader,
+  Modal,
+  Radio,
+  Textarea,
+  VisuallyHidden,
+} from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
@@ -55,6 +64,7 @@ export function ProfilePage() {
   const form = draft ?? saved;
   const dirty = Boolean(draft && saved && !sameDraft(draft, saved));
   const blocker = useLeaveGuard(dirty);
+  const skillSelect = useRef<HTMLInputElement>(null);
 
   const save = useMutation({
     mutationFn: (body: Schemas['ProfileInput']) => unwrap(client.PUT('/profile', { body })),
@@ -78,6 +88,7 @@ export function ProfilePage() {
     return (
       <div className="ek-profile">
         <BackLink />
+        <PageName />
         <div className="ek-profile-notice" data-tone="negative" role="alert">
           <p>{t('student.profile.loadFailed')}</p>
           <Button
@@ -98,6 +109,7 @@ export function ProfilePage() {
   if (!form || !skills.data || !roles.data || !profile.data) {
     return (
       <div className="ek-profile">
+        <PageName />
         <p className="ek-profile-muted" role="status">
           <Loader size="xs" mr="xs" />
           {t('student.profile.loading')}
@@ -153,12 +165,15 @@ export function ProfilePage() {
         title={t('student.profile.skills.title')}
         required
         error={problems.skills}
+        linked
       >
         <SelectField
+          ref={skillSelect}
           label={t(phone ? 'student.profile.skills.selectShort' : 'student.profile.skills.select')}
           data={available.map((s) => ({ value: s.id, label: s.name }))}
           value={null}
           searchable
+          error={problems.skills}
           onChange={(id) => id && edit({ skills: [...form.skills, { skillId: id, level: null }] })}
         />
         {form.skills.length > 0 && (
@@ -167,9 +182,9 @@ export function ProfilePage() {
               <li key={row.skillId} className="ek-profile-skill">
                 <span className="ek-profile-skill-name">{skillName(row.skillId)}</span>
                 <Radio.Group
-                  aria-label={t('student.profile.skills.levelOf', {
-                    skill: skillName(row.skillId),
-                  })}
+                  {...groupLabel(
+                    t('student.profile.skills.levelOf', { skill: skillName(row.skillId) }),
+                  )}
                   value={row.level ?? ''}
                   onChange={(level) =>
                     edit({
@@ -194,7 +209,10 @@ export function ProfilePage() {
                   aria-label={t('student.profile.skills.removeOf', {
                     skill: skillName(row.skillId),
                   })}
-                  onClick={() => edit({ skills: form.skills.filter((_, i) => i !== index) })}
+                  onClick={() => {
+                    edit({ skills: form.skills.filter((_, i) => i !== index) });
+                    skillSelect.current?.focus(); // this button goes away with its row
+                  }}
                 >
                   {t('student.profile.skills.remove')}
                 </Button>
@@ -209,9 +227,10 @@ export function ProfilePage() {
         title={t('student.profile.roles.title')}
         required
         error={problems.roleIds}
+        linked
       >
         <Checkbox.Group
-          aria-label={t('student.profile.roles.title')}
+          {...groupLabel(t('student.profile.roles.title'), problems.roleIds)}
           value={form.roleIds}
           onChange={(roleIds) => edit({ roleIds })}
         >
@@ -229,9 +248,10 @@ export function ProfilePage() {
         required
         hint={t('student.profile.experience.hint')}
         error={problems.hasExperience}
+        linked
       >
         <Radio.Group
-          aria-label={t('student.profile.experience.title')}
+          {...groupLabel(t('student.profile.experience.title'), problems.hasExperience)}
           value={form.hasExperience === null ? '' : form.hasExperience ? 'yes' : 'no'}
           onChange={(value) => edit({ hasExperience: value === 'yes' })}
         >
@@ -245,6 +265,7 @@ export function ProfilePage() {
       <Section id="slots" title={t('student.profile.slots.title')} required error={problems.slots}>
         <AvailabilityGrid
           label={t('student.profile.slots.title')}
+          describedBy={problems.slots ? 'ek-profile-slots-error' : undefined}
           value={form.slots}
           onChange={(slots) => edit({ slots })}
           totalLabel={(count) => t('student.profile.slots.total', { count })}
@@ -255,9 +276,12 @@ export function ProfilePage() {
         id="preferences"
         title={t('student.profile.preferences.title')}
         error={problems.workingPreferences}
+        linked
       >
         <Textarea
-          aria-label={t('student.profile.preferences.title')}
+          aria-labelledby="ek-profile-preferences"
+          error={problems.workingPreferences}
+          classNames={{ input: 'ek-field-input', error: 'ek-profile-error' }}
           placeholder={t('student.profile.preferences.placeholder')}
           value={form.workingPreferences}
           onChange={(event) => edit({ workingPreferences: event.currentTarget.value })}
@@ -294,6 +318,8 @@ export function ProfilePage() {
         opened={blocker.state === 'blocked'}
         onClose={() => blocker.reset?.()}
         title={t('student.profile.leave.title')}
+        classNames={{ title: 'ek-profile-modal-title', close: 'ek-profile-modal-close' }}
+        closeButtonProps={{ 'aria-label': t('student.profile.leave.close') }}
       >
         <p className="ek-profile-modal-text">{t('student.profile.leave.body')}</p>
         <div className="ek-profile-bar-actions">
@@ -331,6 +357,23 @@ function sectionMessages(
     }
   }
   return messages;
+}
+
+/**
+ * The name of a checkbox or radio group, and its error. The section's h2 shows the name; Mantine
+ * names the group only from a label of its own, so the same text is there for screen readers.
+ */
+const groupLabel = (label: string, error?: string) => ({
+  label,
+  labelProps: { className: 'ek-sr-only' },
+  error,
+  errorProps: { className: 'ek-profile-error' },
+});
+
+/** The page's h1 while there is no profile to take the student's name from. */
+function PageName() {
+  const { t } = useTranslation();
+  return <VisuallyHidden component="h1">{t('common.nav.profile')}</VisuallyHidden>;
 }
 
 function BackLink() {
@@ -410,6 +453,7 @@ function Section({
   required,
   hint,
   error,
+  linked,
   children,
 }: {
   id: string;
@@ -417,6 +461,8 @@ function Section({
   required?: boolean;
   hint?: string;
   error?: string;
+  /** The control shows the error itself, tied to it (aria-describedby). */
+  linked?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -431,7 +477,11 @@ function Section({
       </h2>
       {hint && <p className="ek-profile-muted">{hint}</p>}
       {children}
-      {error && <p className="ek-profile-error">{error}</p>}
+      {error && !linked && (
+        <p id={`ek-profile-${id}-error`} className="ek-profile-error">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

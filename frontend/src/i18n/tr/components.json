@@ -1,4 +1,7 @@
 {
+  "fields": {
+    "showPassword": "Şifreyi göster"
+  },
   "team": {
     "title": "Takım {{number}}",
     "you": "Siz",
@@ -9,6 +12,7 @@
     "hoursShort": "{{count}} sa.",
     "noSharedHours": "Henüz ortak boş saat yok.",
     "members": "Üyeler",
+    "skills": "Beceriler",
     "experienced": "deneyimli"
   },
   "studentCard": {

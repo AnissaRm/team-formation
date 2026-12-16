@@ -23,6 +23,7 @@ from app.core import clock
 from app.core.errors import AppError, not_found
 from app.db.models import Project, User
 from app.db.repositories import catalog as catalog_repo
+from app.db.repositories import configurations as config_repo
 from app.db.repositories import lock as lock_repo
 from app.db.repositories import profiles as profile_repo
 from app.db.repositories import projects as project_repo
@@ -393,6 +394,8 @@ def add_students(db: Session, project: Project, emails: Iterable[str]) -> AddStu
         raise AppError("PROJECT_PUBLISHED", 409)
     valid, invalid = split_emails(emails)
     added = project_repo.add_class_list_entries(db, project.id, valid)
+    if added:  # D34: they are unplaced in an existing draft, so its revision goes up
+        config_repo.bump_draft_revision(db, project.id)
     for entry in added:
         snapshot_for_new_entry(db, entry)
     _notify_added_to_project(db, project, added)
@@ -465,6 +468,7 @@ def remove_student(db: Session, project: Project, entry_id: UUID) -> None:
         raise not_found()
     if project.published_at is not None:
         raise AppError("PROJECT_PUBLISHED", 409)
+    config_repo.bump_draft_revision(db, project.id)  # D34: the student leaves the draft
     if entry.student_id is not None:
         changed = request_repo.withdraw_for_student(db, project.id, entry.student_id, clock.now())
         _notify_withdrawn(db, project, changed)

@@ -11,9 +11,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import clock
+from app.core.config import get_settings
 from app.core.security import create_session_token
 from app.db.models import (
     ClassListEntry,
@@ -62,7 +64,7 @@ def _user(db: Session, email: str, role: str, name: str = "Someone") -> User:
 
 
 def _login(client, user: User) -> None:
-    client.cookies.set("session", create_session_token(user.id))
+    client.cookies.set(get_settings().session_cookie_name, create_session_token(user.id, user.password_hash))
 
 
 def _snapshot(db: Session, entry: ClassListEntry, student: User, skills: dict) -> None:
@@ -265,6 +267,27 @@ def test_lock_date_just_passed_locks_first(client, db_session):
         m["entryId"] for t in teams["teams"] for m in t["members"] if not m["profileIncomplete"]
     }
     assert complete == {str(entries[0].id), str(entries[1].id)}
+
+
+def test_team_size_error_after_the_lock_date_keeps_the_lock(client, db_session):
+    """REQ-26, REQ-43, D4 (Sara's review of #50): the lock date passed a minute ago and
+    the lock job has not run yet. The POST locks the project, then answers
+    TEAM_SIZE_NOT_POSSIBLE (7 students, teams of 4-5). The lock and the snapshots stay,
+    and no run is started. Without keep_lock_on_error the request's savepoint is rolled
+    back and locked_at is None again."""
+    lock_at = NOW - timedelta(minutes=1)
+    instructor, project, _, _ = _project(
+        db_session, students=7, sizes=(4, 5), lock_at=lock_at, locked=False, with_snapshots=0
+    )
+    _login(client, instructor)
+
+    r = _generate(client, project)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "TEAM_SIZE_NOT_POSSIBLE")
+    assert r.json()["error"]["details"]["students"] == 7
+    locked_at = db_session.scalar(select(Project.locked_at).where(Project.id == project.id))
+    assert locked_at == NOW
+    assert db_session.query(ProfileSnapshot).count() == 7  # one per class-list entry
+    assert db_session.query(GenerationRun).count() == 0
 
 
 def test_after_publication_is_not_allowed(client, db_session):

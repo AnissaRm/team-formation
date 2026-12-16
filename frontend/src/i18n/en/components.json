@@ -1,4 +1,7 @@
 {
+  "fields": {
+    "showPassword": "Show password"
+  },
   "team": {
     "title": "Team {{number}}",
     "you": "You",
@@ -9,6 +12,7 @@
     "hoursShort": "{{count}} h",
     "noSharedHours": "No common free hour yet.",
     "members": "Members",
+    "skills": "Skills",
     "experienced": "experienced"
   },
   "studentCard": {

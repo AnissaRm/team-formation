@@ -1,6 +1,6 @@
 import { Anchor, Center, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -65,7 +65,15 @@ function CompareView({ project }: { project: Project }) {
       setRunId(id);
       void queryClient.invalidateQueries({ queryKey: projectKey(project.id), exact: true });
     },
+    // Published, no draft or a run elsewhere since the page loaded (2a, 2b, 1a): reload, so the
+    // page shows the state the server answered.
+    onError: () => reloadCompare(queryClient, project.id),
   });
+  // 2a, 2b: the page itself says so once reloaded; no second message above it.
+  const startErrorShown =
+    start.isError &&
+    !hasErrorCode(start.error, 'PROJECT_PUBLISHED') &&
+    !hasErrorCode(start.error, 'NO_DRAFT');
 
   let body;
   if (published) {
@@ -130,14 +138,15 @@ function CompareView({ project }: { project: Project }) {
             kind="secondary"
             onClick={() => start.mutate()}
             loading={start.isPending}
-            disabled={running || alternatives.isError}
+            // Not while a run is going, the options load, or they could not be loaded (part 3 review).
+            disabled={running || alternatives.isPending || alternatives.isError}
           >
             {t('comparePage.generate')}
           </Button>
         )}
       </Group>
 
-      {start.isError && (
+      {startErrorShown && (
         <Notice tone="negative" title={t('comparePage.notStarted')}>
           <p>{errorMessage(start.error)}</p>
         </Notice>
@@ -171,17 +180,39 @@ function RunStatus({
   const run = useGenerationRun(runId);
   const status = run.data?.status;
 
+  const errorCode = run.data?.errorCode;
+  // The draft was published or removed while the options were made: the page reloads into
+  // "published" (2b) or "no draft" (2a), which says so, so this status ends.
+  const draftGone = errorCode === 'PROJECT_PUBLISHED' || errorCode === 'NO_DRAFT';
+
   useEffect(() => {
     if (status !== 'succeeded' && status !== 'failed') return;
-    void queryClient.invalidateQueries({ queryKey: projectKey(project.id), exact: true });
     if (status === 'succeeded') {
+      void queryClient.invalidateQueries({ queryKey: projectKey(project.id), exact: true });
       void queryClient
         .invalidateQueries({ queryKey: alternativesKey(project.id), exact: true })
         .then(onEnd);
+    } else {
+      // STALE_REVISION: the draft changed meanwhile, so its summary is reloaded too.
+      const reloaded = reloadCompare(queryClient, project.id);
+      if (draftGone) void reloaded.then(onEnd);
     }
-  }, [status, project.id, queryClient, onEnd]);
+  }, [status, draftGone, project.id, queryClient, onEnd]);
 
-  if (status === 'failed') {
+  if (status === 'failed' && errorCode === 'STALE_REVISION') {
+    // 3c: the server discarded options made from a draft that changed during the run.
+    return (
+      <Notice tone="caution" title={t('comparePage.stale.runTitle')}>
+        <p>{t('comparePage.stale.runBody')}</p>
+        <Group>
+          <Button size="compact-sm" kind="secondary" onClick={onEnd}>
+            {t('comparePage.dismiss')}
+          </Button>
+        </Group>
+      </Notice>
+    );
+  }
+  if (status === 'failed' && !draftGone) {
     // 3b / 3c, REQ-54: NO_ALTERNATIVE_FOUND, SOLVER_ERROR...; the draft is unchanged.
     const failure = new ApiError({ status: 0, code: run.data?.errorCode ?? 'INTERNAL_ERROR' });
     return (
@@ -210,6 +241,15 @@ function RunStatus({
   );
 }
 
+/** Reloads what the page shows: the project's state, the draft and the options. */
+function reloadCompare(queryClient: QueryClient, projectId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: projectKey(projectId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: alternativesKey(projectId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: teamsKey(projectId), exact: true }),
+  ]);
+}
+
 const OPTION_LABELS = ['comparePage.optionA', 'comparePage.optionB'] as const;
 
 function Comparison({ project, data }: { project: Project; data: Alternatives }) {
@@ -218,6 +258,8 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
   const queryClient = useQueryClient();
   const [viewing, setViewing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // The option asked for no longer exists: the draft was regenerated, replaced or changed.
+  const [outdated, setOutdated] = useState(false);
   const draft = data.draft;
   const rows = comparisonRows(draft.summary);
   const columns = [
@@ -247,6 +289,24 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
       const state: TeamsPageState = { replacedBy: labelOf(configId) };
       void navigate(`/instructor/projects/${project.id}/teams`, { state });
     },
+    // The select contract (Anissa, 15 Dec): 404 NOT_FOUND when the option no longer exists (7c),
+    // 409 PROJECT_PUBLISHED (2b) or GENERATION_RUNNING (1a), 422 without confirmReplace, 500 when
+    // the save fails (10a). No STALE_REVISION or NO_DRAFT here: those come from the run only.
+    onError: (error) => {
+      if (hasErrorCode(error, 'NOT_FOUND')) {
+        setConfirming(null);
+        setViewing(null);
+        setOutdated(true);
+      }
+      // NOT_FOUND reloads the options; PROJECT_PUBLISHED reloads into "published", and
+      // GENERATION_RUNNING into the run in progress. Anything else keeps the confirmation (10a).
+      if (
+        hasErrorCode(error, 'NOT_FOUND') ||
+        hasErrorCode(error, 'PROJECT_PUBLISHED') ||
+        hasErrorCode(error, 'GENERATION_RUNNING')
+      )
+        reloadCompare(queryClient, project.id);
+    },
   });
 
   type Column = (typeof columns)[number];
@@ -270,7 +330,11 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
         <Button
           size="sm"
           aria-label={t('comparePage.useOf', { label: c.label })}
-          onClick={() => setConfirming(c.id)}
+          onClick={() => {
+            select.reset();
+            setOutdated(false);
+            setConfirming(c.id);
+          }}
           disabled={select.isPending}
         >
           {t('comparePage.use')}
@@ -281,6 +345,16 @@ function Comparison({ project, data }: { project: Project; data: Alternatives })
 
   return (
     <Stack gap="md">
+      {outdated && (
+        <Notice tone="caution" title={t('comparePage.stale.selectTitle')}>
+          <p>{t('comparePage.stale.selectBody')}</p>
+          <Group>
+            <Button size="compact-sm" kind="secondary" onClick={() => setOutdated(false)}>
+              {t('comparePage.dismiss')}
+            </Button>
+          </Group>
+        </Notice>
+      )}
       {data.alternatives.length === 0 && (
         <Notice tone="info">
           <p>{t('comparePage.none')}</p>

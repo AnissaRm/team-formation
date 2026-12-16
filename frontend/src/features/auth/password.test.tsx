@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -97,6 +97,45 @@ describe('Reset password (REQ-5)', () => {
     const { router } = renderAuth('/reset-password?token=valid');
     await saveNewPassword('a-new-password');
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    // REQ-5, USE-4: Log in says that the save worked. The route changes just before it renders.
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Password changed. Log in with your new password.',
+    );
+  });
+
+  it('REQ-5: the saved message shows once: gone after a reload or Back (review on #112)', async () => {
+    const { router, unmount } = renderAuth('/reset-password?token=valid');
+    await saveNewPassword('a-new-password');
+    const message = 'Password changed. Log in with your new password.';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(screen.getByText(message)).toBeInTheDocument(); // still there to read
+
+    // Away and back: the history entry no longer carries it.
+    await userEvent.click(screen.getByRole('link', { name: 'Create an account' }));
+    await screen.findByRole('heading', { name: 'Create your account' });
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+
+    // A reload: a new page from the same history entry.
+    const entry = router.state.location;
+    unmount();
+    renderAuth(entry);
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it('REQ-5, USE-1: the saved message is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    renderAuth('/reset-password?token=valid');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Yeni şifre'), 'a-new-password');
+    await user.click(screen.getByRole('button', { name: 'Kaydet ve giriş yap' }));
+    expect(
+      await screen.findByText('Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Şifreyi göster' })).toBeInTheDocument();
   });
 
   it('TOO_SHORT: the field error is shown under New password', async () => {
@@ -108,13 +147,28 @@ describe('Reset password (REQ-5)', () => {
     );
   });
 
-  it('10c: an expired token offers to request a new link', async () => {
+  it('10c: an expired token says links work for 1 hour and offers to request a new one', async () => {
     const { router } = renderAuth('/reset-password?token=expired');
     await saveNewPassword('a-new-password');
     expect(
       await screen.findByRole('heading', { name: 'This reset link has expired.' }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Request a new link' }));
+    expect(screen.getByText('Reset links work for 1 hour.')).toBeInTheDocument();
+    // A link, not a button (Safa, #84).
+    const requestNew = screen.getByRole('link', { name: 'Request a new link' });
+    expect(requestNew).toHaveAttribute('href', '/forgot-password');
+    await userEvent.click(requestNew);
+    expect(router.state.location.pathname).toBe('/forgot-password');
+  });
+
+  it('10c: the expired page is in Turkish when TR is chosen', async () => {
+    await setLanguage('tr');
+    const { router } = renderAuth('/reset-password');
+    expect(
+      screen.getByRole('heading', { name: 'Bu sıfırlama bağlantısının süresi dolmuş.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Sıfırlama bağlantıları 1 saat geçerlidir.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Yeni bağlantı iste' }));
     expect(router.state.location.pathname).toBe('/forgot-password');
   });
 

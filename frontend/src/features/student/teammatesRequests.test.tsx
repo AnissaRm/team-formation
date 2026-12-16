@@ -177,14 +177,31 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     expect(screen.getByText('0 of 2')).toBeInTheDocument();
   });
 
+  it('USE-3, REQ-24, REQ-25: each answer is announced, and the focus stays in the list', async () => {
+    const user = await openTab(() => addRequest(me, CLASSMATE.kerem, 'pending'));
+    await user.click(screen.getByRole('button', { name: 'Cancel request to Kerem Aydın' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    await confirmWith(user, 'Cancel request');
+    const said = (
+      await screen.findByText('You cancelled your request to Kerem Aydın.')
+    ).closest<HTMLElement>('[aria-live=polite]');
+    await waitFor(() => expect(tabBody()).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Accept the request from Ayla Demir' }));
+    await waitFor(() =>
+      expect(said).toHaveTextContent('You accepted the request from Ayla Demir.'),
+    );
+    expect(tabBody()).toHaveFocus();
+  });
+
   it('7a REQ-25: cancel my pending request -> Cancelled, no buttons', async () => {
     let id = '';
     const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
-    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel request to Kerem Aydın' }));
     await confirmWith(user, 'Cancel request');
     await waitFor(() => expect(request(id).status).toBe('cancelled'));
     expect(await screen.findAllByText('Cancelled')).toHaveLength(2); // Zeynep's and Kerem's
-    expect(screen.queryByRole('button', { name: /Cancel the request/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cancel request to/ })).not.toBeInTheDocument();
   });
 
   it('REQ-22: Decline asks first; "Keep it" closes the dialog and sends nothing', async () => {
@@ -221,7 +238,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     );
     let id = '';
     const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
-    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel request to Kerem Aydın' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Cancel your request to Kerem Aydın?',
     });
@@ -243,7 +260,7 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     let id = '';
     const user = await openTab(() => (id = addRequest(me, CLASSMATE.kerem, 'pending')));
     request(id).status = 'accepted'; // Kerem accepts meanwhile
-    await user.click(screen.getByRole('button', { name: 'Cancel the request to Kerem Aydın' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel request to Kerem Aydın' }));
     await confirmWith(user, 'Cancel request');
     expect(
       await screen.findByText(
@@ -366,14 +383,19 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, {
       setup: () => {
         completeProfile();
+        addRequest(me, CLASSMATE.kerem, 'pending');
         db.session = { ...db.session!, language: 'tr' };
       },
     });
     expect(await screen.findByRole('list', { name: 'Yanıtınızı bekleyenler' })).toBeInTheDocument();
     expect(screen.getByText('21 Kas tarihinde alındı')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Ayla Demir adlı öğrencinin isteğini kabul et' }),
+      screen.getByRole('button', { name: 'Kabul et: Ayla Demir' }), // USE-3: visible text first
     ).toHaveTextContent('Kabul et');
+    expect(screen.getByRole('button', { name: 'Reddet: Ayla Demir' })).toHaveTextContent('Reddet');
+    expect(screen.getByRole('button', { name: 'İsteği iptal et: Kerem Aydın' })).toHaveTextContent(
+      'İsteği iptal et',
+    );
     expect(screen.getByRole('list', { name: 'Kapanan istekler' })).toBeInTheDocument();
     expect(
       screen.getByText(

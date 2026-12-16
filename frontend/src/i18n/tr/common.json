@@ -1,20 +1,54 @@
 {
   "app": { "title": "Ekip" },
   "nav": {
-    "home": "Projelerim",
+    "home": "Ana sayfa",
+    "inbox": "Gelen kutusu",
     "profile": "Profilim",
-    "dashboard": "Panel",
+    "account": "Hesap",
+    "dashboard": "Ana sayfa",
     "newProject": "Yeni proje",
     "openMenu": "Menüyü aç",
     "closeMenu": "Menüyü kapat",
     "main": "Ana gezinme",
-    "skipToContent": "İçeriğe geç"
+    "skipToContent": "İçeriğe geç",
+    "menu": "Menü",
+    "projects": "Projeler",
+    "requirements": "Gereksinimler",
+    "findTeammates": "Takım arkadaşı bul",
+    "requests": "İstekler",
+    "myTeam": "Takımım",
+    "myTeamHint": "Öğretim elemanı yayınladıktan sonra",
+    "overview": "Genel bakış",
+    "students": "Öğrenciler",
+    "teams": "Takımlar",
+    "settings": "Ayarlar",
+    "badge": {
+      "waiting_one": "{{count}} bekliyor",
+      "waiting_other": "{{count}} bekliyor",
+      "warnings": "Taslakta uyarılar var",
+      "toAdd_one": "{{count}} eklenebilir",
+      "toAdd_other": "{{count}} eklenebilir",
+      "unread_one": "{{count}} okunmamış",
+      "unread_other": "{{count}} okunmamış"
+    },
+    "links": {
+      "title": "Bağlantılarınız",
+      "used": "{{used}} / {{max}}",
+      "counts": "{{accepted}} kabul · {{pending}} bekleyen · {{free}} boş",
+      "countsNoLimit": "{{accepted}} kabul · {{pending}} bekleyen"
+    },
+    "lock": {
+      "title": "Profil kilidi",
+      "passed": "{{date}} tarihinde geçti",
+      "draftHidden": "Taslak öğrencilerden gizli"
+    }
   },
   "header": {
     "language": "Dil",
     "userMenu": "Hesap menüsü",
     "signedInAs": "{{name}} olarak giriş yapıldı",
-    "logout": "Çıkış yap"
+    "logout": "Çıkış yap",
+    "role": { "student": "Öğrenci", "instructor": "Öğretim elemanı" }
   },
   "status": {
     "loading": "Yükleniyor…",

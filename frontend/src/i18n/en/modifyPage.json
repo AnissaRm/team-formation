@@ -2,6 +2,7 @@
   "subtitle": "Select a student, then another team to move them, or a student in another team to swap them. You can also drag. Nothing is saved until you save.",
   "subtitlePublished": "The teams are published. Students in the teams you change are notified after you save.",
   "exit": "Exit without saving",
+  "back": "Back to teams",
   "noDraft": "There are no teams to edit yet. Generate teams on the project page first.",
   "teams": "Teams",
   "members_one": "{{count}} member",

@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../mocks/db';
+import { server } from '../../mocks/server';
 import { buildConfiguration } from '../../mocks/teams';
 import { renderApp } from '../../test/utils';
 import { comparisonRows, metDelta, type Summary } from './compare';
@@ -9,6 +11,7 @@ import { generationPolling } from './generation';
 
 // Compare alternatives (Figma frame 25; SRS 3.2, REQ-51 – 54). 902: 60 students, teams of 4 – 5.
 const LOCKED = '00000000-0000-4000-8000-000000000902';
+const url = (path: string) => `*/api/v1${path}`;
 
 const defaultInterval = generationPolling.intervalMs;
 beforeEach(() => {
@@ -151,6 +154,21 @@ describe('Compare alternatives (Figma frame 25)', () => {
     expect(db.projectDetails[LOCKED].state).toBe('drafted');
   });
 
+  it('keeps "Generate two new options" disabled until the options have loaded (part 3 review)', async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(url('/projects/:projectId/alternatives'), async () => {
+        await gate; // then the mock's own handler answers
+      }),
+    );
+    openCompare();
+    const generate = await screen.findByRole('button', { name: 'Generate two new options' });
+    expect(generate).toBeDisabled();
+    release();
+    await waitFor(() => expect(generate).toBeEnabled());
+  });
+
   it('is not available once the teams are published (2b)', async () => {
     openCompare();
     db.projectDetails[LOCKED].state = 'published';
@@ -160,6 +178,131 @@ describe('Compare alternatives (Figma frame 25)', () => {
     expect(
       screen.queryByRole('button', { name: 'Generate two new options' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('discards options made from a draft that changed during the run (STALE_REVISION)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await user.click(await screen.findByRole('button', { name: 'Generate two new options' }));
+    await screen.findByText('Generating two options… The current draft stays as it is.');
+    db.configurations[LOCKED].revision += 1; // a Modify teams save in another tab
+    expect(
+      await screen.findByText('The new options were not kept', {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Option A' })).not.toBeInTheDocument();
+    expect(db.alternatives[LOCKED] ?? []).toHaveLength(0);
+    expect(db.projectDetails[LOCKED].state).toBe('drafted');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByText('The new options were not kept')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Generate two new options' })).toBeEnabled(),
+    );
+  });
+
+  it('shows the published state when the teams are published during the run (PROJECT_PUBLISHED)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await user.click(await screen.findByRole('button', { name: 'Generate two new options' }));
+    await screen.findByText('Generating two options… The current draft stays as it is.');
+    db.projectDetails[LOCKED].state = 'published'; // published in another tab
+    expect(
+      await screen.findByText(
+        /The teams are published, so alternatives are no longer available/,
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No new options')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Generate two new options' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reloads and keeps the draft when the chosen option no longer exists', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    // Teams generated again in another tab: a new draft, its options gone.
+    const regenerated = buildConfiguration(LOCKED);
+    db.configurations[LOCKED] = regenerated;
+    delete db.alternatives[LOCKED];
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(await screen.findByText('These options are out of date')).toBeInTheDocument();
+    expect(screen.queryByText('Use Option A as the draft?')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'No options yet. Generate two new options to compare them with the current draft.',
+      ),
+    ).toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(regenerated);
+  });
+
+  it('shows the published state when the teams were published before the confirmation (2b)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    await user.click(screen.getByRole('button', { name: 'Use Option B' }));
+    db.projectDetails[LOCKED].state = 'published';
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText(/The teams are published, so alternatives are no longer available/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replace the draft' })).not.toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+  });
+
+  it('reloads into the run in progress when a run started elsewhere (select: GENERATION_RUNNING)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    server.use(
+      http.post(
+        url('/projects/:projectId/alternatives/:configId/select'),
+        () =>
+          new Response(JSON.stringify({ error: { code: 'GENERATION_RUNNING' } }), {
+            status: 409,
+          }),
+        { once: true },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    db.projectDetails[LOCKED].state = 'generating'; // a run started in another tab
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Team generation is already running. Wait for it to finish.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Generating two options… The current draft stays as it is.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('These options are out of date')).not.toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+  });
+
+  it('keeps the confirmation to try again when saving fails (10a)', async () => {
+    const user = userEvent.setup();
+    openCompare();
+    await generateOptions(user);
+    const draft = db.configurations[LOCKED];
+    server.use(
+      http.post(
+        url('/projects/:projectId/alternatives/:configId/select'),
+        () => new Response(JSON.stringify({ error: { code: 'INTERNAL_ERROR' } }), { status: 500 }),
+        { once: true },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Use Option A' }));
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Something went wrong on our side. Try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(db.configurations[LOCKED]).toBe(draft);
+    await user.click(screen.getByRole('button', { name: 'Replace the draft' }));
+    expect(
+      await screen.findByText('Option A is now the draft. The earlier draft was replaced.'),
+    ).toBeInTheDocument();
   });
 
   it('asks to generate teams first when there is no draft (2a)', async () => {
