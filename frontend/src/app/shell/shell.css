@@ -30,6 +30,38 @@
   color: var(--color-header-text);
 }
 
+/* EN | TR text colours: on the navy bars the header tokens, on the page the text tokens. */
+.ek-lang {
+  --ek-lang-on: var(--color-text-primary);
+  --ek-lang-off: var(--color-text-muted);
+}
+.ek-header .ek-lang,
+.ek-auth-top .ek-lang {
+  --ek-lang-on: var(--color-header-text);
+  --ek-lang-off: var(--color-header-muted);
+}
+
+/* Dark mode (#141): the box takes the navy tokens instead of Mantine's grey; phones
+   show plain text (below). */
+@media (min-width: 48em) {
+  [data-mantine-color-scheme='dark'] .ek-lang {
+    background-color: var(--color-surface-sunken);
+  }
+  [data-mantine-color-scheme='dark'] .ek-lang-indicator {
+    background-color: var(--color-action-tint);
+  }
+  [data-mantine-color-scheme='dark'] .ek-lang-control {
+    --separator-color: var(--color-border-default);
+  }
+  [data-mantine-color-scheme='dark'] .ek-lang-label {
+    color: var(--color-text-muted);
+  }
+  [data-mantine-color-scheme='dark'] .ek-lang-label[data-active],
+  [data-mantine-color-scheme='dark'] .ek-lang-label:hover {
+    color: var(--color-text-primary);
+  }
+}
+
 /* Phone (D36): the top bar's controls are 44 px targets; a little less padding keeps 360 px. */
 @media (max-width: 47.99em) {
   .ek-app-header {
@@ -54,7 +86,15 @@
     width: 44px;
     height: 44px;
   }
-  /* EN | TR stays a light 32 px box; the tap area around each half is 44 px (review on #118). */
+  /* EN | TR on phones (#141, frame top bar): plain text, the active language bold and the other
+     dimmed, "|" between them; each half keeps an invisible 44 px tap area (review on #118). */
+  .ek-lang {
+    padding: 0;
+    background: transparent;
+  }
+  .ek-lang-indicator {
+    display: none;
+  }
   .ek-lang-label {
     position: relative;
     display: flex;
@@ -62,6 +102,20 @@
     justify-content: center;
     min-width: 44px;
     min-height: 32px;
+    font-weight: 400;
+    color: var(--ek-lang-off);
+  }
+  .ek-lang-label[data-active] {
+    font-weight: 700;
+    color: var(--ek-lang-on);
+  }
+  .ek-lang-label[data-active]::before {
+    display: none;
+  }
+  .ek-lang[data-with-items-borders] .ek-lang-control.ek-lang-control + .ek-lang-control::before {
+    top: 30%;
+    bottom: 30%;
+    background-color: var(--ek-lang-off);
   }
   .ek-lang,
   .ek-lang-label {
