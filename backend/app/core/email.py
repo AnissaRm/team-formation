@@ -49,7 +49,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "If you did not register, ignore this email.\n\n"
         "---\n\n"
         "Merhaba {name},\n\n"
-        "Team Formation hesabınızı etkinleştirmek için bu bağlantıyı açın. Bağlantı bir kez "
+        "Ekip hesabınızı etkinleştirmek için bu bağlantıyı açın. Bağlantı bir kez "
         "kullanılabilir ve {hours} saat sonra geçersiz olur:\n{link}\n\n"
         "Kayıt olmadıysanız bu e-postayı dikkate almayın.\n",
     ),
@@ -73,7 +73,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         'If this was not you, choose a new password now with "Forgot password":\n{link}\n\n'
         "---\n\n"
         "Merhaba {name},\n\n"
-        "Team Formation hesabınızın şifresi az önce değiştirildi ve diğer tüm oturumlar "
+        "Ekip hesabınızın şifresi az önce değiştirildi ve diğer tüm oturumlar "
         "kapatıldı.\n\n"
         'Bunu siz yapmadıysanız, "Şifremi unuttum" ile hemen yeni bir şifre belirleyin:\n'
         "{link}\n",
