@@ -36,6 +36,7 @@
     "label": "Teams meeting each criterion",
     "skillCounts": "{{covered}} Covered / {{weak}} Weak / {{missing}} Missing",
     "met": "{{met}} of {{total}} met",
+    "noMinimum": "No minimum set",
     "notSet": "Not set for this project"
   },
   "criteria": {

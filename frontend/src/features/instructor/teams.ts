@@ -102,7 +102,7 @@ export function shortNames(members: readonly TeamMember[]): string[] {
 
 /**
  * The project asks for no shared hours (minimum 0): every team "meets" it, so "1 of 1 met" says
- * nothing. The page then shows "Not set for this project" and the hours without a status.
+ * nothing. The page then shows "No minimum set" (Anissa, 16 Dec) and the hours without a status.
  */
 export function noHoursMinimum(teams: readonly Team[]): boolean {
   return teams.length > 0 && teams.every((team) => team.evaluation.sharedHours.minimum === 0);

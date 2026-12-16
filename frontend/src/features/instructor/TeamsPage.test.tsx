@@ -163,7 +163,7 @@ describe('Teams, draft (Figma frame 23)', () => {
     );
   });
 
-  it('minimum 0 shared hours: "Not set for this project", the hours without a status (Sara, 16 Dec)', async () => {
+  it('minimum 0 shared hours: "No minimum set", the hours without a status (Sara, 16 Dec)', async () => {
     const draft = smallDraft();
     for (const team of draft.teams)
       team.evaluation.sharedHours = { ...team.evaluation.sharedHours, status: 'met', minimum: 0 };
@@ -174,7 +174,7 @@ describe('Teams, draft (Figma frame 23)', () => {
     });
     const tiles = screen.getByRole('list', { name: 'Teams meeting each criterion' });
     const hoursTile = within(tiles).getByText('Shared hours').closest('li')!;
-    expect(hoursTile).toHaveTextContent('Not set for this project');
+    expect(hoursTile).toHaveTextContent('No minimum set');
     expect(within(tiles).queryByText('2 of 2 met')).not.toBeInTheDocument();
     const rows = within(table).getAllByRole('row').slice(1);
     const pill = within(rows[1]).getByText('2 h').closest('.ek-status');

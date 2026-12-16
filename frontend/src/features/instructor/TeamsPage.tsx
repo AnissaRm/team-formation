@@ -318,7 +318,11 @@ function ConfigurationView({
         )}
         <SummaryTile
           label={t('teamsPage.criteria.sharedHours')}
-          value={noHoursMinimum(teams) ? null : t('teamsPage.summary.met', summary.sharedHours)}
+          value={
+            noHoursMinimum(teams)
+              ? t('teamsPage.summary.noMinimum')
+              : t('teamsPage.summary.met', summary.sharedHours)
+          }
         />
       </ul>
 
