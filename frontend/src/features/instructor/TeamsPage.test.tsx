@@ -6,7 +6,7 @@ import { db } from '../../mocks/db';
 import { buildConfiguration } from '../../mocks/teams';
 import { renderApp } from '../../test/utils';
 import { generationPolling } from './generation';
-import { hasSkillCounts, rowTone, skillsStatus } from './teams';
+import { hasSkillCounts, noHoursMinimum, rowTone, shortNames, skillsStatus } from './teams';
 
 // 902 is locked, 60 students, teams of 4 – 5, two required skills, two roles, 3 shared hours.
 const LOCKED = '00000000-0000-4000-8000-000000000902';
@@ -163,6 +163,43 @@ describe('Teams, draft (Figma frame 23)', () => {
     );
   });
 
+  it('minimum 0 shared hours: "Not set for this project", the hours without a status (Sara, 16 Dec)', async () => {
+    const draft = smallDraft();
+    for (const team of draft.teams)
+      team.evaluation.sharedHours = { ...team.evaluation.sharedHours, status: 'met', minimum: 0 };
+    draft.summary.sharedHours = { met: 2, total: 2 };
+    openTeams(LOCKED, draft);
+    const table = await screen.findByRole('table', {
+      name: 'Teams and the status of each criterion',
+    });
+    const tiles = screen.getByRole('list', { name: 'Teams meeting each criterion' });
+    const hoursTile = within(tiles).getByText('Shared hours').closest('li')!;
+    expect(hoursTile).toHaveTextContent('Not set for this project');
+    expect(within(tiles).queryByText('2 of 2 met')).not.toBeInTheDocument();
+    const rows = within(table).getAllByRole('row').slice(1);
+    const pill = within(rows[1]).getByText('2 h').closest('.ek-status');
+    expect(pill).toHaveAttribute('data-kind', 'neutral');
+    expect(within(rows[1]).getByText('no minimum set for this project')).toBeInTheDocument();
+    expect(within(rows[1]).queryByText(/minimum 0 h/)).not.toBeInTheDocument();
+  });
+
+  it('shows the full name when two members of a team share a first name (Sara, 16 Dec)', async () => {
+    const draft = smallDraft();
+    draft.teams[0].members = [
+      member(0, { fullName: 'Demo Student One' }),
+      member(1, { fullName: 'Demo Student Two' }),
+      member(2),
+    ];
+    openTeams(LOCKED, draft);
+    const table = await screen.findByRole('table', {
+      name: 'Teams and the status of each criterion',
+    });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent('Demo Student One, Demo Student Two, Nour');
+    expect(rows[0].textContent).not.toContain('Demo, Demo');
+    expect(rows[1]).toHaveTextContent('Malek, s4');
+  });
+
   it('says publishing is blocked when a student was added after generation (REQ-63)', async () => {
     const draft = smallDraft();
     draft.unplacedEntries = [member(5, { entryId: 'late', fullName: 'Kenza Messaoudi' })];
@@ -254,6 +291,25 @@ describe('Teams, draft (Figma frame 23)', () => {
 });
 
 describe('teams helpers', () => {
+  it('names: first name, full name for a shared first name, address without an account', () => {
+    expect(
+      shortNames([
+        member(0, { fullName: 'Demo Student' }),
+        member(1, { fullName: 'demo Other' }),
+        member(2),
+        member(3, { fullName: null }),
+      ]),
+    ).toEqual(['Demo Student', 'demo Other', 'Nour', 's3']);
+  });
+
+  it('shared hours: "no minimum" only when every team has minimum 0', () => {
+    const draft = smallDraft();
+    expect(noHoursMinimum(draft.teams)).toBe(false);
+    for (const team of draft.teams) team.evaluation.sharedHours.minimum = 0;
+    expect(noHoursMinimum(draft.teams)).toBe(true);
+    expect(noHoursMinimum([])).toBe(false);
+  });
+
   it('reads the worst skill status and the row tone from the server statuses', () => {
     const [ok, weak] = smallDraft().teams;
     expect(skillsStatus(ok)).toBe('covered');

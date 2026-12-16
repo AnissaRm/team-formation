@@ -54,6 +54,7 @@
     "sharedHours": "Ortak saatler"
   },
   "teamTitle": "Takım {{number}}",
+  "hoursNoMinimum": "bu projede en az süre belirlenmedi",
   "details": "{{title}} ayrıntıları",
   "profileIncomplete": "profil eksik",
   "hours": "{{count}} sa",

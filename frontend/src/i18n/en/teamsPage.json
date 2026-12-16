@@ -54,6 +54,7 @@
     "sharedHours": "Shared hours"
   },
   "teamTitle": "Team {{number}}",
+  "hoursNoMinimum": "no minimum set for this project",
   "details": "{{title}} details",
   "profileIncomplete": "profile incomplete",
   "hours": "{{count}} h",

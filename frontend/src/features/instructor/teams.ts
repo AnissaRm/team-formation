@@ -79,8 +79,31 @@ export function rowTone(team: Team): 'negative' | 'caution' | null {
   return null;
 }
 
-/** First name for the members column; the address when the student has no account yet. */
-export function shortName(member: TeamMember): string {
-  if (member.fullName) return member.fullName.split(/\s+/)[0];
-  return member.email.split('@')[0];
+const firstName = (member: TeamMember) =>
+  member.fullName ? member.fullName.trim().split(/\s+/)[0] : null;
+
+/**
+ * Names for the members column: the first name, or the full name when another member of the same
+ * team has that first name ("Demo, Demo" told the instructor nothing; Sara, 16 Dec); the address
+ * when the student has no account yet.
+ */
+export function shortNames(members: readonly TeamMember[]): string[] {
+  const seen = new Map<string, number>();
+  for (const member of members) {
+    const first = firstName(member)?.toLocaleLowerCase();
+    if (first) seen.set(first, (seen.get(first) ?? 0) + 1);
+  }
+  return members.map((member) => {
+    const first = firstName(member);
+    if (!first) return member.email.split('@')[0];
+    return (seen.get(first.toLocaleLowerCase()) ?? 0) > 1 ? member.fullName!.trim() : first;
+  });
+}
+
+/**
+ * The project asks for no shared hours (minimum 0): every team "meets" it, so "1 of 1 met" says
+ * nothing. The page then shows "Not set for this project" and the hours without a status.
+ */
+export function noHoursMinimum(teams: readonly Team[]): boolean {
+  return teams.length > 0 && teams.every((team) => team.evaluation.sharedHours.minimum === 0);
 }
