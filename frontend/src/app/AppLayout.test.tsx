@@ -182,7 +182,10 @@ describe('AppLayout', () => {
       'href',
       `/instructor/projects/${OPEN}/edit`,
     );
-    expect(within(nav).queryByRole('link', { name: 'Students' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Students' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${OPEN}/students`,
+    );
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
     const lock = await screen.findByRole('region', { name: 'Profile lock' });
     expect(lock).toHaveTextContent('11 Dec, 23:59');

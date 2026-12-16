@@ -1,6 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
-import { db, nextId, type MockProject } from './db';
+import { db, MOCK_STUDENT, nextId, type MockProject } from './db';
 import { asTeamMember, refreshConfiguration } from './teams';
 
 type Schemas = components['schemas'];
@@ -275,6 +275,19 @@ export const projectHandlers: HttpHandler[] = [
     return json<Schemas['ClassListEntry'][]>(db.classLists[id] ?? []);
   }),
 
+  // SEC-3: one student's full profile, for the instructor only. After the lock date the snapshot,
+  // before it the live profile, "none" while the address has no account or no saved profile.
+  http.get(api('/projects/:projectId/class-list/:entryId/profile'), ({ params }) => {
+    if (!db.session) return error(401, 'NOT_AUTHENTICATED');
+    if (db.session.role !== 'instructor') return error(403, 'FORBIDDEN');
+    const id = String(params.projectId);
+    const project = ownProject(id);
+    if (!project) return error(404, 'NOT_FOUND');
+    const entry = (db.classLists[id] ?? []).find((e) => e.id === params.entryId);
+    if (!entry) return error(404, 'NOT_FOUND');
+    return json<Schemas['StudentFullProfile']>(fullProfile(id, entry));
+  }),
+
   http.post(api('/projects/:projectId/class-list'), async ({ request, params }) => {
     if (missingCsrfHeader(request)) return error(403, 'FORBIDDEN');
     if (!db.session) return error(401, 'NOT_AUTHENTICATED');
@@ -392,3 +405,42 @@ export const projectHandlers: HttpHandler[] = [
     return new HttpResponse(null, { status: 204 });
   }),
 ];
+
+/** The profile behind a class-list entry, as the server's student_full_profile builds it. */
+function fullProfile(
+  projectId: string,
+  entry: Schemas['ClassListEntry'],
+): Schemas['StudentFullProfile'] {
+  const account = db.accounts[entry.email];
+  const base = { entryId: entry.id, fullName: entry.fullName ?? account?.fullName ?? null };
+  const none: Schemas['StudentFullProfile'] = {
+    ...base,
+    email: entry.email,
+    source: 'none',
+    savedAt: null,
+    skills: [],
+    roles: [],
+    hasExperience: null,
+    workingPreferences: null,
+    slots: [],
+    isComplete: false,
+  };
+  if (!account) return none;
+  const own = account.id === MOCK_STUDENT.id ? db.profile : null;
+  const classmate = db.classmates.find((c) => c.studentId === account.id);
+  if (!own && !classmate) return none;
+  if (own && own.savedAt === null) return none;
+  const project = db.projects.find((p) => p.id === projectId);
+  const locked = db.projectDetails[projectId]?.state !== 'open';
+  return {
+    ...none,
+    source: locked ? 'snapshot' : 'live',
+    savedAt: (locked ? (project?.snapshotSavedAt ?? own?.savedAt) : own?.savedAt) ?? null,
+    skills: own?.skills ?? classmate?.skills ?? [],
+    roles: own?.roles ?? classmate?.roles ?? [],
+    hasExperience: own ? (own.hasExperience ?? null) : true,
+    workingPreferences: own?.workingPreferences ?? null,
+    slots: own?.slots ?? classmate?.slots ?? [],
+    isComplete: own?.isComplete ?? classmate?.complete ?? false,
+  };
+}
