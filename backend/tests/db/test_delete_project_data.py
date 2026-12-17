@@ -1,15 +1,16 @@
-"""delete_project_data.py (D13 / SEC-5): the retention rule, dry run, deletion."""
+"""delete_project_data.py (D13 / SEC-5): preview, deletion, students on another project."""
 
 from __future__ import annotations
 
 import importlib.util
-from datetime import UTC, datetime, timedelta
+import uuid
 from pathlib import Path
 
-from sqlalchemy import func, select
+import pytest
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import DBAPIError
 
-from app.core import clock
-from app.db.models import ClassListEntry, ProfileVersion, Project, User
+from app.db.models import ClassListEntry, Profile, ProfileVersion, Project, User
 from app.db.repositories import catalog
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -22,44 +23,65 @@ def _load(name: str):
     return module
 
 
-def _project(db, lock_at: datetime, seed: int) -> Project:
+def _two_projects(db):
+    """A: demo.gen001-004, locked (snapshots). B: demo.gen001-002, so 001-002 are on both."""
     for name in ("Python", "SQL", "React", "Figma", "Git", "Docker"):
         catalog.find_or_create_skill(db, name)
     for name in ("Team Leader", "Tester", "UI Designer"):
         catalog.find_or_create_role(db, name)
-    project = _load("make_demo_data").make(
-        db, students=4, unregistered=1, seed=seed, password="demo-pass-2026"
-    )
-    project.lock_at = lock_at
-    db.flush()
-    return project
+    demo = _load("make_demo_data")
+    a = demo.make(db, students=4, unregistered=1, seed=1, password="demo-pass-2026", locked=True)
+    b = demo.make(db, students=2, unregistered=0, seed=2, password="demo-pass-2026")
+    return a, b
 
 
-def _count(db, model) -> int:
-    return db.scalar(select(func.count()).select_from(model))
+def _emails(users) -> list[str]:
+    return sorted(u.email for u in users)
 
 
-def test_only_projects_past_retention_are_expired(db_session):
-    clock.set_now(datetime(2027, 9, 1, tzinfo=UTC))
+def _count(db, stmt) -> int:
+    return db.scalar(select(func.count()).select_from(stmt.subquery()))
+
+
+def test_plan_lists_only_students_on_no_other_project_and_changes_nothing(db_session):
+    a, _ = _two_projects(db_session)
     script = _load("delete_project_data")
-    old = _project(db_session, clock.now() - timedelta(days=181), seed=1)
-    _project(db_session, clock.now() - timedelta(days=179), seed=2)
-    assert [p.id for p in script.expired_projects(db_session)] == [old.id]
-    assert script.expired_projects(db_session, days=365) == []
+    p = script.plan(db_session, a.id)
+    assert _emails(p.students_deleted) == [
+        "demo.gen003@std.medipol.edu.tr",
+        "demo.gen004@std.medipol.edu.tr",
+    ]
+    assert p.students_kept == 2 and p.class_list == 5
+    assert db_session.get(Project, a.id) is not None
 
 
-def test_delete_removes_project_data_and_keeps_accounts_and_profiles(db_session):
-    clock.set_now(datetime(2027, 9, 1, tzinfo=UTC))
+def test_execute_deletes_project_data_and_its_only_students(db_session):
+    a, b = _two_projects(db_session)
     script = _load("delete_project_data")
-    project = _project(db_session, clock.now() - timedelta(days=200), seed=3)
-    users, versions = _count(db_session, User), _count(db_session, ProfileVersion)
-    assert script.delete_projects(db_session, [project.id]) == 1
+    instructor_id = a.instructor_id
+    script.execute(db_session, script.plan(db_session, a.id))
     db_session.flush()
-    assert db_session.get(Project, project.id) is None
-    assert _count(db_session, ClassListEntry) == 0
-    assert _count(db_session, User) == users
-    assert _count(db_session, ProfileVersion) == versions
+    db_session.expire_all()
+
+    assert db_session.get(Project, a.id) is None
+    assert _count(db_session, select(ClassListEntry).where(ClassListEntry.project_id == a.id)) == 0
+    left = _emails(db_session.scalars(select(User).where(User.role == "student")))
+    assert left == ["demo.gen001@std.medipol.edu.tr", "demo.gen002@std.medipol.edu.tr"]
+    assert _count(db_session, select(Profile)) == 2  # only the kept students' profiles
+    kept_versions = select(ProfileVersion).join(Profile, Profile.id == ProfileVersion.profile_id)
+    assert _count(db_session, kept_versions) == _count(db_session, select(ProfileVersion))
+    assert db_session.get(User, instructor_id) is not None
+    assert db_session.get(Project, b.id) is not None
+    assert _count(db_session, select(ClassListEntry).where(ClassListEntry.project_id == b.id)) == 2
 
 
-def test_delete_nothing(db_session):
-    assert _load("delete_project_data").delete_projects(db_session, []) == 0
+def test_profile_versions_stay_immutable_after_a_deletion(db_session):
+    a, _ = _two_projects(db_session)
+    script = _load("delete_project_data")
+    script.execute(db_session, script.plan(db_session, a.id))
+    with pytest.raises(DBAPIError), db_session.begin_nested():
+        db_session.execute(delete(ProfileVersion))
+
+
+def test_unknown_project_has_no_plan(db_session):
+    assert _load("delete_project_data").plan(db_session, uuid.uuid4()) is None

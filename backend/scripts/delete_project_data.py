@@ -1,118 +1,180 @@
-"""Delete a project's data: the D13 retention rule and the SEC-5 deletion script. Owner: Yosr.
+"""Delete a project's data on the instructor's request: D13 / SEC-5. Owner: Yosr.
 
-Rule (D13): a project's data is kept for RETENTION_DAYS (180) after its lock date, then
-deleted. Deleting the project row removes everything that belongs to it through the
-ON DELETE CASCADE foreign keys of migration 0001: class list entries, profile snapshots,
-skill and role requirements, teammate requests, generation runs, team configurations,
-teams, team members and the project's notifications.
+D13 (docs/decisions.md): a project's data is deleted once the grades are final, at the
+latest at the end of the semester. Student accounts and profiles that belong to no other
+project are deleted with it. Nothing is deleted automatically: this script first shows what
+it would delete and deletes only after you confirm. The production database itself is
+deleted when the hosting stops after the course (D1).
 
-Kept: user accounts, profiles and profile versions. They belong to the student, not to a
-project, and the student can change them at any time.
+What goes:
+- the project and, through the ON DELETE CASCADE keys of migration 0001, its class list,
+  profile snapshots, skill and role requirements, teammate requests, generation runs, team
+  configurations, teams, team members and notifications;
+- every student on its class list who is on no other project's class list: the account, the
+  profile with all its versions, and the student's tokens, notifications and idempotency keys.
+Kept: the instructor's account, other projects, and students who are on another project.
 
-Usage (from backend/, on the server's Shell or locally):
-    python scripts/delete_project_data.py expired              # list projects past the rule
-    python scripts/delete_project_data.py expired --yes        # delete them
-    python scripts/delete_project_data.py project <id>         # show one project's data
-    python scripts/delete_project_data.py project <id> --yes   # delete it now (on request)
-    python scripts/delete_project_data.py expired --days 30    # another retention period
-
-Without --yes nothing is deleted: the script only prints what would go. Uses DATABASE_URL.
+Usage (from backend/, on the server's Shell, with DATABASE_URL set):
+    python scripts/delete_project_data.py list            # all projects with their ids
+    python scripts/delete_project_data.py <project id>    # preview, then asks to confirm
 """
 
 from __future__ import annotations
 
-import argparse
 import sys
 import uuid
-from datetime import timedelta
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make `app` importable
 
-from sqlalchemy import delete, func, select  # noqa: E402
+from sqlalchemy import delete, func, select, text, update  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app.core import clock  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.db.models import (  # noqa: E402
+    AuthToken,
     ClassListEntry,
+    IdempotencyKey,
     Notification,
+    Profile,
+    ProfileVersion,
     Project,
-    TeammateRequest,
     TeamConfiguration,
+    TeammateRequest,
+    User,
 )
 from app.db.session import get_sessionmaker  # noqa: E402
 
-RETENTION_DAYS = 180
+IMMUTABLE_TRIGGER = "trg_profile_versions_immutable"
 
 
-def expired_projects(db: Session, days: int = RETENTION_DAYS) -> list[Project]:
-    """Projects whose lock date is more than `days` days in the past, oldest first."""
-    cutoff = clock.now() - timedelta(days=days)
-    return list(
-        db.scalars(select(Project).where(Project.lock_at < cutoff).order_by(Project.lock_at))
-    )
+@dataclass
+class Plan:
+    project: Project
+    class_list: int
+    requests: int
+    configurations: int
+    notifications: int
+    students_deleted: list[User]  # on no other project: account and profile go
+    students_kept: int  # also on another project: account and profile stay
 
 
-def summary(db: Session, project: Project) -> str:
+def plan(db: Session, project_id: uuid.UUID) -> Plan | None:
+    """What deleting this project would remove. Changes nothing."""
+    project = db.get(Project, project_id)
+    if project is None:
+        return None
+
     def count(model) -> int:
         return db.scalar(
-            select(func.count()).select_from(model).where(model.project_id == project.id)
+            select(func.count()).select_from(model).where(model.project_id == project_id)
         )
 
-    return (
-        f"{project.id}  {project.course_name} / {project.title}  "
-        f"lock {project.lock_at:%Y-%m-%d}  "
-        f"class list {count(ClassListEntry)}, requests {count(TeammateRequest)}, "
-        f"configurations {count(TeamConfiguration)}, notifications {count(Notification)}"
+    on_list = select(ClassListEntry.student_id).where(
+        ClassListEntry.project_id == project_id, ClassListEntry.student_id.is_not(None)
+    )
+    elsewhere = select(ClassListEntry.student_id).where(
+        ClassListEntry.project_id != project_id, ClassListEntry.student_id.is_not(None)
+    )
+    deleted = list(
+        db.scalars(
+            select(User)
+            .where(User.id.in_(on_list), User.id.not_in(elsewhere), User.role == "student")
+            .order_by(User.email)
+        )
+    )
+    total = db.scalar(select(func.count()).select_from(on_list.subquery()))
+    return Plan(
+        project=project,
+        class_list=count(ClassListEntry),
+        requests=count(TeammateRequest),
+        configurations=count(TeamConfiguration),
+        notifications=count(Notification),
+        students_deleted=deleted,
+        students_kept=total - len(deleted),
     )
 
 
-def delete_projects(db: Session, ids: list[uuid.UUID]) -> int:
-    """Delete the projects (the cascades remove their data). The caller commits."""
-    if not ids:
-        return 0
-    result = db.execute(delete(Project).where(Project.id.in_(ids)))
-    return result.rowcount
+def execute(db: Session, p: Plan) -> None:
+    """Delete what the plan lists. The caller commits (or rolls back on any error)."""
+    student_ids = [u.id for u in p.students_deleted]
+    # 1. The project; its data goes through the cascades.
+    db.execute(delete(Project).where(Project.id == p.project.id))
+    if not student_ids:
+        return
+    # 2. The students' own rows that point at users (all ON DELETE RESTRICT).
+    for model in (AuthToken, Notification, IdempotencyKey):
+        db.execute(delete(model).where(model.user_id.in_(student_ids)))
+    profile_ids = select(Profile.id).where(Profile.student_id.in_(student_ids))
+    db.execute(
+        update(Profile).where(Profile.student_id.in_(student_ids)).values(current_version_id=None)
+    )
+    # 3. Profile versions are immutable (REQ-12); D13 is the one exception. The trigger is
+    #    off only inside this transaction: if anything fails, the rollback turns it back on.
+    db.execute(text(f"ALTER TABLE profile_versions DISABLE TRIGGER {IMMUTABLE_TRIGGER}"))
+    db.execute(delete(ProfileVersion).where(ProfileVersion.profile_id.in_(profile_ids)))
+    db.execute(text(f"ALTER TABLE profile_versions ENABLE TRIGGER {IMMUTABLE_TRIGGER}"))
+    db.execute(delete(Profile).where(Profile.student_id.in_(student_ids)))
+    db.execute(delete(User).where(User.id.in_(student_ids)))
+
+
+def show(p: Plan) -> None:
+    pr = p.project
+    print(f"project        : {pr.course_name} / {pr.title}  ({pr.id})")
+    published = "yes" if pr.published_at is not None else "no"
+    print(f"lock date      : {pr.lock_at:%Y-%m-%d %H:%M} UTC, published: {published}")
+    print(
+        f"project data   : class list {p.class_list}, requests {p.requests}, "
+        f"configurations {p.configurations}, notifications {p.notifications}"
+    )
+    print(f"students kept  : {p.students_kept} (also on another project)")
+    print(f"students deleted (account + profile): {len(p.students_deleted)}")
+    for user in p.students_deleted:
+        print(f"  {user.email}")
+
+
+def list_projects(db: Session) -> None:
+    rows = db.execute(
+        select(Project.id, Project.course_name, Project.title, Project.lock_at, User.email)
+        .join(User, User.id == Project.instructor_id)
+        .order_by(Project.created_at)
+    ).all()
+    if not rows:
+        print("no projects")
+    for pid, course, title, lock_at, instructor in rows:
+        print(f"{pid}  {course} / {title}  lock {lock_at:%Y-%m-%d}  instructor {instructor}")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    sub = parser.add_subparsers(dest="command", required=True)
-    exp = sub.add_parser("expired", help="projects past the retention period")
-    exp.add_argument("--days", type=int, default=RETENTION_DAYS)
-    one = sub.add_parser("project", help="one project, by id")
-    one.add_argument("project_id", type=uuid.UUID)
-    for p in (exp, one):
-        p.add_argument("--yes", action="store_true", help="really delete (default: dry run)")
-    args = parser.parse_args(argv)
-
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print(__doc__)
+        return 2
     name = make_url(get_settings().database_url).database or "?"
+    print(f"database       : {name}")
     with get_sessionmaker()() as db:
-        if args.command == "expired":
-            if args.days < 0:
-                parser.error("--days must be 0 or more")
-            projects = expired_projects(db, args.days)
-        else:
-            project = db.get(Project, args.project_id)
-            if project is None:
-                print(f"no project {args.project_id} in '{name}'")
-                return 1
-            projects = [project]
-
-        print(f"database: {name}")
-        if not projects:
-            print("nothing to delete")
+        if args[0] == "list":
+            list_projects(db)
             return 0
-        for project in projects:
-            print("  " + summary(db, project))
-        if not args.yes:
-            print(f"dry run: {len(projects)} project(s) would be deleted; add --yes to delete")
+        try:
+            project_id = uuid.UUID(args[0])
+        except ValueError:
+            print(f"not a project id: {args[0]}")
+            return 2
+        p = plan(db, project_id)
+        if p is None:
+            print(f"no project {project_id}")
+            return 1
+        show(p)
+        answer = input("This cannot be undone. Type DELETE to delete all of the above: ")
+        if answer.strip() != "DELETE":
+            print("nothing deleted")
             return 0
-        deleted = delete_projects(db, [p.id for p in projects])
+        execute(db, p)
         db.commit()
-        print(f"deleted {deleted} project(s) and their data")
+        print("deleted")
     return 0
 
 

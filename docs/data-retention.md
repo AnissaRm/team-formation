@@ -1,41 +1,43 @@
 # Data retention (D13, SEC-5)
 
-Owner: Yosr. Verified by: Sara (review).
+Owner: Yosr. Verified by: Sara (review). The rule is D13 in `docs/decisions.md`.
 
 ## Rule
 
-A project's data is kept for **180 days after its lock date**, then deleted. 180 days covers
-the rest of the semester, the grading period and appeals. An instructor can also ask for a
-project to be deleted earlier.
+- A project's data is deleted once the grades are final, at the latest at the end of the
+  semester.
+- Student accounts and profiles that belong to no other project are deleted with it.
+- Nothing is deleted automatically. The deletion script is run by hand at the instructor's
+  request; it first shows what it would delete and deletes only when confirmed.
+- The production database is deleted when the hosting stops after the course (D1).
 
 ## What is deleted
 
-Deleting the project row removes, through the `ON DELETE CASCADE` foreign keys of
-migration 0001:
+1. The project. Through the `ON DELETE CASCADE` foreign keys of migration 0001 this removes
+   its class list and profile snapshots, skill and role requirements, teammate requests,
+   generation runs, team configurations, teams, team members and notifications.
+2. Every student on its class list who is on **no other** project's class list: the account,
+   the profile and all its versions, and the student's sign-in tokens, notifications and
+   idempotency keys.
 
-- the class list (`class_list_entries`) and the profile snapshots taken at the lock date
-- the project's skill and role requirements
-- teammate requests
-- generation runs, team configurations, teams and team members
-- the project's notifications
+Kept: the instructor's account, every other project, and students who are also on another
+project (their data is still needed there).
 
-## What is kept
-
-User accounts, profiles and profile versions. They belong to the student, not to one
-project; the student keeps using them for the next project and can change them at any time.
+Profile versions are immutable (REQ-12, a database trigger blocks UPDATE and DELETE). D13 is the
+only exception: the script turns the trigger off inside its own transaction, deletes the
+versions, and turns it back on before committing. If anything fails, the rollback also turns it
+back on.
 
 ## How it is run
 
-`backend/scripts/delete_project_data.py`, from `backend/`, with `DATABASE_URL` set:
+From `backend/` on the production server's Shell, with `DATABASE_URL` set:
 
 | Command | What it does |
 |---|---|
-| `python scripts/delete_project_data.py expired` | lists the projects past the rule (dry run) |
-| `python scripts/delete_project_data.py expired --yes` | deletes them |
-| `python scripts/delete_project_data.py project <id> --yes` | deletes one project now, on request |
+| `python scripts/delete_project_data.py list` | lists every project with its id |
+| `python scripts/delete_project_data.py <project id>` | shows what would be deleted, then asks you to type `DELETE` |
 
-Without `--yes` the script deletes nothing. It is run by hand on the production server's
-Shell at the end of each semester; the deletion cannot be undone except from a backup.
+Anything other than `DELETE` deletes nothing. A deletion cannot be undone except from a backup.
 
 Tests: `backend/tests/db/test_delete_project_data.py` and
 `test_deleting_a_project_removes_its_data` in `test_migration_0001.py`.
