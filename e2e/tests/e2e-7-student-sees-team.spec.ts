@@ -52,7 +52,7 @@ type Lang = keyof typeof TEXT;
 async function publishTeams(page: Page, title: string) {
   await logIn(page, INSTRUCTOR);
   await expect(page).toHaveURL(/\/instructor$/);
-  await createProject(page, {
+  const lockAt = await createProject(page, {
     title,
     emails: STUDENTS,
     minTeamSize: 2,
@@ -60,8 +60,9 @@ async function publishTeams(page: Page, title: string) {
     requiredSkill: 'SQL',
     preferredRole: 'Tester',
     minSharedHours: 3,
+    lockInMinutes: 1, // stack: wait for a real lock date (support.passLockDate)
   });
-  await passLockDate(page);
+  await passLockDate(page, lockAt);
   await page.getByRole('link', { name: 'Back to dashboard' }).click();
   await page
     .getByRole('region', { name: title })

@@ -7,6 +7,7 @@ import {
   openTeammates,
   passLockDate,
   switchTo,
+  target,
 } from './support';
 
 // E2E-5 After the lock date, generate teams (REQ-14, REQ-26, REQ-41, REQ-43, REQ-44, REQ-47,
@@ -31,13 +32,14 @@ test('E2E-5 After the lock date, generate teams', async ({ page }, testInfo) => 
   // Setup: the project, then one pending request from student 1 to student 2.
   await logIn(page, INSTRUCTOR);
   await expect(page).toHaveURL(/\/instructor$/);
-  await createProject(page, {
+  const lockAt = await createProject(page, {
     title,
     emails: STUDENTS,
     minTeamSize: 2,
     maxTeamSize: 3,
     requiredSkill: 'SQL',
     preferredRole: 'Tester',
+    lockInMinutes: 5, // stack: wait for a real lock date (support.passLockDate, Yosr 17 Dec)
   });
   await switchTo(page, STUDENTS[0]);
   await completeProfile(page);
@@ -46,11 +48,17 @@ test('E2E-5 After the lock date, generate teams', async ({ page }, testInfo) => 
   await expect(card(page, STUDENT2_NAME).getByText('Pending')).toBeVisible();
 
   // 1. Move the clock past the lock date.
-  await passLockDate(page);
+  await passLockDate(page, lockAt);
 
   // 2. As a student, open Find Teammates: read-only, closed, and the pending request expired.
-  await openTeammates(page, title);
-  await expect(page.getByText('Requests are closed for this project')).toBeVisible();
+  // Stack: the server locks on the next request or within a minute (lock job), so reopen the
+  // page for up to 2 minutes after the lock date until it says so (test plan §2, Yosr 17 Dec).
+  await expect(async () => {
+    await openTeammates(page, title);
+    await expect(page.getByText('Requests are closed for this project')).toBeVisible({
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: target === 'stack' ? 120_000 : 15_000 });
   await expect(page.getByRole('button', { name: /^Send request to/ })).toHaveCount(0);
   await page.getByRole('link', { name: 'See your requests' }).click();
   await expect(card(page, STUDENT2_NAME).getByText('Expired', { exact: true })).toBeVisible();

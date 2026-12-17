@@ -91,6 +91,31 @@ export function lockDateInput(): string {
   return `${day}T23:59`;
 }
 
+/**
+ * Stack only: a lock date `minutes` whole minutes from now (rounded up to the next minute, as the
+ * input has no seconds), for a scenario that then waits for it to pass (passLockDate). The server
+ * accepts any future lock date, and locks the project on the first request after it (lock_job's
+ * ensure_locked) or within a minute (the lock job). No test-only endpoint, so it works on the
+ * real server too.
+ */
+export function soonLockDate(minutes: number): { input: string; at: Date } {
+  const at = new Date(Math.ceil((Date.now() + minutes * 60_000) / 60_000) * 60_000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    input: `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`,
+    at,
+  };
+}
+
 /** Instructor: create a project from the dashboard with requests on and a pasted class list. */
 export async function createProject(
   page: Page,
@@ -103,6 +128,7 @@ export async function createProject(
     requiredSkill,
     preferredRole,
     minSharedHours,
+    lockInMinutes,
   }: {
     title: string;
     emails: string[];
@@ -115,8 +141,13 @@ export async function createProject(
     preferredRole?: string;
     /** Minimum shared meeting hours per week (the form's default is 0, no minimum). */
     minSharedHours?: number;
+    /**
+     * Stack: lock this many minutes from now, so passLockDate() can wait for it (E2E-5 – 7).
+     * Leave it out for the usual lock date 30 days ahead. Ignored on the mock, which moves the clock.
+     */
+    lockInMinutes?: number;
   },
-) {
+): Promise<Date | null> {
   await page.getByRole('link', { name: 'New project' }).last().click();
   await expect(page.getByRole('heading', { name: 'Create project' })).toBeVisible();
   await page.getByLabel(/Project title/).fill(title);
@@ -133,13 +164,16 @@ export async function createProject(
   }
   if (minSharedHours !== undefined)
     await page.getByLabel(/Minimum shared meeting hours/).fill(String(minSharedHours));
-  await page.getByLabel(/Profile lock date and time/).fill(lockDateInput());
+  const soon =
+    target === 'stack' && lockInMinutes !== undefined ? soonLockDate(lockInMinutes) : null;
+  await page.getByLabel(/Profile lock date and time/).fill(soon?.input ?? lockDateInput());
   await page.getByRole('switch', { name: 'Students can send teammate requests' }).check();
   await page.getByLabel(/Maximum requests per student/).fill(String(maxLinks));
   await page.getByLabel('Paste email addresses').fill(emails.join('\n'));
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByText('Project created')).toBeVisible();
   await expect(page.getByText(`${emails.length} students added.`)).toBeVisible();
+  return soon?.at ?? null;
 }
 
 /** Student 1 saves a complete profile (free Monday 09:00, like the other demo students). */
@@ -175,13 +209,23 @@ export async function pick(page: Page, combobox: string, option: string) {
 }
 
 /**
- * Move the clock past the lock date (test plan §2: "a test hook moves the server clock").
+ * Get past the lock date.
  * Mock: the mock server runs in the page, so moving the page's clock is enough; it locks the
- * project on the next call (src/mocks/clock.ts). Stack: not agreed yet (see e2e/README.md).
+ * project on the next call (src/mocks/clock.ts).
+ * Stack (and the real server): nothing can move the server's clock, so the project was created
+ * with a lock date a few minutes ahead (createProject's lockInMinutes) and this waits until it
+ * has passed, plus a few seconds for clock drift. The next request locks the project.
  */
-export async function passLockDate(page: Page) {
-  if (target !== 'mock')
-    throw new Error('No agreed way yet to move the server clock on the stack (see e2e/README.md)');
-  // lockDateInput() is 30 days ahead; 31 days later the lock date has passed.
-  await page.clock.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
+export async function passLockDate(page: Page, lockAt: Date | null = null) {
+  if (target === 'mock') {
+    // lockDateInput() is 30 days ahead; 31 days later the lock date has passed.
+    await page.clock.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
+    return;
+  }
+  if (!lockAt) throw new Error('On the stack, create the project with lockInMinutes first');
+  const wait = lockAt.getTime() - Date.now() + LOCK_DRIFT_MS;
+  if (wait > 0) await page.waitForTimeout(wait);
 }
+
+/** Margin after the lock date for the difference between this machine's and the server's clock. */
+const LOCK_DRIFT_MS = 5_000;

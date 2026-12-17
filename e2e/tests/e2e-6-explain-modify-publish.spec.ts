@@ -17,7 +17,7 @@ const STUDENTS = [1, 2, 3, 4, 5, 6].map(
 async function generateDraft(page: Page, title: string) {
   await logIn(page, INSTRUCTOR);
   await expect(page).toHaveURL(/\/instructor$/);
-  await createProject(page, {
+  const lockAt = await createProject(page, {
     title,
     emails: STUDENTS,
     minTeamSize: 2,
@@ -25,9 +25,10 @@ async function generateDraft(page: Page, title: string) {
     requiredSkill: 'SQL',
     preferredRole: 'Tester',
     minSharedHours: 3,
+    lockInMinutes: 1, // stack: wait for a real lock date (support.passLockDate)
   });
   // Move the clock first: the dashboard then loads the project list again, now locked.
-  await passLockDate(page);
+  await passLockDate(page, lockAt);
   await page.getByRole('link', { name: 'Back to dashboard' }).click();
   await page
     .getByRole('region', { name: title })

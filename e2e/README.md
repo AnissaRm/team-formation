@@ -50,8 +50,13 @@ Useful options: `--project=desktop`, `--headed`, `--ui`, and `npx playwright sho
 - `E2E_TARGET=stack`: a running stack at `E2E_BASE_URL` (back end + test database + built front end).
   Also needs `E2E_PASSWORD` (`SEED_DEMO_PASSWORD`). Runs one scenario at a time, because the
   runs share the seeded accounts. Switch CI to this once auth and profiles run on the test server.
-- Lock date on the stack (E2E-5): the test plan's "test hook moves the server clock"
-  (`core.clock.now()`) is not built yet; `passLockDate()` stops with a clear error there.
+- Lock date on the stack (E2E-5 – 7): nothing moves the server's clock (no test-only endpoints),
+  so these scenarios create their project with a lock date a few minutes ahead
+  (`createProject({ lockInMinutes })`: 5 for E2E-5, whose students act before the lock, 1 for
+  E2E-6 and E2E-7) and `passLockDate()` waits until it has passed, plus 5 s for clock drift. The
+  server locks the project on the next request (`ensure_locked`) or within a minute (lock job).
+  E2E-5 then reopens Find Teammates for up to 2 minutes until "Requests are closed" shows.
+  This works the same on the real server. The stack timeout is 10 minutes per scenario.
 - Verification links on the stack: not decided. There are no test-only endpoints (agreed 24 Nov);
   one option is the console email backend writing to a file that Playwright reads, outside
   production only. To be agreed with Yosr before it is built. Until then E2E-1 runs on the mock
