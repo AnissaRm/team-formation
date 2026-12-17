@@ -41,12 +41,14 @@ class AppError(Exception):
         status: int,
         details: dict[str, Any] | None = None,
         fields: dict[str, str] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(code)
         self.code = code
         self.status = status
         self.details = details
         self.fields = fields
+        self.headers = headers  # e.g. Retry-After on 429 RATE_LIMITED
 
 
 # Shortcuts for the errors every module raises.
@@ -104,7 +106,9 @@ _STATUS_CODES = {
 
 
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(error_body(exc.code, exc.details, exc.fields), status_code=exc.status)
+    return JSONResponse(
+        error_body(exc.code, exc.details, exc.fields), status_code=exc.status, headers=exc.headers
+    )
 
 
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

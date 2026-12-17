@@ -1,6 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import type { components } from '../api/schema';
-import { db, nextId } from './db';
+import { db, nextId, type MockRun } from './db';
 import { buildAlternatives } from './alternatives';
 import { buildConfiguration } from './teams';
 
@@ -129,8 +129,16 @@ export const generationHandlers: HttpHandler[] = [
     if (!entry) return error(404, 'NOT_FOUND');
 
     if (entry.run.status === 'running') {
+      const changed = entry.pollsLeft === 0 ? draftChanged(entry) : null;
       if (entry.pollsLeft > 0) entry.pollsLeft -= 1;
-      else if (entry.outcome === 'succeeded') {
+      else if (changed) {
+        // Like the server (#86): alternatives of a draft that changed, went away or was published
+        // meanwhile are discarded; the draft as it is now stays.
+        entry.run = { ...entry.run, status: 'failed', errorCode: changed, finishedAt: now() };
+        const projectId = entry.run.projectId;
+        if (db.projectDetails[projectId]?.state === 'generating')
+          setState(projectId, changed === 'STALE_REVISION' ? 'drafted' : entry.previousState);
+      } else if (entry.outcome === 'succeeded') {
         entry.run = { ...entry.run, status: 'succeeded', finishedAt: now() };
         const projectId = entry.run.projectId;
         if (entry.run.kind === 'alternatives') {
@@ -154,3 +162,16 @@ export const generationHandlers: HttpHandler[] = [
     return json<Schemas['GenerationRun']>(entry.run);
   }),
 ];
+
+/** Why an alternatives run's options can no longer be kept, or null (generation service, #86). */
+function draftChanged(entry: MockRun): Schemas['ErrorCode'] | null {
+  if (entry.run.kind !== 'alternatives' || !entry.base) return null;
+  const projectId = entry.run.projectId;
+  if (db.projectDetails[projectId]?.state === 'published') return 'PROJECT_PUBLISHED';
+  const draft = db.configurations[projectId];
+  if (!draft) return 'NO_DRAFT';
+  const { configurationId, revision } = entry.base;
+  return draft.configurationId === configurationId && draft.revision === revision
+    ? null
+    : 'STALE_REVISION';
+}

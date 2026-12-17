@@ -145,11 +145,21 @@ def forgot_password(session: Session, email: str) -> Outgoing | None:
     return _new_link(session, user, "reset")
 
 
-def reset_password(session: Session, *, token: str, password: str) -> None:
-    """REQ-5. One use; every other reset link of the account stops working."""
+def reset_password(session: Session, *, token: str, password: str) -> Outgoing:
+    """REQ-5. One use; every other reset link of the account stops working, and every
+    session opened with the old password ends (core/security.py). Returns the notice that
+    the password changed, so the owner hears about a reset they did not ask for."""
     user = _use_token(session, token, "reset")
     user_repo.set_password_hash(session, user, security.hash_password(password))
     user_repo.invalidate_tokens(session, user_id=user.id, purpose="reset", now=clock.now())
+    return Outgoing(
+        to=user.email,
+        template="password_changed",
+        params={
+            "name": user.full_name,
+            "link": f"{get_settings().app_base_url}/forgot-password",
+        },
+    )
 
 
 def update_me(session: Session, user: User, *, language: str | None) -> User:

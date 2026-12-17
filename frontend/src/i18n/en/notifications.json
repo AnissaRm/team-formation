@@ -5,7 +5,8 @@
     "unread_other": "{{count}} unread notifications",
     "empty": "You have no notifications.",
     "markAllRead": "Mark all as read",
-    "loadError": "Notifications could not be loaded."
+    "loadError": "Notifications could not be loaded.",
+    "seeAll": "See all"
   },
   "type": {
     "added_to_project": "You were added to a project",
@@ -18,5 +19,23 @@
     "request_withdrawn": "A teammate request was withdrawn",
     "teams_published": "Teams were published",
     "team_changed": "Your team changed"
+  },
+  "inbox": {
+    "title": "Inbox",
+    "allRead": "Everything is read.",
+    "unread": "unread",
+    "someone": "A classmate",
+    "message": {
+      "added_to_project": "You were added to {{project}}",
+      "lock_date_changed": "The profile lock date is now {{date}}",
+      "request_received": "{{name}} sent you a teammate request",
+      "request_accepted": "{{name}} accepted your teammate request",
+      "request_declined": "{{name}} declined your teammate request",
+      "request_cancelled": "{{name}} cancelled their teammate request",
+      "request_expired": "Your teammate request with {{name}} expired",
+      "request_withdrawn": "Your teammate request with {{name}} was withdrawn",
+      "teams_published": "Teams are published: you are in Team {{number}}",
+      "team_changed": "Your team changed: you are now in Team {{number}}"
+    }
   }
 }

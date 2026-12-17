@@ -283,7 +283,7 @@ def test_published_save_concurrent_retries_and_delivery(
 
     def send(key):
         with TestClient(
-            app, cookies={get_settings().session_cookie_name: create_session_token(owner_id)}
+            app, cookies={get_settings().session_cookie_name: create_session_token(owner_id, "unused")}
         ) as c:
             start.wait(timeout=15)
             r = c.post(
