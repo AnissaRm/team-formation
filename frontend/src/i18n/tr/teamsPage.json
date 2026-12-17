@@ -30,8 +30,8 @@
     "action_one": "Öğrenciyi yerleştir",
     "action_other": "Öğrencileri yerleştir"
   },
-  "incomplete_one": "{{count}} öğrenci kilitlemeden önce profil kaydetmedi. Bir takıma yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
-  "incomplete_other": "{{count}} öğrenci kilitlemeden önce profil kaydetmedi. Takımlara yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
+  "incomplete_one": "{{count}} öğrenci kilit tarihinden önce profil kaydetmedi. Bir takıma yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
+  "incomplete_other": "{{count}} öğrenci kilit tarihinden önce profil kaydetmedi. Takımlara yerleştirildi ve \"profil eksik\" olarak işaretlendi.",
   "summary": {
     "label": "Her ölçütü karşılayan takımlar",
     "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
@@ -56,8 +56,8 @@
   "teamTitle": "Takım {{number}}",
   "details": "{{title}} ayrıntıları",
   "profileIncomplete": "profil eksik",
-  "hours": "{{count}} sa",
-  "hoursStatus": "{{status}}, en az {{minimum}} sa",
+  "hours": "{{count}} sa.",
+  "hoursStatus": "{{status}}, en az {{minimum}} sa.",
   "size": {
     "below_min_one": "{{count}} üye, alt sınırın altında",
     "below_min_other": "{{count}} üye, alt sınırın altında",
