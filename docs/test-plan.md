@@ -77,7 +77,21 @@ already active.
 ### Email and clock
 
 Verification and reset links are read from the development email log, not from Brevo.
-E2E-5 needs the lock date to pass: a test hook moves the server clock (`core.clock.now()`).
+E2E-5 needs the lock date to pass. How it passes depends on the target (agreed by Safa and
+Yosr, Thu 17 Dec):
+
+- **Mock (CI):** the page's clock is moved past the lock date (`page.clock.setSystemTime`; the
+  mock locks the project on its next call, `frontend/src/mocks/clock.ts`).
+- **Server (release candidate, Sun 20 Dec):** the server clock is **not** moved; there is no test
+  hook on the server. E2E-5 creates its project with a lock date **5 minutes after the run
+  starts** (Istanbul time; the input has minute precision), does its setup (profile, one pending
+  request), then waits for the real lock date. The lock job runs every minute on the API
+  (on by default; tf-api does not set `LOCK_JOB_ENABLED=false`; server clock NTP-synced;
+  checked by Yosr, Thu 17 Dec), so the test
+  reloads Find Teammates for up to 2 minutes after the lock date until "Requests are closed for
+  this project" is shown, then goes on with step 2. E2E-5 therefore takes about 7 minutes per
+  viewport on the server. The waiting step (`passLockDate()` in `e2e/tests/support.ts`) is
+  Safa's change in `e2e/`.
 
 ### Variants
 
