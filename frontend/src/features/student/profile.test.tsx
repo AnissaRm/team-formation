@@ -85,6 +85,11 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
         .map((option) => option.getAttribute('value'))
         .sort(),
     ).toEqual(db.teamRoles.map((role) => role.id).sort());
+    // Free text cannot create a skill: a name outside the list has no option, Enter adds nothing.
+    await user.type(screen.getByRole('combobox', { name: 'Select skill' }), 'Rust');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    await user.keyboard('{Enter}');
+    expect(within(section(/^Skills/)).queryByText('Rust')).not.toBeInTheDocument();
   });
 
   it('7: a complete profile is saved, the toast says so, and the form shows the refetched values (REL-3)', async () => {
