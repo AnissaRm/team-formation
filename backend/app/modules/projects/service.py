@@ -46,9 +46,12 @@ from app.modules.projects.schemas import (
     ProjectUpdate,
     RoleRequirement,
     RoleRequirementInput,
+    SkillLevelOut,
     SkillRequirement,
     SkillRequirementInput,
+    StudentFullProfile,
     StudentProjectListItem,
+    TeamRoleOut,
 )
 
 # FieldProblem values from docs/api/openapi.yaml
@@ -649,3 +652,70 @@ def update_project(
                 payload={"projectTitle": project.title, "newLockAt": project.lock_at},
             )
     return project
+
+
+# ------------------------------------------------------------------ full profile (SEC-3)
+def student_full_profile(db: Session, project: Project, entry_id: UUID) -> StudentFullProfile:
+    """GET /projects/{id}/class-list/{entryId}/profile (SEC-3, REQ-12, D21).
+
+    After the lock date: the entry's snapshot (the version saved before the lock date, or
+    nothing). Before: the student's live profile. "none" when there is no profile to show
+    (no account, never saved, or a snapshot without a version).
+    """
+    lock_if_due(db, project)
+    entry = project_repo.get_entry(db, project.id, entry_id)
+    if entry is None:
+        raise not_found()
+    student = user_repo.get_by_id(db, entry.student_id) if entry.student_id else None
+
+    version, source, complete = None, "none", False
+    if project.locked_at is not None:
+        found = project_repo.snapshot_of_entry(db, entry.id)
+        if found is not None and found[1] is not None:
+            version, source, complete = found[1], "snapshot", found[0].is_complete
+    elif student is not None:
+        version = project_repo.live_version_of(db, student.id)
+        if version is not None:
+            source, complete = "live", version.is_complete
+
+    if version is None:
+        return StudentFullProfile(
+            entry_id=entry.id,
+            full_name=student.full_name if student else None,
+            email=entry.email,
+            source="none",
+            saved_at=None,
+            skills=[],
+            roles=[],
+            has_experience=None,
+            working_preferences=None,
+            slots=[],
+            is_complete=False,
+        )
+    skill_levels = {UUID(s["skillId"]): s["level"] for s in version.skills}
+    role_ids = [UUID(r) for r in version.role_ids]
+    skills = catalog_repo.skills_by_ids(db, skill_levels)
+    roles = catalog_repo.roles_by_ids(db, role_ids)
+    return StudentFullProfile(
+        entry_id=entry.id,
+        full_name=student.full_name if student else None,
+        email=entry.email,
+        source=source,
+        saved_at=version.saved_at,
+        skills=sorted(
+            (
+                SkillLevelOut(skill_id=i, name=skills[i].name, level=level)
+                for i, level in skill_levels.items()
+                if i in skills
+            ),
+            key=lambda s: s.name.casefold(),
+        ),
+        roles=sorted(
+            (TeamRoleOut(id=i, name=roles[i].name) for i in role_ids if i in roles),
+            key=lambda r: r.name.casefold(),
+        ),
+        has_experience=version.has_experience,
+        working_preferences=version.working_preferences,
+        slots=sorted(version.slots),
+        is_complete=complete,
+    )

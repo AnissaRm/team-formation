@@ -74,7 +74,7 @@ def login_as(client):
         for cookie in list(client.cookies.jar):
             if cookie.name == name:
                 client.cookies.jar.clear(cookie.domain, cookie.path, cookie.name)
-        client.cookies.set(name, security.create_session_token(user.id))
+        client.cookies.set(name, security.create_session_token(user.id, user.password_hash))
         return client
 
     return login

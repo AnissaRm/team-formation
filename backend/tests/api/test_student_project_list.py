@@ -30,7 +30,7 @@ def student(db_session):
 @pytest.fixture
 def api(app, student):
     with TestClient(app, raise_server_exceptions=False) as client:
-        client.cookies.set(get_settings().session_cookie_name, create_session_token(student.id))
+        client.cookies.set(get_settings().session_cookie_name, create_session_token(student.id, student.password_hash))
         yield client
 
 

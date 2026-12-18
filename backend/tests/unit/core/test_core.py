@@ -65,7 +65,7 @@ def test_one_time_token_stores_only_sha256():
 def test_session_token_round_trip_and_expiry_after_8_hours():
     uid = uuid.uuid4()
     clock.set_now(datetime(2026, 11, 21, 12, 0, tzinfo=UTC))
-    token = security.create_session_token(uid)
+    token = security.create_session_token(uid, "h")
     assert security.read_session_token(token) == uid
     clock.advance(hours=7, minutes=59)
     assert security.read_session_token(token) == uid
@@ -79,8 +79,8 @@ def test_session_token_rejects_garbage(bad):
 
 
 def test_session_token_rejects_tampered_payload():
-    _payload, sig = security.create_session_token(uuid.uuid4()).split(".")
-    other_payload = security.create_session_token(uuid.uuid4()).split(".")[0]
+    _payload, sig = security.create_session_token(uuid.uuid4(), "h").split(".")
+    other_payload = security.create_session_token(uuid.uuid4(), "h").split(".")[0]
     assert security.read_session_token(f"{other_payload}.{sig}") is None
 
 
@@ -92,7 +92,7 @@ def test_session_cookie_flags():
         from fastapi import Response
 
         r = Response()
-        security.set_session_cookie(r, uuid.uuid4())
+        security.set_session_cookie(r, uuid.uuid4(), "h")
         return r
 
     header = TestClient(app).get("/login").headers["set-cookie"].lower()

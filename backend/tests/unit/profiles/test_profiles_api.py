@@ -24,7 +24,7 @@ def make_user(db, email, role, status="active"):
 
 
 def log_in(client, user):
-    client.cookies.set(get_settings().session_cookie_name, security.create_session_token(user.id))
+    client.cookies.set(get_settings().session_cookie_name, security.create_session_token(user.id, user.password_hash))
     return client
 
 

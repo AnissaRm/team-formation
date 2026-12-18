@@ -111,6 +111,7 @@ export const alternativeHandlers: HttpHandler[] = [
       outcome: single ? 'failed' : 'succeeded',
       failCode: single ? 'NO_ALTERNATIVE_FOUND' : undefined,
       previousState: project.state,
+      base: { configurationId: draft.configurationId, revision: draft.revision },
     };
     setState(id, 'generating');
     return json<Schemas['RunStarted']>({ runId }, 202);
