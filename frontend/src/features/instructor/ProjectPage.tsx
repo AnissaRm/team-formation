@@ -82,7 +82,7 @@ function ProjectView({
 }
 
 /** Figma frame 23's project header: course, title and state, then the key numbers. */
-function ProjectHeader({ project }: { project: Project }) {
+export function ProjectHeader({ project }: { project: Project }) {
   const { t } = useTranslation();
   const { students, completeProfiles } = project.counts;
   return (

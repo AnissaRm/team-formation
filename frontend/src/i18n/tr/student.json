@@ -230,9 +230,9 @@
         "below": "Seviyenin altında",
         "missing": "Eksik"
       },
-      "raise": "{{level}} seviyesine yükselt",
+      "raise": "{{level}} seviyeye yükselt",
       "add": "Profilime ekle",
-      "raiseOf": "{{level}} seviyesine yükselt: {{skill}}",
+      "raiseOf": "{{level}} seviyeye yükselt: {{skill}}",
       "addOf": "Profilime ekle: {{skill}}, {{level}}"
     },
     "roles": {

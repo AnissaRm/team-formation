@@ -969,7 +969,18 @@ paths:
       tags:
       - Alternatives
       summary: Use an alternative as the draft (instructor)
-      description: 'Requirements: REQ-53.'
+      description: |-
+        Requirements: REQ-53 (Compare Alternative Configurations, steps 7-10).
+        The instructor confirms replacement of the current draft, including manual
+        edits. A successful selection clears the alternatives and returns the new
+        draft with its previous revision incremented by one (D34).
+        The only 409 responses are PROJECT_PUBLISHED (2b) and GENERATION_RUNNING
+        (1a). A missing option, including one already selected, replaced or removed
+        by a new generation, returns 404 NOT_FOUND (7c). A repeated selection
+        cannot apply the replacement twice.
+        A missing confirmReplace or a value other than true returns 422. A failed
+        save returns 500 and leaves the previous draft intact (10a).
+        Selection takes no baseRevision and never returns STALE_REVISION or NO_DRAFT.
       parameters:
       - $ref: '#/components/parameters/ProjectId'
       - $ref: '#/components/parameters/ConfigId'

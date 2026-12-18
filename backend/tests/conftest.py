@@ -48,7 +48,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.core import clock
+from app.core import clock, rate_limit
 from app.core.config import get_settings
 from app.db import session as app_db
 from app.db.models import Base
@@ -156,3 +156,4 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 def _reset_clock() -> Iterator[None]:
     yield
     clock.reset()
+    rate_limit.reset()  # rate-limit counters must not leak from one test to the next

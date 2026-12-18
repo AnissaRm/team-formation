@@ -25,14 +25,16 @@ import { PublicLayout } from './PublicLayout';
 import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
 import { RoleRedirect } from './RoleRedirect';
-import { CreateProjectPage, DashboardPage } from '../features/instructor';
+import { CreateProjectPage, DashboardPage, InstructorProjectsPage } from '../features/instructor';
 import { EditProjectPage } from '../features/instructor/EditProjectPage';
 import { ProjectPage } from '../features/instructor/ProjectPage';
+import { StudentProfilePage, StudentsPage } from '../features/instructor/StudentsPage';
 import { ComparePage } from '../features/instructor/ComparePage';
 import { ModifyTeamsPage } from '../features/instructor/ModifyTeamsPage';
 import { PublishPage } from '../features/instructor/PublishPage';
 import { TeamsPage } from '../features/instructor/TeamsPage';
 import { TeamDetailsPage } from '../features/instructor/TeamDetailsPage';
+import { InboxPage } from '../features/notifications/InboxPage';
 
 // The route table of the roadmap ("Routes" in the front-end tab). Every screen is a placeholder
 // until its owner replaces the element with the real page from src/features/<feature>/.
@@ -83,6 +85,7 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <HomePage /> },
                   { path: 'profile', element: <ProfilePage /> },
+                  { path: 'inbox', element: <InboxPage /> },
                   { path: 'projects', element: <ProjectsPage /> },
                   { path: 'projects/:id/requirements', element: <RequirementsPage /> },
                   { path: 'projects/:id/teammates', element: <FindTeammatesPage /> },
@@ -94,9 +97,12 @@ export const routes: RouteObject[] = [
                 element: <RequireRole role="instructor" />,
                 children: [
                   { index: true, element: <DashboardPage /> },
+                  { path: 'projects', element: <InstructorProjectsPage /> },
                   { path: 'projects/new', element: <CreateProjectPage /> },
                   { path: 'projects/:id/edit', element: <EditProjectPage /> },
                   { path: 'projects/:id', element: <ProjectPage /> },
+                  { path: 'projects/:id/students', element: <StudentsPage /> },
+                  { path: 'projects/:id/students/:entryId', element: <StudentProfilePage /> },
                   { path: 'projects/:id/teams', element: <TeamsPage /> },
                   { path: 'projects/:id/teams/publish', element: <PublishPage /> },
                   { path: 'projects/:id/teams/compare', element: <ComparePage /> },

@@ -38,9 +38,44 @@ Already covered by Anissa's `test_generate_v1.py`: S3, S4, S5, S6, S10, S11, P7,
 
 **Result: every property (P1 to P9) and every scenario (S1 to S12, F1 to F3) of the plan now has a test, with Anissa's `test_generate_v1.py` and `test_generate_avoid.py`. All 53 engine tests pass. No bugs found.**
 
+## Report 3 · Thu 10 Dec 2026 · PERF-2 on the test server (run of Wed 9 Dec)
+
+Run by Yosr on the test server (tf-api on Render, 0.5 CPU / 512 MB, main at `b4a4cbf`), 9 Dec 2026, 14:13 UTC: `python scripts/bench_engine.py --table` (plan, section 6). Settings for every run: teams of 4 to 5; 3 required skills (1 or 2 members each, minimum Intermediate); 2 preferred roles; experience required; minimum 3 shared hours; all importance Normal; 10 % of students in accepted pairs. Time is the engine only, with the 50 s solver limit (PERF-2: whole request ≤ 60 s = 50 s solver + 10 s loading and saving).
+
+| Students | Seed | Workers | Time (s) | Teams | Each placed once | Skills C/W/M | Experience met | Experienced per team | Roles met | Hours met | Pairs together | Incomplete |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 1 | 8 | 0.4 | 4 | PASS | 8/4/0 | 4/4 | 1-2 | 2/4 | 4/4 | 0/1 | 1 |
+| 20 | 2 | 8 | 0.2 | 4 | PASS | 9/2/1 | 4/4 | 1-1 | 2/4 | 4/4 | 1/1 | 2 |
+| 20 | 3 | 8 | 0.2 | 4 | PASS | 9/3/0 | 4/4 | 1-1 | 4/4 | 4/4 | 1/1 | 1 |
+| 60 | 1 | 8 | 41.0 | 12 | PASS | 25/9/2 | 12/12 | 1-2 | 12/12 | 12/12 | 2/3 | 3 |
+| 60 | 2 | 8 | 21.3 | 12 | PASS | 30/6/0 | 12/12 | 1-2 | 10/12 | 12/12 | 2/3 | 2 |
+| 60 | 3 | 8 | 15.7 | 12 | PASS | 31/5/0 | 12/12 | 1-2 | 12/12 | 12/12 | 3/3 | 1 |
+| 100 | 1 | 8 | 50.3 | 20 | PASS | 45/15/0 | 20/20 | 1-2 | 20/20 | 20/20 | 4/5 | 5 |
+| 100 | 2 | 8 | 50.3 | 20 | PASS | 50/10/0 | 20/20 | 1-2 | 17/20 | 20/20 | 3/5 | 2 |
+| 100 | 3 | 8 | 28.3 | 20 | PASS | 52/8/0 | 20/20 | 1-2 | 20/20 | 20/20 | 4/5 | 2 |
+| 100 | 1 | 1 | 24.6 | 20 | PASS | 38/16/6 | 20/20 | 1-2 | 20/20 | 16/20 | 2/5 | 5 |
+| 100 | 2 | 1 | 19.1 | 20 | PASS | 47/9/4 | 20/20 | 1-2 | 15/20 | 16/20 | 0/5 | 2 |
+| 100 | 3 | 1 | 23.1 | 20 | PASS | 49/9/2 | 20/20 | 1-2 | 19/20 | 20/20 | 2/5 | 2 |
+| 100 | 1 | 2 | 50.3 | 20 | PASS | 45/15/0 | 20/20 | 1-2 | 20/20 | 20/20 | 5/5 | 5 |
+| 100 | 2 | 2 | 50.2 | 20 | PASS | 50/10/0 | 20/20 | 1-2 | 17/20 | 20/20 | 5/5 | 2 |
+| 100 | 3 | 2 | 50.3 | 20 | PASS | 52/8/0 | 20/20 | 1-2 | 20/20 | 20/20 | 4/5 | 2 |
+
+**Result: all 15 runs PASS (every student placed exactly once, D4 sizes). Slowest run 50.3 s, which is the 50 s solver limit, so the engine part of PERF-2 holds on the 0.5-CPU server.**
+
+What it shows (agreed with Anissa, 9 Dec):
+- 20 and 60 students finish well under the limit; 100 students reach it with 8 and 2 workers.
+- At 100 students, 8 workers gives the best teams: 0 missing required skills in all three seeds. 1 worker is faster (19 to 25 s) but weaker: 2 to 6 missing skills and fewer teams with the shared hours met. 2 workers gives teams of the same quality as 8 on all three seeds (45/15/0, 50/10/0, 52/8/0 skills; same experience, roles and hours), but always uses the full 50 s.
+- So `ENGINE_WORKERS` stays 8 (D24); no change.
+- The whole request (load snapshots, solve, save the draft) was timed by hand in the G3 pass (Sara, Tue 15 Dec 2026, 21:02, test server at main `230c9d9`): 2 students, 1 team, about 1 to 2 s from clicking Generate teams to the draft on screen. This shows the full path works on the server; it does not measure 100 students. For PERF-2 at 100 students, the engine alone takes up to 50.3 s (table above), which leaves under 10 s for loading and saving, so the whole request is not yet measured at that size.
+
+### Notes from Anissa's review of report 2
+
+- F2 (no solution found in time → the greedy assignment) is covered by `test_generate_v1.py::test_p9_very_short_limit_still_gives_complete_teams` (0.01 s limit, complete teams of the right sizes), and with `avoid` by `test_generate_avoid.py::test_very_short_limit_never_returns_the_same_teams`. With F1 (`test_f1_solver_failure_raises_solver_error`) and F3 (`test_f3_empty_class_list`), every failure case has a named test.
+- S9 is Generate Teams flow 7b ("Teammate requests turned off: no teammate pairs are used"), not Find Teammates 7b. The test's docstring is corrected.
+
 ## Still to do (plan, section 8)
 
 | Item | When |
 |---|---|
-| PERF-2 benchmark on the test server (20, 60, 100 students × 3 seeds; 1, 2 and 8 workers) | Wed 16 Dec |
+| The whole generation request time on the test server with 100 students (G3 only tried 2) | To agree with Anissa and Yosr |
 | All properties and scenarios green in CI | Sun 13 Dec (G4) |

@@ -11,6 +11,7 @@ POST /projects/{project_id}/class-list  instructor   add by paste or one address
 PATCH /projects/{project_id}            instructor   edit settings by state (REQ-36, 38 - 40)
 POST /projects/{project_id}/class-list/csv          instructor   add from a CSV file (REQ-31)
 DELETE /projects/{project_id}/class-list/{entryId}  instructor   remove a student (REQ-38, 40)
+GET /projects/{project_id}/class-list/{entryId}/profile  instructor  full profile (SEC-3)
 
 Access follows core.deps (SEC-2): 401 not logged in, 403 wrong role, 404 not your project.
 """
@@ -34,6 +35,7 @@ from app.modules.projects.schemas import (
     ProjectInstructorView,
     ProjectStudentView,
     ProjectUpdate,
+    StudentFullProfile,
     StudentProjectListItem,
 )
 
@@ -118,3 +120,12 @@ def remove_student(
     if result is not None:
         return result  # an error answered after the lock (REQ-26)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/projects/{project_id}/class-list/{entryId}/profile", response_model=StudentFullProfile
+)
+def student_full_profile(
+    entry_id: Annotated[UUID, Path(alias="entryId")], project: OwnProject, db: DB
+) -> StudentFullProfile:
+    return keep_lock_on_error(db, lambda: service.student_full_profile(db, project, entry_id))
