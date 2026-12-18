@@ -5,11 +5,18 @@ Request models of Create Project (REQ-30 - 37) and the project edit (REQ-38, 40)
 models of create, read and the class list (Sprint 2).
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 from pydantic.alias_generators import to_camel
 
 Level = Literal["beginner", "intermediate", "advanced"]
@@ -195,3 +202,37 @@ class ClassListEntry(CamelModel):
     registered: bool
     profile_status: Literal["complete", "incomplete", "none"]
     added_at: datetime
+
+
+class SkillLevelOut(CamelModel):
+    skill_id: UUID
+    name: str
+    level: Level
+
+
+class TeamRoleOut(CamelModel):
+    id: UUID
+    name: str
+
+
+class StudentFullProfile(CamelModel):
+    """openapi: StudentFullProfile. Instructor only (SEC-3): the snapshot after the lock
+    date, the live profile before (REQ-12). Working preferences are shown only here (D21)."""
+
+    entry_id: UUID
+    full_name: str | None
+    email: str
+    source: Literal["snapshot", "live", "none"]
+    saved_at: datetime | None
+    skills: list[SkillLevelOut]
+    roles: list[TeamRoleOut]
+    has_experience: bool | None
+    working_preferences: str | None
+    slots: list[int]
+    is_complete: bool
+
+    @field_validator("saved_at")
+    @classmethod
+    def in_utc(cls, value: datetime | None) -> datetime | None:
+        """Contract: ISO-8601 in UTC (D18), whatever time zone the database answers in."""
+        return value.astimezone(UTC) if value is not None else None

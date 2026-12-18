@@ -92,3 +92,19 @@ export function removeStudent(projectId: string, entryId: string) {
     }),
   );
 }
+
+export const studentProfileKey = (projectId: string, entryId: string) =>
+  ['projects', projectId, 'class-list', entryId, 'profile'] as const;
+
+/** SEC-3: the full profile of one student on the class list (snapshot after the lock date). */
+export function useStudentFullProfile(projectId: string, entryId: string) {
+  return useQuery({
+    queryKey: studentProfileKey(projectId, entryId),
+    queryFn: () =>
+      unwrap(
+        client.GET('/projects/{projectId}/class-list/{entryId}/profile', {
+          params: { path: { projectId, entryId } },
+        }),
+      ),
+  });
+}

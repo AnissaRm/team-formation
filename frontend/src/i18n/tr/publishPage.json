@@ -50,7 +50,7 @@
     "all_one": "Takım yayınlanır ve her öğrenci uygulama içi bildirim alır.",
     "all_other": "{{count}} takımın tümü aynı anda yayınlanır ve her öğrenci uygulama içi bildirim alır.",
     "visible": "Öğrenciler takımlarını, takım arkadaşlarının e-postalarını, seviyeli becerilerini ve rollerini görür. Açıklamalar ve eksik analizi yalnızca size görünür.",
-    "locked": "Takım oluşturma ve alternatifleri karşılaştırma kapanır, ayarlar kilitlenir. Sonraki değişiklikler Takımları düzenle ile yapılır."
+    "locked": "Takım oluşturma ve alternatifleri karşılaştırma kapanır, ayarlar kilitlenir. Sonraki değişiklikler Takımları değiştir ile yapılır."
   },
   "blocked": {
     "title": "Yayınlama engellendi",

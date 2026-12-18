@@ -230,6 +230,9 @@
 
   .ek-members-inline {
     display: block;
+    /* A student without an account shows as an address: it may break, so the Team column
+       does not push "Ortak saatler" (shared hours) off the card at 360 px. */
+    overflow-wrap: anywhere;
   }
 
   /* Tight enough for the longest Turkish pill ("Karşılanmadı") in four columns at 360 px. */
