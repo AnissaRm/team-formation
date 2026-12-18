@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import forbidden, not_authenticated, not_found
-from app.core.security import read_session_token
+from app.core.security import read_session, session_matches_password
 from app.db.models import Project, User
 from app.db.repositories import projects as project_repo
 from app.db.repositories import users as user_repo
@@ -29,10 +29,15 @@ DB = Annotated[Session, Depends(get_db)]
 
 
 def current_user(request: Request, db: DB) -> User:
-    """The logged-in, verified user, or 401 NOT_AUTHENTICATED."""
-    user_id = read_session_token(request.cookies.get(get_settings().session_cookie_name))
-    user = user_repo.get_by_id(db, user_id) if user_id else None
-    if user is None or user.status != "active":
+    """The logged-in, verified user, or 401 NOT_AUTHENTICATED. A session opened before the
+    user's password changed (reset) is no longer valid."""
+    session = read_session(request.cookies.get(get_settings().session_cookie_name))
+    user = user_repo.get_by_id(db, session[0]) if session else None
+    if (
+        user is None
+        or user.status != "active"
+        or not session_matches_password(session[1], user.password_hash)
+    ):
         raise not_authenticated()
     return user
 

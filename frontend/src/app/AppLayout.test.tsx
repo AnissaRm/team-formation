@@ -34,15 +34,27 @@ describe('AppLayout', () => {
     expect(within(nav).getByRole('link', { name: 'Databases Group Assignment' })).toBeVisible();
     expect(within(nav).queryByRole('link', { name: 'Find teammates' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
-    // Inbox does not exist yet (Anissa, 9 Dec); Account is in the account menu.
-    for (const name of ['Inbox', 'Account'])
-      expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
+    // Inbox with its unread count (shell spec, 9 Dec); Account is in the account menu.
+    expect(await within(nav).findByRole('link', { name: 'Inbox, 2 unread' })).toHaveAttribute(
+      'href',
+      '/student/inbox',
+    );
+    expect(within(nav).queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(await screen.findByRole('menuitem', { name: 'My profile' })).toHaveAttribute(
       'href',
       '/student/profile',
     );
+  });
+
+  it('keeps the student Projects label with no projects, so the empty list is reachable (#122 note)', async () => {
+    server.use(http.get(url('/projects'), () => HttpResponse.json([])));
+    const { router } = renderApp('/student', { role: 'student' });
+    const nav = await mainNav();
+    await userEvent.click(await within(nav).findByRole('link', { name: 'Projects' }));
+    expect(router.state.location.pathname).toBe('/student/projects');
+    expect(within(nav).queryByRole('list', { name: 'Projects' })).not.toBeInTheDocument();
   });
 
   it('links the student Projects label to the Projects list; the rows stay', async () => {
@@ -173,7 +185,10 @@ describe('AppLayout', () => {
       'href',
       `/instructor/projects/${OPEN}/edit`,
     );
-    expect(within(nav).queryByRole('link', { name: 'Students' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Students' })).toHaveAttribute(
+      'href',
+      `/instructor/projects/${OPEN}/students`,
+    );
     expect(within(nav).queryByRole('link', { name: 'My profile' })).not.toBeInTheDocument();
     const lock = await screen.findByRole('region', { name: 'Profile lock' });
     expect(lock).toHaveTextContent('11 Dec, 23:59');

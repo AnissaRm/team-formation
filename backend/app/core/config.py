@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     app_env: str = "development"  # development, test or production
     cookie_secure: bool | None = None  # Secure cookie flag (SEC-7); defaults to True in production
     lock_job_enabled: bool = True  # every-minute lock job (REQ-26); the tests turn it off
+    rate_limit_enabled: bool = True  # 429 RATE_LIMITED on the public auth endpoints (SEC-1)
 
     # Fixed by decisions D6, D7 and the API contract (section 4); not read from env.
     session_hours: int = 8

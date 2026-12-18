@@ -64,7 +64,7 @@ def _user(db: Session, email: str, role: str, name: str = "Someone") -> User:
 
 
 def _login(client, user: User) -> None:
-    client.cookies.set(get_settings().session_cookie_name, create_session_token(user.id))
+    client.cookies.set(get_settings().session_cookie_name, create_session_token(user.id, user.password_hash))
 
 
 def _snapshot(db: Session, entry: ClassListEntry, student: User, skills: dict) -> None:

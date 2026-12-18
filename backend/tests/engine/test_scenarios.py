@@ -10,7 +10,7 @@ S2: 4 experienced students, 4 teams, experience required -> one per team (REQ-44
 S7: nobody has the required skill -> teams are still made, every team missing (REQ-47)
 S8: the skill only below the minimum level -> spread out, so teams are weak, not missing
     (REQ-46a)
-S9: requests turned off (no accepted pairs) -> still feasible, P1 and P2 hold (UC-6 7b)
+S9: requests turned off (no accepted pairs) -> still feasible, P1 and P2 hold (Generate Teams flow 7b)
 S12: 30 % incomplete profiles -> all placed and counted for size, bring nothing, left out
     of the shared hours (REQ-45, D5)
 F3: an empty class list -> can_split false; generate refuses it (REQ-43)
@@ -94,7 +94,7 @@ def test_s8_skill_below_the_level_is_spread_so_teams_are_weak():
 
 
 def test_s9_requests_off_no_accepted_pairs_still_feasible():
-    """S9 (Find Teammates flow 7b): the same class with the pairs withdrawn still gets
+    """S9 (Generate Teams flow 7b): the same class with the pairs withdrawn still gets
     complete teams of the right sizes (P1, P2)."""
     students = make_students(23, seed=15)
     settings = ProjectSettings(

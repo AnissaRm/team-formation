@@ -89,6 +89,8 @@ export interface MockRun {
   previousState: Schemas['ProjectState'];
   /** errorCode of a failed run; SOLVER_ERROR when not set. */
   failCode?: Schemas['ErrorCode'];
+  /** Alternatives run: the draft it started from. They are kept only if it is still current. */
+  base?: { configurationId: string; revision: number };
 }
 
 export interface MockDb {

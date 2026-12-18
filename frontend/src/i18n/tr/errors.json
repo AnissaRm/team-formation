@@ -18,7 +18,7 @@
   "REQUEST_ALREADY_EXISTS": "Sizinle bu öğrenci arasında zaten bir istek var.",
   "REQUEST_RESEND_NOT_ALLOWED": "Reddedilen veya iptal edilen bir isteğin ardından bu öğrenciye yeniden istek gönderemezsiniz.",
   "REQUEST_NOT_PENDING": "Bu istek zaten yanıtlanmış, iptal edilmiş veya süresi dolmuş. Liste yenilendi.",
-  "PROJECT_PUBLISHED": "Takımlar yayınlandığı için bu artık değiştirilemez. Bunun yerine Takımları düzenle seçeneğini kullanın.",
+  "PROJECT_PUBLISHED": "Takımlar yayınlandığı için bu artık değiştirilemez. Bunun yerine Takımları değiştir seçeneğini kullanın.",
   "LOCK_DATE_PASSED": "Profil kilitleme tarihi geçti ve artık değiştirilemez.",
   "GENERATION_NOT_ALLOWED": "Takımlar yalnızca profil kilitleme tarihinden sonra ve yayınlanmadan önce oluşturulabilir.",
   "GENERATION_RUNNING": "Takım oluşturma zaten çalışıyor. Bitmesini bekleyin.",

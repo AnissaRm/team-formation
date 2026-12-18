@@ -1,0 +1,22 @@
+{
+  "title": "Students",
+  "count_one": "{{count}} on the class list",
+  "count_other": "{{count}} on the class list",
+  "add": "Add students",
+  "empty": "No students yet. Add their addresses on the project's Overview page.",
+  "viewProfile": "View profile",
+  "viewProfileOf": "View the profile of {{name}}",
+  "profile": {
+    "snapshot": "Snapshot from the profile lock, saved {{saved}}. Team generation uses this version.",
+    "snapshotNoDate": "Snapshot from the profile lock. Team generation uses this version.",
+    "live": "Live profile. The student can still change it until the profile lock on {{lock}}.",
+    "none": "This student has not saved a profile yet.",
+    "skills": "Skills",
+    "roles": "Roles they'd like",
+    "experience": "Previous project experience",
+    "preferences": "Working preferences (only instructors see this)",
+    "hours": "Free hours each week",
+    "hoursOf": "Free hours of {{name}}",
+    "notGiven": "Not given"
+  }
+}

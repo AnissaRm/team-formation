@@ -5,7 +5,8 @@
     "unread_other": "{{count}} okunmamış bildirim",
     "empty": "Hiç bildiriminiz yok.",
     "markAllRead": "Tümünü okundu olarak işaretle",
-    "loadError": "Bildirimler yüklenemedi."
+    "loadError": "Bildirimler yüklenemedi.",
+    "seeAll": "Tümünü gör"
   },
   "type": {
     "added_to_project": "Bir projeye eklendiniz",
@@ -18,5 +19,23 @@
     "request_withdrawn": "Bir takım arkadaşı isteği geri çekildi",
     "teams_published": "Takımlar yayınlandı",
     "team_changed": "Takımınız değişti"
+  },
+  "inbox": {
+    "title": "Gelen kutusu",
+    "allRead": "Hepsi okundu.",
+    "unread": "okunmadı",
+    "someone": "Bir sınıf arkadaşı",
+    "message": {
+      "added_to_project": "{{project}} projesine eklendiniz",
+      "lock_date_changed": "Profil kilitlenme tarihi artık {{date}}",
+      "request_received": "{{name}} size takım arkadaşı isteği gönderdi",
+      "request_accepted": "{{name}} takım arkadaşı isteğinizi kabul etti",
+      "request_declined": "{{name}} takım arkadaşı isteğinizi reddetti",
+      "request_cancelled": "{{name}} takım arkadaşı isteğini iptal etti",
+      "request_expired": "{{name}} ile takım arkadaşı isteğinizin süresi doldu",
+      "request_withdrawn": "{{name}} ile takım arkadaşı isteğiniz geri çekildi",
+      "teams_published": "Takımlar yayınlandı: Takım {{number}} içindesiniz",
+      "team_changed": "Takımınız değişti: artık Takım {{number}} içindesiniz"
+    }
   }
 }

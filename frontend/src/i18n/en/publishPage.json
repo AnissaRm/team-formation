@@ -50,7 +50,7 @@
     "all_one": "The team is published, and every student gets an in-app notification.",
     "all_other": "All {{count}} teams are published at once, and every student gets an in-app notification.",
     "visible": "Students see their team, teammates' emails, skills with levels and roles. Explanations and gap analysis stay visible to you only.",
-    "locked": "Generate teams and Compare alternatives close, and the settings lock. Later changes go through Edit teams."
+    "locked": "Generate teams and Compare alternatives close, and the settings lock. Later changes go through Modify teams."
   },
   "blocked": {
     "title": "Publishing is blocked",
