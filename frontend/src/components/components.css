@@ -213,6 +213,7 @@ body {
 .ek-header-brand {
   display: flex;
   align-items: center;
+  min-height: 44px; /* tap target on phones (G5) */
   gap: 10px;
   color: inherit;
   text-decoration: none;
