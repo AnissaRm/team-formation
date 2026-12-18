@@ -1,7 +1,7 @@
 import { Group, Modal, Skeleton, VisuallyHidden } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasErrorCode, type Schemas } from '../../api';
 import { Button, StudentCard } from '../../components';
@@ -36,10 +36,13 @@ const dayMonth = (iso: string, language: string) =>
 export function RequestsTab({
   projectId,
   onDone,
+  onGone,
 }: {
   projectId: string;
   /** Says what was done, for screen readers. */
   onDone: (message: string) => void;
+  /** 404 NOT_FOUND: no longer on this project; the page shows "not available". */
+  onGone: () => void;
 }) {
   const { t } = useTranslation();
   const query = useQuery({
@@ -48,6 +51,11 @@ export function RequestsTab({
     meta: { silent: true }, // every answer is shown on this page (USE-5)
     retry: false,
   });
+  // A removed student opening a request_withdrawn notice lands here (Anissa, 9 Dec).
+  const notFound = hasErrorCode(query.error, 'NOT_FOUND');
+  useEffect(() => {
+    if (notFound) onGone();
+  }, [notFound, onGone]);
   // 7b, 9b, 9c: the request was answered, cancelled or expired meanwhile.
   const [notPending, setNotPending] = useState(false);
   const section = useRef<HTMLElement>(null);
@@ -64,6 +72,8 @@ export function RequestsTab({
         ))}
       </div>
     );
+
+  if (notFound) return null; // the page shows "not available"
 
   if (query.isError)
     return (

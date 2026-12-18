@@ -1,13 +1,15 @@
 import { Anchor, Skeleton, Tabs } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage, hasErrorCode, isApiError, type Schemas } from '../../api';
 import { Button, ButtonLink, StudentCard } from '../../components';
+import { NotAvailable } from './MyTeamPage';
 import { RequestPill } from './RequestPill';
 import { RequestsTab } from './RequestsTab';
+import { useStudentProject } from './requirements';
 import {
   fetchMyRequests,
   fetchRecommendations,
@@ -39,6 +41,13 @@ export function FindTeammatesPage() {
   const tab: Tab = search.get('tab') === 'requests' ? 'requests' : 'suggested';
   // What just happened, for screen readers: on screen the card's pill or group changes.
   const { region, announce } = useAnnouncer();
+  // 404 NOT_FOUND (contract: "not found, or not yours to see"): removed from the class list, e.g.
+  // after opening a request_withdrawn notice (Anissa, 9 Dec). Same "not available" as My Team.
+  const project = useStudentProject(id);
+  const [gone, setGone] = useState(false);
+  const onGone = useCallback(() => setGone(true), []);
+
+  if (gone || hasErrorCode(project.error, 'NOT_FOUND')) return <NotAvailable />;
 
   return (
     <div className="ek-teammates">
@@ -56,10 +65,14 @@ export function FindTeammatesPage() {
           <Tabs.Tab value="requests">{t('student.teammates.tabs.requests')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="suggested" pt="lg">
-          {tab === 'suggested' && <Suggested key={id} projectId={id} onDone={announce} />}
+          {tab === 'suggested' && (
+            <Suggested key={id} projectId={id} onDone={announce} onGone={onGone} />
+          )}
         </Tabs.Panel>
         <Tabs.Panel value="requests" pt="lg">
-          {tab === 'requests' && <RequestsTab key={id} projectId={id} onDone={announce} />}
+          {tab === 'requests' && (
+            <RequestsTab key={id} projectId={id} onDone={announce} onGone={onGone} />
+          )}
         </Tabs.Panel>
       </Tabs>
     </div>
@@ -69,9 +82,12 @@ export function FindTeammatesPage() {
 function Suggested({
   projectId,
   onDone,
+  onGone,
 }: {
   projectId: string;
   onDone: (message: string) => void;
+  /** 404 NOT_FOUND: no longer on this project; the page shows "not available". */
+  onGone: () => void;
 }) {
   const { t } = useTranslation();
   const query = useQuery({
@@ -80,6 +96,10 @@ function Suggested({
     meta: { silent: true }, // every answer is shown on this page (USE-5)
     retry: false,
   });
+  const notFound = hasErrorCode(query.error, 'NOT_FOUND');
+  useEffect(() => {
+    if (notFound) onGone();
+  }, [notFound, onGone]);
   // 5b: pendingReceived from a LINK_LIMIT_SELF answer to a send.
   const [limitHit, setLimitHit] = useState<number | null>(null);
   const atMax =
@@ -107,6 +127,7 @@ function Suggested({
 
   if (query.isError) {
     const { error } = query;
+    if (notFound) return null; // the page shows "not available"
     // 2a: Find Teammates is off for this project.
     if (hasErrorCode(error, 'REQUESTS_OFF'))
       return <p className="ek-teammates-empty">{t('student.teammates.off')}</p>;

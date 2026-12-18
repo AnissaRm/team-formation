@@ -338,9 +338,9 @@ describe('Requirements page (D25)', () => {
     ).toBeVisible();
     expect(screen.getByText('Seviyenin altında')).toBeVisible();
     // USE-3: each name starts with the visible text.
-    expect(
-      screen.getByRole('button', { name: 'İleri seviyesine yükselt: React' }),
-    ).toHaveTextContent('İleri seviyesine yükselt');
+    expect(screen.getByRole('button', { name: 'İleri seviyeye yükselt: React' })).toHaveTextContent(
+      'İleri seviyeye yükselt',
+    );
     expect(
       screen.getByRole('button', { name: 'Profilime ekle: Python, Başlangıç' }),
     ).toHaveTextContent('Profilime ekle');

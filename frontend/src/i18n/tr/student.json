@@ -193,7 +193,7 @@
     "noSkillsOrRoles": "Beceri veya rol belirtilmemiş",
     "unplaced": "Henüz bir takımda değilsiniz. Öğretim elemanınız sizi bir takıma yerleştirecek.",
     "notPublished": {
-      "title": "Takımınız henüz yayınlanmadı",
+      "title": "Bu projenin takımları henüz yayınlanmadı",
       "body": "Öğretim elemanınız takımları kilit tarihinden sonra yayınlar. Takımınız hazır olduğunda bildirim alacaksınız."
     },
     "notAvailable": {
@@ -230,9 +230,9 @@
         "below": "Seviyenin altında",
         "missing": "Eksik"
       },
-      "raise": "{{level}} seviyesine yükselt",
+      "raise": "{{level}} seviyeye yükselt",
       "add": "Profilime ekle",
-      "raiseOf": "{{level}} seviyesine yükselt: {{skill}}",
+      "raiseOf": "{{level}} seviyeye yükselt: {{skill}}",
       "addOf": "Profilime ekle: {{skill}}, {{level}}"
     },
     "roles": {

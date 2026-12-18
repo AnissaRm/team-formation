@@ -1,0 +1,22 @@
+{
+  "title": "Öğrenciler",
+  "count_one": "Sınıf listesinde {{count}} öğrenci",
+  "count_other": "Sınıf listesinde {{count}} öğrenci",
+  "add": "Öğrenci ekle",
+  "empty": "Henüz öğrenci yok. Adreslerini projenin Genel bakış sayfasından ekleyin.",
+  "viewProfile": "Profili gör",
+  "viewProfileOf": "{{name}} profilini gör",
+  "profile": {
+    "snapshot": "Profil kilidindeki anlık görüntü, {{saved}} tarihinde kaydedildi. Takım oluşturma bu sürümü kullanır.",
+    "snapshotNoDate": "Profil kilidindeki anlık görüntü. Takım oluşturma bu sürümü kullanır.",
+    "live": "Güncel profil. Öğrenci {{lock}} tarihindeki profil kilidine kadar değiştirebilir.",
+    "none": "Bu öğrenci henüz bir profil kaydetmedi.",
+    "skills": "Beceriler",
+    "roles": "İstediği roller",
+    "experience": "Önceki proje deneyimi",
+    "preferences": "Çalışma tercihleri (yalnızca eğitmenler görür)",
+    "hours": "Haftalık boş saatler",
+    "hoursOf": "{{name}} boş saatleri",
+    "notGiven": "Belirtilmedi"
+  }
+}

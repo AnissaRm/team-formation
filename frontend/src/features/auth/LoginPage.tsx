@@ -3,7 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, type Location } from 'react-router';
-import { client, fieldErrorMessages, hasErrorCode, unwrap, type Schemas } from '../../api';
+import {
+  client,
+  errorMessage,
+  fieldErrorMessages,
+  hasErrorCode,
+  unwrap,
+  type Schemas,
+} from '../../api';
 import { fetchMe, meQueryKey } from '../../app/session';
 import { Button, PasswordField, TextField } from '../../components';
 import { AuthMessage } from './AuthLayout';
@@ -83,7 +90,7 @@ export function LoginPage() {
       )}
       {notVerified && (
         <AuthMessage tone="negative">
-          <p>{t('auth.login.errors.notVerified')}</p>
+          <p>{errorMessage(login.error)}</p>
           <div className="ek-auth-links">
             <Button
               kind="secondary"

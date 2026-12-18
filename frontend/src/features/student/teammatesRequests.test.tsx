@@ -404,3 +404,71 @@ describe('Find Teammates · Requests (REQ-24 – 26)', () => {
     ).toBeInTheDocument();
   });
 });
+
+// A student removed from the class list opens a request_withdrawn notice (Anissa, 9 Dec): the
+// contract answers 404 NOT_FOUND ("not found, or not yours to see"); the page shows the same
+// "not available" as My Team. Any other failure keeps the reason and Try again (USE-5).
+describe('Find Teammates · removed from the project (404)', () => {
+  const PROJECT = '*/api/v1/projects/:projectId';
+  const RECOMMENDED = '*/api/v1/projects/:projectId/teammates/recommendations';
+  const notFound = () =>
+    HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, { status: 404 });
+
+  async function expectNotAvailable() {
+    expect(
+      await screen.findByRole('heading', { name: "This project isn't available", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/student');
+    expect(screen.queryByRole('tab', { name: 'Requests' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  }
+
+  it('Requests: the requests call answers 404 -> "not available", no error with Try again', async () => {
+    server.use(http.get(MINE, notFound));
+    renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, { setup: completeProfile });
+    await expectNotAvailable();
+  });
+
+  it('Requests: the project itself answers 404 -> "not available"', async () => {
+    server.use(http.get(PROJECT, notFound), http.get(MINE, notFound));
+    renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, { setup: completeProfile });
+    await expectNotAvailable();
+  });
+
+  it('Suggested: the recommendations call answers 404 -> "not available"', async () => {
+    server.use(http.get(RECOMMENDED, notFound));
+    renderStudent(`/student/projects/${OPEN}/teammates`, { setup: completeProfile });
+    await expectNotAvailable();
+  });
+
+  it('a server failure is not "not available": the reason and Try again stay', async () => {
+    server.use(
+      http.get(MINE, () =>
+        HttpResponse.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500 }),
+      ),
+    );
+    renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, { setup: completeProfile });
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Requests' })).toBeInTheDocument();
+    expect(screen.queryByText("This project isn't available")).not.toBeInTheDocument();
+  });
+
+  it('USE-1: Turkish', async () => {
+    await setLanguage('tr');
+    server.use(http.get(MINE, notFound));
+    renderStudent(`/student/projects/${OPEN}/teammates?tab=requests`, {
+      setup: () => {
+        completeProfile();
+        db.session = { ...db.session!, language: 'tr' };
+      },
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Bu proje kullanılamıyor', level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ana sayfaya dön' })).toHaveAttribute(
+      'href',
+      '/student',
+    );
+  });
+});

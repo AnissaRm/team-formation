@@ -132,7 +132,7 @@ def client(engine):
 
 
 def as_user(client: TestClient, user_id) -> TestClient:
-    client.cookies.set(get_settings().session_cookie_name, security.create_session_token(user_id))
+    client.cookies.set(get_settings().session_cookie_name, security.create_session_token(user_id, "h"))
     return client
 
 
