@@ -94,6 +94,6 @@ describe('Verify (Register / Log In, REQ-3)', () => {
     expect(
       await screen.findByRole('heading', { name: 'E-postanız doğrulandı' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Proje ekibini bul.')).toBeInTheDocument();
+    expect(screen.getByText('Proje takımını bul.')).toBeInTheDocument();
   });
 });
