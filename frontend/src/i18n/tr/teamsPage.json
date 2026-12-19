@@ -36,6 +36,7 @@
     "label": "Her ölçütü karşılayan takımlar",
     "skillCounts": "{{covered}} Karşılandı / {{weak}} Zayıf / {{missing}} Eksik",
     "met": "{{total}} takımdan {{met}} karşılandı",
+    "noMinimum": "En az süre belirlenmedi",
     "notSet": "Bu projede belirlenmedi"
   },
   "criteria": {
@@ -54,6 +55,7 @@
     "sharedHours": "Ortak saatler"
   },
   "teamTitle": "Takım {{number}}",
+  "hoursNoMinimum": "bu projede en az süre belirlenmedi",
   "details": "{{title}} ayrıntıları",
   "profileIncomplete": "profil eksik",
   "hours": "{{count}} sa.",
