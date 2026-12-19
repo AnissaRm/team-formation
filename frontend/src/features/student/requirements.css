@@ -21,6 +21,10 @@
   color: var(--color-text-muted);
 }
 
+.ek-req-eyebrow-name {
+  text-transform: none;
+}
+
 .ek-req-intro {
   margin: var(--space-2) 0 0;
   font: var(--type-body);

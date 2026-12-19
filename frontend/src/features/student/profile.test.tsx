@@ -383,4 +383,67 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
       screen.getByRole('heading', { name: /Daha önce bir proje ekibinde çalıştınız mı/ }),
     ).toBeInTheDocument();
   });
+  describe('save result at 360 px, next to the Save bar (frames 08 · 7 / 7a, G5)', () => {
+    const asPhone = () => {
+      const wide = window.matchMedia;
+      window.matchMedia = ((query: string) => ({ ...wide(query), matches: true })) as typeof wide;
+      return () => {
+        window.matchMedia = wide;
+      };
+    };
+
+    it('7: "Profile saved" shows above the Save bar, not as a toast', async () => {
+      const restore = asPhone();
+      try {
+        await openProfile(seedSavedProfile);
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        const saved = await screen.findByText('Profile saved');
+        expect(saved.closest('.ek-profile-dock')).not.toBeNull();
+        expect(saved.closest('[role="status"]')).not.toBeNull();
+        expect(screen.getAllByText('Profile saved')).toHaveLength(1);
+        // The next edit clears it.
+        await user.click(screen.getByRole('button', { name: 'Friday 17:00' }));
+        expect(screen.queryByText('Profile saved')).not.toBeInTheDocument();
+      } finally {
+        restore();
+      }
+    });
+
+    it('7a: the save error shows above the Save bar, not at the top of the form', async () => {
+      server.use(
+        http.put(PROFILE, () =>
+          HttpResponse.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500 }),
+        ),
+      );
+      const restore = asPhone();
+      try {
+        await openProfile(seedSavedProfile);
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(
+          "We couldn't save your profile. Your changes are still here. Try again.",
+        );
+        expect(alert.closest('.ek-profile-dock')).not.toBeNull();
+      } finally {
+        restore();
+      }
+    });
+
+    it('desktop keeps the error at the top of the form', async () => {
+      server.use(
+        http.put(PROFILE, () =>
+          HttpResponse.json({ error: { code: 'INTERNAL_ERROR' } }, { status: 500 }),
+        ),
+      );
+      await openProfile(seedSavedProfile);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Friday 16:00' }));
+      await user.click(screen.getByRole('button', { name: 'Save profile' }));
+      expect((await screen.findByRole('alert')).closest('.ek-profile-dock')).toBeNull();
+    });
+  });
 });
