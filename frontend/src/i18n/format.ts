@@ -25,6 +25,16 @@ export function formatDateTime(iso: string, language?: AppLanguage): string {
   return format(iso, { dateStyle: 'medium', timeStyle: 'short' }, language);
 }
 
+/** The Istanbul calendar day of an instant, "2026-12-16": to tell today from earlier (D18). */
+export function istanbulDay(date: string | Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(typeof date === 'string' ? toDate(date) : date);
+}
+
 export function formatDate(iso: string, language?: AppLanguage): string {
   return format(iso, { dateStyle: 'medium' }, language);
 }
