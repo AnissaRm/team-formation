@@ -3,7 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { client, errorMessage, hasErrorCode, isUnexpected, unwrap, type Schemas } from '../../api';
 import { Button, ButtonLink, StatusBadge, type StatusKind } from '../../components';
@@ -166,10 +166,13 @@ function Requirements({
       <BackLink />
       <header className="ek-req-header">
         <p className="ek-req-eyebrow">
-          {t('student.requirements.eyebrow', {
-            course: project.courseName,
-            project: project.title,
-          })}
+          {/* G5: the project title keeps its own case; uppercasing turns English titles
+              into "ENGİNEERİNG" in Turkish. The course code stays in the eyebrow style. */}
+          <Trans
+            i18nKey="student.requirements.eyebrow"
+            values={{ course: project.courseName, project: project.title }}
+            components={{ name: <span className="ek-req-eyebrow-name" /> }}
+          />
         </p>
         <h1>{t(locked ? 'student.requirements.titleLocked' : 'student.requirements.title')}</h1>
         {!locked && (

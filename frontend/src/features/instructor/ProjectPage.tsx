@@ -62,7 +62,7 @@ function ProjectView({
 
   return (
     <Stack gap="lg" maw={960}>
-      <Anchor component={Link} to="/instructor" size="sm">
+      <Anchor component={Link} to="/instructor" size="sm" className="ek-back-link">
         ← {t('projectPage.back')}
       </Anchor>
 
@@ -82,7 +82,7 @@ function ProjectView({
 }
 
 /** Figma frame 23's project header: course, title and state, then the key numbers. */
-function ProjectHeader({ project }: { project: Project }) {
+export function ProjectHeader({ project }: { project: Project }) {
   const { t } = useTranslation();
   const { students, completeProfiles } = project.counts;
   return (

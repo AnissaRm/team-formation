@@ -49,7 +49,7 @@ def fixed_clock():
 
 def as_user(app, user) -> TestClient:
     c = TestClient(app)
-    c.cookies.set(get_settings().session_cookie_name, create_session_token(user.id))
+    c.cookies.set(get_settings().session_cookie_name, create_session_token(user.id, user.password_hash))
     return c
 
 

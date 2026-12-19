@@ -31,7 +31,8 @@ import {
   teamsKey,
   metStatus,
   rowTone,
-  shortName,
+  noHoursMinimum,
+  shortNames,
   sizeRange,
   skillsStatus,
   hasSkillCounts,
@@ -128,7 +129,7 @@ function TeamsView({ project }: { project: Project }) {
 
   return (
     <Stack gap="lg" maw={1100}>
-      <Anchor component={Link} to={projectPath} size="sm">
+      <Anchor component={Link} to={projectPath} size="sm" className="ek-back-link">
         ← {project.title}
       </Anchor>
       <TeamsHeader project={project} configuration={teams.data} />
@@ -317,7 +318,11 @@ function ConfigurationView({
         )}
         <SummaryTile
           label={t('teamsPage.criteria.sharedHours')}
-          value={t('teamsPage.summary.met', summary.sharedHours)}
+          value={
+            noHoursMinimum(teams)
+              ? t('teamsPage.summary.noMinimum')
+              : t('teamsPage.summary.met', summary.sharedHours)
+          }
         />
       </ul>
 
@@ -440,6 +445,9 @@ function TeamRow({
   const experience = metStatus(e.experience.status);
   const roles = metStatus(e.roles.status);
   const hours = metStatus(e.sharedHours.status);
+  // Minimum 0: the hours alone, without a met tone (Sara, 16 Dec).
+  const noMinimum = e.sharedHours.minimum === 0;
+  const names = shortNames(team.members);
   const title = t('teamsPage.teamTitle', { number: team.number });
 
   return (
@@ -461,7 +469,7 @@ function TeamRow({
         )}
         {/* Phone: the members move under the team name so the statuses stay on screen. */}
         <Text size="xs" c="dimmed" className="ek-members-inline">
-          {team.members.map(shortName).join(', ')}
+          {names.join(', ')}
         </Text>
       </Table.Td>
       <Table.Td>
@@ -477,7 +485,7 @@ function TeamRow({
             {team.members.map((m, i) => (
               <span key={m.entryId}>
                 {i > 0 && ', '}
-                {shortName(m)}
+                {names[i]}
                 {m.profileIncomplete && (
                   // REQ-45: the fixed label as a pill, never a symbol on its own.
                   <>
@@ -516,14 +524,16 @@ function TeamRow({
         {hours && (
           <>
             <StatusBadge
-              kind={KIND[hours]}
+              kind={noMinimum ? 'neutral' : KIND[hours]}
               label={t('teamsPage.hours', { count: e.sharedHours.hours })}
             />
             <VisuallyHidden>
-              {t('teamsPage.hoursStatus', {
-                status: t(`components.criterion.${hours}`),
-                minimum: e.sharedHours.minimum,
-              })}
+              {noMinimum
+                ? t('teamsPage.hoursNoMinimum')
+                : t('teamsPage.hoursStatus', {
+                    status: t(`components.criterion.${hours}`),
+                    minimum: e.sharedHours.minimum,
+                  })}
             </VisuallyHidden>
           </>
         )}

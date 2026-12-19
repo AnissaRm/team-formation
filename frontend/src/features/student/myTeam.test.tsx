@@ -24,7 +24,9 @@ describe('My Team (View Assigned Team)', () => {
   it('2a: before publication, says so and shows no team or draft data (REQ-27)', async () => {
     renderStudent(page());
     expect(
-      await screen.findByRole('heading', { name: "Your team isn't published yet" }),
+      await screen.findByRole('heading', {
+        name: "Teams for this project haven't been published yet",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -318,7 +320,7 @@ describe('My Team (View Assigned Team)', () => {
 
     renderStudent(page(), { setup: inTurkish });
     expect(
-      await screen.findByRole('heading', { name: 'Takımınız henüz yayınlanmadı' }),
+      await screen.findByRole('heading', { name: 'Bu projenin takımları henüz yayınlanmadı' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

@@ -4,7 +4,10 @@ import { SUPPORTED_LANGUAGES, currentLanguage } from '../i18n';
 import { isAppLanguage } from '../i18n/language';
 import { useChangeLanguage } from './session';
 
-/** EN | TR. Works before login (remembered on this browser) and after (also saved on the account). */
+/**
+ * EN | TR. A box from 768 px; plain text on phones, the active language bold (#141).
+ * Works before login (remembered on this browser) and after (also saved on the account).
+ */
 export function LanguageSwitch() {
   const { t, i18n } = useTranslation();
   const { change, isSaving } = useChangeLanguage();
@@ -12,7 +15,12 @@ export function LanguageSwitch() {
   return (
     <SegmentedControl
       size="xs"
-      classNames={{ root: 'ek-lang', label: 'ek-lang-label' }}
+      classNames={{
+        root: 'ek-lang',
+        control: 'ek-lang-control',
+        indicator: 'ek-lang-indicator',
+        label: 'ek-lang-label',
+      }}
       aria-label={t('common.header.language')}
       value={active}
       disabled={isSaving}

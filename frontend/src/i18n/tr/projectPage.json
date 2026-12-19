@@ -14,7 +14,7 @@
     "title": "Takımları oluştur",
     "intro": "Her ölçütün ne kadar önemli olduğunu seçin. Her öğrenci tam olarak bir takıma yerleştirilir; bir ölçütü karşılamayan takımlar dışarıda bırakılmaz, vurgulanır.",
     "notYet": "Takımlar profil kilitleme tarihinden sonra oluşturulabilir: {{date}}.",
-    "published": "Takımlar yayınlandı. Bundan sonra yalnızca Takımları düzenle ile değiştirilebilir.",
+    "published": "Takımlar yayınlandı. Bundan sonra yalnızca Takımları değiştir ile değiştirilebilir.",
     "viewTeams": "Takımları görüntüle",
     "reviewDraft": "Taslak takımları incele",
     "draftExists": "Bir taslak hazır. Öğrenciler henüz göremez.",

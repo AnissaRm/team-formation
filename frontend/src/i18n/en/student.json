@@ -193,7 +193,7 @@
     "noSkillsOrRoles": "No skills or roles listed",
     "unplaced": "You're not on a team yet. Your instructor will place you.",
     "notPublished": {
-      "title": "Your team isn't published yet",
+      "title": "Teams for this project haven't been published yet",
       "body": "Your instructor publishes the teams after the lock. You'll get a notification when your team is ready."
     },
     "notAvailable": {
@@ -203,7 +203,7 @@
     }
   },
   "requirements": {
-    "eyebrow": "{{course}} · {{project}}",
+    "eyebrow": "{{course}} · <name>{{project}}</name>",
     "title": "What this project asks for, next to your profile",
     "titleLocked": "What this project asked for, next to your current profile",
     "intro": "Only add what's true. Changes save to your one profile and count until the lock on {{date}}. After that this page is read-only.",

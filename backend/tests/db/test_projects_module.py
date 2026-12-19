@@ -62,7 +62,7 @@ def account(db, email, role, name="Test User"):
 def as_user(app, user) -> TestClient:
     c = TestClient(app)
     if user is not None:
-        c.cookies.set(get_settings().session_cookie_name, create_session_token(user.id))
+        c.cookies.set(get_settings().session_cookie_name, create_session_token(user.id, user.password_hash))
     return c
 
 

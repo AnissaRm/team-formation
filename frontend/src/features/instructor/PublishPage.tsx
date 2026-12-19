@@ -96,7 +96,7 @@ function PublishView({ project }: { project: Project }) {
   return (
     <Stack gap="lg" maw={1100}>
       <TeamsHeader project={project} configuration={teams.data} />
-      <Anchor component={Link} to={teamsPath} size="sm">
+      <Anchor component={Link} to={teamsPath} size="sm" className="ek-back-link">
         ← {t('teamsPage.title')}
       </Anchor>
       <div>

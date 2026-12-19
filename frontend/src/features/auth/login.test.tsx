@@ -91,7 +91,9 @@ describe('Log in (Register / Log In step 10, REQ-1, 6)', () => {
   it('not verified: ACCOUNT_NOT_VERIFIED offers to send a new link (REQ-3)', async () => {
     renderAuth('/login');
     const user = await logIn('unverified@std.medipol.edu.tr');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Verify your email first.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your email is not verified yet. Open the link we sent you, or request a new one.',
+    );
     await user.click(screen.getByRole('button', { name: 'Send a new link' }));
     expect(await screen.findByText('We sent a new link. Check your inbox.')).toBeInTheDocument();
   });
