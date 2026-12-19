@@ -161,7 +161,7 @@ function ProfileView({ project, entryId }: { project: Project; entryId: string }
   return (
     <Stack gap="lg" maw={1100}>
       <ProjectHeader project={project} />
-      <Anchor component={Link} to={studentsPath(project.id)} size="sm">
+      <Anchor component={Link} to={studentsPath(project.id)} size="sm" className="ek-back-link">
         ← {t('studentsPage.title')}
       </Anchor>
       <QueryBoundary query={profile}>

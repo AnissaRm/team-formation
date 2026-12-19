@@ -62,7 +62,7 @@ function ProjectView({
 
   return (
     <Stack gap="lg" maw={960}>
-      <Anchor component={Link} to="/instructor" size="sm">
+      <Anchor component={Link} to="/instructor" size="sm" className="ek-back-link">
         ← {t('projectPage.back')}
       </Anchor>
 

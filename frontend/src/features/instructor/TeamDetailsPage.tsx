@@ -57,7 +57,7 @@ function TeamDetailsView({ project, teamId }: { project: Project; teamId: string
   return (
     <Stack gap="lg" maw={1100}>
       <TeamsHeader project={project} configuration={teams.data} />
-      <Anchor component={Link} to={`${base}/teams`} size="sm">
+      <Anchor component={Link} to={`${base}/teams`} size="sm" className="ek-back-link">
         ← {t('teamsPage.title')}
       </Anchor>
 
