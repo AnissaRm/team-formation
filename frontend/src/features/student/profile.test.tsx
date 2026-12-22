@@ -72,6 +72,25 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     expect(within(section(/^Working preferences/)).getByRole('heading')).not.toHaveTextContent('*');
   });
 
+  it('#153: working preferences says "Optional" in its heading, as text screen readers read', async () => {
+    await openProfile();
+    const heading = within(section(/^Working preferences/)).getByRole('heading', { level: 2 });
+    expect(heading).toHaveAccessibleName('Working preferences Optional');
+    expect(within(heading).getByText('Optional')).not.toHaveAttribute('aria-hidden');
+    expect(screen.getAllByText('Optional')).toHaveLength(1);
+  });
+
+  it('#153: the grid shows a hint that hours can be dragged, tied to the grid', async () => {
+    await openProfile();
+    const hint = within(section(/^When you're free/)).getByText(
+      'Tap or drag across the hours to mark when you are free.',
+    );
+    expect(hint).toBeVisible();
+    expect(screen.getByRole('grid', { name: "When you're free" })).toHaveAccessibleDescription(
+      'Tap or drag across the hours to mark when you are free.',
+    );
+  });
+
   it('3a: skills and preferred roles can only be chosen from the shared lists', async () => {
     await openProfile();
     const user = userEvent.setup();
@@ -302,9 +321,11 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     );
     described(
       screen.getByRole('grid', { name: "When you're free" }),
-      'Mark at least one free hour.',
+      'Mark at least one free hour. Tap or drag across the hours to mark when you are free.',
     );
-    expect(screen.getByRole('textbox', { name: 'Working preferences' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Working preferences Optional' }),
+    ).toBeInTheDocument();
 
     await addSkill(user, 'Python');
     expect(screen.getByRole('radiogroup', { name: 'Level for Python' })).toBeInTheDocument();
@@ -382,6 +403,13 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
     expect(
       screen.getByRole('heading', { name: /Daha önce bir proje ekibinde çalıştınız mı/ }),
     ).toBeInTheDocument();
+    // #153, formal address like the rest of the page.
+    expect(
+      screen.getByRole('heading', { name: 'Çalışma tercihleri İsteğe bağlı' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: 'Boş olduğunuz saatler' })).toHaveAccessibleDescription(
+      'Müsait olduğunuz saatleri işaretlemek için saatlere dokunun veya üzerlerinde sürükleyin.',
+    );
   });
   describe('save result at 360 px, next to the Save bar (frames 08 · 7 / 7a, G5)', () => {
     const asPhone = () => {

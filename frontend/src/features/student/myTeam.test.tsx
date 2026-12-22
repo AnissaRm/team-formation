@@ -75,6 +75,8 @@ describe('My Team (View Assigned Team)', () => {
     // D5: Deniz has no profile, so only Ayla and Kerem count: Monday 14:00 (slot 14).
     expect(within(card).getByText("When you're all free")).toBeInTheDocument();
     expect(within(card).getByText('1 h a week')).toBeInTheDocument();
+    // #153: the drag hint belongs to the editable grid on My Profile only.
+    expect(screen.queryByText(/Tap or drag across the hours/)).not.toBeInTheDocument();
   });
 
   it('SEC-3, SEC-4: fields the API should not send are never rendered', async () => {
