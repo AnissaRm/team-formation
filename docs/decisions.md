@@ -109,7 +109,7 @@ fill the gaps it leaves open.
 
 | # | Topic | Decision | Reason |
 |---|---|---|---|
-| D40 | Final schedule | Everything each member still owes (pull requests merged, Part 4 parts, test results, traceability matrix) is finished by Fri 25 Dec, end of day. After the 25th only bug fixes are merged, no new features. Sat 26 Dec: final deploy, Part 4 assembly and a full demo rehearsal. Sun 27 Dec: demo and Part 4 submission (D9). | The demo and Part 4 moved to Sun 27 Dec (D9). A fixed end date with two days of buffer leaves time to deploy, assemble and rehearse without changing the app the day before the demo. |
+| D40 | Final schedule | Everything each member still owes (pull requests merged, Part 4 parts, test results, traceability matrix) is finished by Fri 25 Dec, end of day. The release candidate is deployed on Thu 24 Dec, after #154 and #155. Fri 25 Dec: Part 4 screenshots (section 3.3), the browser check and the E2E and PERF runs on the deployed app. After the release candidate only bug fixes are merged, no new features. Sat 26 Dec: redeploy of fixes, Part 4 assembly and a full demo rehearsal. Sun 27 Dec: demo and Part 4 submission (D9). *Changed 22 Dec 2026; first recorded with the release candidate on Sat 26.* | The demo and Part 4 moved to Sun 27 Dec (D9). A fixed end date with two days of buffer leaves time to deploy, assemble and rehearse without changing the app the day before the demo. The screenshots and the checks on the server need the deployed release candidate, so it comes before the Fri 25 deadline. |
 
 ## Still open (see the roadmap for dates)
 
