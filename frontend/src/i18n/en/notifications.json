@@ -24,6 +24,15 @@
     "title": "Inbox",
     "allRead": "Everything is read.",
     "unread": "unread",
+    "groups": {
+      "today": "Today",
+      "earlier": "Earlier"
+    },
+    "actions": {
+      "review": "Review",
+      "seeTeam": "See team"
+    },
+    "actionOf": "{{action}}: {{message}}",
     "someone": "A classmate",
     "message": {
       "added_to_project": "You were added to {{project}}",

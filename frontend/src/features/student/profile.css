@@ -82,6 +82,12 @@
   color: var(--color-text-primary);
 }
 
+.ek-profile-section h2 .ek-profile-optional {
+  font: var(--type-small);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
 .ek-profile-section .ek-profile-error {
   color: var(--color-status-negative-text);
   font: var(--type-small);

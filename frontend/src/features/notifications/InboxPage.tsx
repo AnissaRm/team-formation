@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { client, errorMessage, unwrapEmpty } from '../../api';
-import { Button } from '../../components';
-import { formatDateTime } from '../../i18n/format';
+import { Button, ButtonLink } from '../../components';
+import { formatDateTime, istanbulDay } from '../../i18n/format';
 import {
   linkOf,
   messageOf,
@@ -15,8 +15,10 @@ import {
 import './inbox.css';
 
 /**
- * Inbox (Figma frame 07, REQ-7): every notification, newest first. Unread ones stand out; opening
- * one marks it as read and goes to the page of its project. "Mark all as read" clears the rest.
+ * Inbox (Figma frame 07, REQ-7): every notification, newest first, grouped Today / Earlier (Istanbul
+ * days). Unread ones stand out; opening one marks it as read and goes to the page of its project.
+ * A received request has "Review" and published teams "See team" on the row (#139). "Mark all as
+ * read" clears the rest.
  */
 export function InboxPage() {
   const { t } = useTranslation();
@@ -96,14 +98,39 @@ export function InboxPage() {
         (list.data.items.length === 0 ? (
           <p className="ek-inbox-empty">{t('notifications.bell.empty')}</p>
         ) : (
-          <ul className="ek-inbox-list" aria-label={t('notifications.inbox.title')}>
-            {list.data.items.map((item) => (
-              <InboxItem key={item.id} item={item} onOpen={() => markOne.mutate(item.id)} />
-            ))}
-          </ul>
+          groupByDay(list.data.items).map(({ key, items }) => (
+            <section key={key} className="ek-inbox-group">
+              <h2 id={`ek-inbox-${key}`}>{t(`notifications.inbox.groups.${key}`)}</h2>
+              <ul className="ek-inbox-list" aria-labelledby={`ek-inbox-${key}`}>
+                {items.map((item) => (
+                  <InboxItem key={item.id} item={item} onOpen={() => markOne.mutate(item.id)} />
+                ))}
+              </ul>
+            </section>
+          ))
         ))}
     </div>
   );
+}
+
+/** Today and Earlier, in the order of the list (newest first); a group without items is left out. */
+function groupByDay(items: readonly Notification[]) {
+  const today = istanbulDay(new Date());
+  const groups = [
+    { key: 'today' as const, items: items.filter((item) => istanbulDay(item.createdAt) === today) },
+    {
+      key: 'earlier' as const,
+      items: items.filter((item) => istanbulDay(item.createdAt) !== today),
+    },
+  ];
+  return groups.filter((group) => group.items.length > 0);
+}
+
+/** The inline action of frame 07: answer a request, or open the published team. */
+function actionOf(item: Notification): 'review' | 'seeTeam' | null {
+  if (item.type === 'request_received') return 'review';
+  if (item.type === 'teams_published') return 'seeTeam';
+  return null;
 }
 
 function InboxItem({ item, onOpen }: { item: Notification; onOpen: () => void }) {
@@ -111,6 +138,7 @@ function InboxItem({ item, onOpen }: { item: Notification; onOpen: () => void })
   const to = linkOf(item);
   const unread = item.readAt === null;
   const message = messageOf(item, t);
+  const action = to ? actionOf(item) : null;
   return (
     <li className="ek-inbox-item" data-unread={unread || undefined}>
       <span className="ek-inbox-dot" aria-hidden="true" />
@@ -129,6 +157,22 @@ function InboxItem({ item, onOpen }: { item: Notification; onOpen: () => void })
           {item.payload.projectTitle} · {formatDateTime(item.createdAt)}
         </p>
       </div>
+      {action && to && (
+        <div className="ek-inbox-action">
+          <ButtonLink
+            to={to}
+            kind={unread ? 'primary' : 'secondary'}
+            size="compact-sm"
+            onClick={unread ? onOpen : undefined}
+            aria-label={t('notifications.inbox.actionOf', {
+              action: t(`notifications.inbox.actions.${action}`),
+              message,
+            })}
+          >
+            {t(`notifications.inbox.actions.${action}`)}
+          </ButtonLink>
+        </div>
+      )}
     </li>
   );
 }
