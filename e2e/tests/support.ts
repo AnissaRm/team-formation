@@ -54,6 +54,18 @@ export async function logInHere(page: Page, email: string, password = PASSWORD) 
   await page.getByRole('button', { name: 'Log in' }).click();
 }
 
+/**
+ * The header's EN | TR switch. The account keeps its language (PATCH /auth/me), so on the stack a
+ * scenario sets it instead of assuming English: an earlier run may have left the account in Turkish.
+ */
+export async function setLanguage(page: Page, lang: 'en' | 'tr') {
+  const label = lang === 'en' ? /^EN$/ : /^TR$/;
+  await page.getByRole('banner').locator('label').filter({ hasText: label }).click();
+  await expect(
+    page.getByRole('button', { name: lang === 'en' ? 'Account menu' : 'Hesap menüsü' }),
+  ).toBeVisible();
+}
+
 /** Switch to another account inside the same page (see logInHere). */
 export async function switchTo(page: Page, email: string) {
   await logOut(page);
@@ -91,6 +103,31 @@ export function lockDateInput(): string {
   return `${day}T23:59`;
 }
 
+/**
+ * Stack only: a lock date `minutes` whole minutes from now (rounded up to the next minute, as the
+ * input has no seconds), for a scenario that then waits for it to pass (passLockDate). The server
+ * accepts any future lock date, and locks the project on the first request after it (lock_job's
+ * ensure_locked) or within a minute (the lock job). No test-only endpoint, so it works on the
+ * real server too.
+ */
+export function soonLockDate(minutes: number): { input: string; at: Date } {
+  const at = new Date(Math.ceil((Date.now() + minutes * 60_000) / 60_000) * 60_000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    input: `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`,
+    at,
+  };
+}
+
 /** Instructor: create a project from the dashboard with requests on and a pasted class list. */
 export async function createProject(
   page: Page,
@@ -103,6 +140,7 @@ export async function createProject(
     requiredSkill,
     preferredRole,
     minSharedHours,
+    lockInMinutes,
   }: {
     title: string;
     emails: string[];
@@ -115,8 +153,13 @@ export async function createProject(
     preferredRole?: string;
     /** Minimum shared meeting hours per week (the form's default is 0, no minimum). */
     minSharedHours?: number;
+    /**
+     * Stack: lock this many minutes from now, so passLockDate() can wait for it (E2E-5 – 7).
+     * Leave it out for the usual lock date 30 days ahead. Ignored on the mock, which moves the clock.
+     */
+    lockInMinutes?: number;
   },
-) {
+): Promise<Date | null> {
   await page.getByRole('link', { name: 'New project' }).last().click();
   await expect(page.getByRole('heading', { name: 'Create project' })).toBeVisible();
   await page.getByLabel(/Project title/).fill(title);
@@ -133,27 +176,39 @@ export async function createProject(
   }
   if (minSharedHours !== undefined)
     await page.getByLabel(/Minimum shared meeting hours/).fill(String(minSharedHours));
-  await page.getByLabel(/Profile lock date and time/).fill(lockDateInput());
+  const soon =
+    target === 'stack' && lockInMinutes !== undefined ? soonLockDate(lockInMinutes) : null;
+  await page.getByLabel(/Profile lock date and time/).fill(soon?.input ?? lockDateInput());
   await page.getByRole('switch', { name: 'Students can send teammate requests' }).check();
   await page.getByLabel(/Maximum requests per student/).fill(String(maxLinks));
   await page.getByLabel('Paste email addresses').fill(emails.join('\n'));
   await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByText('Project created')).toBeVisible();
   await expect(page.getByText(`${emails.length} students added.`)).toBeVisible();
+  return soon?.at ?? null;
 }
 
-/** Student 1 saves a complete profile (free Monday 09:00, like the other demo students). */
+/**
+ * Student 1 saves a complete profile (free Monday 09:00, like the other demo students). On the
+ * stack the account keeps its profile between runs, so only what is missing is filled in.
+ */
 export async function completeProfile(page: Page) {
   await navigate(page, 'My profile');
-  await page.getByRole('combobox', { name: /^Select( skill)?$/ }).click();
-  await page.getByRole('option', { name: 'Python', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Save( profile)?$/ })).toBeVisible();
+  if ((await page.getByRole('button', { name: 'Remove Python' }).count()) === 0) {
+    await page.getByRole('combobox', { name: /^Select( skill)?$/ }).click();
+    await page.getByRole('option', { name: 'Python', exact: true }).click();
+  }
   await page
     .getByRole('region', { name: 'Skills' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: 'Remove Python' }) })
     .getByRole('radio', { name: 'Intermediate' })
     .click();
-  await page.getByRole('checkbox', { name: 'Tester' }).click();
+  await page.getByRole('checkbox', { name: 'Tester' }).check();
   await page.getByRole('radio', { name: 'No', exact: true }).click();
-  await page.getByRole('button', { name: 'Monday 09:00' }).click();
+  const monday9 = page.getByRole('button', { name: 'Monday 09:00' });
+  if ((await monday9.getAttribute('aria-pressed')) !== 'true') await monday9.click();
   await page.getByRole('button', { name: /^Save( profile)?$/ }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
 }
@@ -175,13 +230,63 @@ export async function pick(page: Page, combobox: string, option: string) {
 }
 
 /**
- * Move the clock past the lock date (test plan §2: "a test hook moves the server clock").
+ * Get past the lock date.
  * Mock: the mock server runs in the page, so moving the page's clock is enough; it locks the
- * project on the next call (src/mocks/clock.ts). Stack: not agreed yet (see e2e/README.md).
+ * project on the next call (src/mocks/clock.ts).
+ * Stack (and the real server): nothing can move the server's clock, so the project was created
+ * with a lock date a few minutes ahead (createProject's lockInMinutes) and this waits until it
+ * has passed, plus LOCK_JOB_WAIT_MS. The dashboard does not lock a project itself, so E2E-6 and
+ * E2E-7 need the lock job to have run before they open it (Yosr, review of #148).
  */
-export async function passLockDate(page: Page) {
-  if (target !== 'mock')
-    throw new Error('No agreed way yet to move the server clock on the stack (see e2e/README.md)');
-  // lockDateInput() is 30 days ahead; 31 days later the lock date has passed.
-  await page.clock.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
+export async function passLockDate(page: Page, lockAt: Date | null = null) {
+  if (target === 'mock') {
+    // lockDateInput() is 30 days ahead; 31 days later the lock date has passed.
+    await page.clock.setSystemTime(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
+    return;
+  }
+  if (!lockAt) throw new Error('On the stack, create the project with lockInMinutes first');
+  const wait = lockAt.getTime() - Date.now() + LOCK_JOB_WAIT_MS;
+  if (wait > 0) await page.waitForTimeout(wait);
+}
+
+/** The lock job runs every 60 s; 10 s more for the run itself and the clocks' difference. */
+const LOCK_JOB_WAIT_MS = 70_000;
+
+/** How long a generation may take: on the stack the engine has up to 50 s. */
+export const GENERATION_TIMEOUT = target === 'stack' ? 90_000 : 30_000;
+
+/** The demo student a text names: the address without an account, else the full name. */
+function studentNumber(text: string): number {
+  const match = /(?:demo\.student|Demo Student )(\d+)/.exec(text);
+  if (!match) throw new Error(`Not a demo student: "${text}"`);
+  return Number(match[1]);
+}
+
+export interface TeamStudent {
+  /** 1 – 6, as in demo.student1. */
+  n: number;
+  /** As Edit teams shows it: the full name, or the address when there is no account. */
+  name: string;
+  incomplete: boolean;
+}
+
+/**
+ * Edit teams: who is in Team 1 and Team 2. The mock always builds the same teams; on the stack
+ * the engine decides, so E2E-6 and E2E-7 read them here.
+ */
+export async function readTeams(page: Page): Promise<Record<1 | 2, TeamStudent[]>> {
+  const read = async (number: 1 | 2) => {
+    const members = page
+      .getByRole('region', { name: `Team ${number}`, exact: true })
+      .getByRole('listitem');
+    await expect(members.first()).toBeVisible();
+    return Promise.all(
+      (await members.all()).map(async (member) => {
+        const name = await member.locator('.ek-member-name').innerText();
+        const incomplete = (await member.getByText('profile incomplete').count()) > 0;
+        return { n: studentNumber(name), name, incomplete };
+      }),
+    );
+  };
+  return { 1: await read(1), 2: await read(2) };
 }
