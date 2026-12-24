@@ -227,6 +227,16 @@ body {
   gap: 16px;
   margin-left: auto;
 }
+
+/* Filled avatar (account menu in the top bar). In dark mode the circle is the light primary
+   #AFC0E3, so white initials fall to about 1.8:1; navy keeps them at least 4.5:1. Mantine sets
+   --avatar-color inline on the root, so the placeholder's colour is set here. Light mode keeps
+   Mantine's white on #44598A. */
+[data-mantine-color-scheme='dark']
+  .mantine-Avatar-root[data-variant='filled']
+  .mantine-Avatar-placeholder {
+  color: var(--color-header-bg);
+}
 .ek-logo {
   --ek-logo-accent: #7f98cf;
   color: var(--color-header-text);

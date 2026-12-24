@@ -79,8 +79,10 @@
     },
     "slots": {
       "title": "Boş olduğunuz saatler",
-      "total": "{{count}} sa."
+      "total": "{{count}} sa.",
+      "hint": "Boş olduğunuz saatleri seçmek için saatlere dokunun veya sürükleyin."
     },
+    "optional": "İsteğe bağlı",
     "preferences": {
       "title": "Çalışma tercihleri",
       "placeholder": "Örneğin: Saat 16:00'dan sonra kampüste buluşmayı tercih ederim"

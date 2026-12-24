@@ -26,6 +26,10 @@ export default defineConfig({
   // so the scenarios run one at a time there. The mock gives each page its own data.
   fullyParallel: target === 'mock',
   workers: target === 'stack' ? 1 : undefined,
+  // On the stack, E2E-5 – 7 wait for a real lock date a few minutes ahead (support.passLockDate).
+  timeout: target === 'stack' ? 10 * 60_000 : 30_000,
+  // The deployed server answers more slowly than the mock in the page.
+  expect: { timeout: target === 'stack' ? 15_000 : 5_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],

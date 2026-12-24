@@ -79,8 +79,10 @@
     },
     "slots": {
       "title": "When you're free",
-      "total": "{{count}} h"
+      "total": "{{count}} h",
+      "hint": "Tap or drag across the hours to mark when you are free."
     },
+    "optional": "Optional",
     "preferences": {
       "title": "Working preferences",
       "placeholder": "For example: I prefer meeting on campus after 16:00"

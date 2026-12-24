@@ -270,10 +270,20 @@ export function ProfilePage() {
         </Radio.Group>
       </Section>
 
-      <Section id="slots" title={t('student.profile.slots.title')} required error={problems.slots}>
+      <Section
+        id="slots"
+        title={t('student.profile.slots.title')}
+        required
+        hint={t('student.profile.slots.hint')}
+        error={problems.slots}
+      >
         <AvailabilityGrid
           label={t('student.profile.slots.title')}
-          describedBy={problems.slots ? 'ek-profile-slots-error' : undefined}
+          describedBy={
+            problems.slots
+              ? 'ek-profile-slots-error ek-profile-slots-hint'
+              : 'ek-profile-slots-hint'
+          }
           value={form.slots}
           onChange={(slots) => edit({ slots })}
           totalLabel={(count) => t('student.profile.slots.total', { count })}
@@ -283,6 +293,7 @@ export function ProfilePage() {
       <Section
         id="preferences"
         title={t('student.profile.preferences.title')}
+        optional
         error={problems.workingPreferences}
         linked
       >
@@ -470,6 +481,7 @@ function Section({
   id,
   title,
   required,
+  optional,
   hint,
   error,
   linked,
@@ -478,12 +490,15 @@ function Section({
   id: string;
   title: string;
   required?: boolean;
+  /** Shows "Optional" in the heading, as text screen readers read out. */
+  optional?: boolean;
   hint?: string;
   error?: string;
   /** The control shows the error itself, tied to it (aria-describedby). */
   linked?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <section
       className="ek-profile-section"
@@ -493,8 +508,18 @@ function Section({
       <h2 id={`ek-profile-${id}`}>
         {title}
         {required && <span aria-hidden="true"> *</span>}
+        {optional && (
+          <>
+            {' '}
+            <span className="ek-profile-optional">{t('student.profile.optional')}</span>
+          </>
+        )}
       </h2>
-      {hint && <p className="ek-profile-muted">{hint}</p>}
+      {hint && (
+        <p id={`ek-profile-${id}-hint`} className="ek-profile-muted">
+          {hint}
+        </p>
+      )}
       {children}
       {error && !linked && (
         <p id={`ek-profile-${id}-error`} className="ek-profile-error">
