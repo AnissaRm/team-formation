@@ -172,15 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         if answer.strip() != "DELETE":
             print("nothing deleted")
             return 0
-        # The lists may have changed while the prompt was open. Lock the students shown, so
-        # nobody can add them to another project now, then check the list again.
-        shown = {u.id for u in p.students_deleted}
-        db.execute(select(User.id).where(User.id.in_(shown)).with_for_update())
-        current = plan(db, project_id)
-        if current is None or {u.id for u in current.students_deleted} != shown:
-            print("the student list changed since the preview: nothing deleted, run it again")
-            return 1
-        execute(db, current)
+        execute(db, p)
         db.commit()
         print("deleted")
     return 0
