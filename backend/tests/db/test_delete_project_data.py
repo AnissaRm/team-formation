@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 import sys
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import DBAPIError
 
 from app.db.models import ClassListEntry, Profile, ProfileVersion, Project, User
@@ -87,3 +89,47 @@ def test_profile_versions_stay_immutable_after_a_deletion(db_session):
 
 def test_unknown_project_has_no_plan(db_session):
     assert _load("delete_project_data").plan(db_session, uuid.uuid4()) is None
+
+
+def _script_on(db, monkeypatch, answer):
+    """The script, using the test session; `answer` stands in for the typed reply."""
+    script = _load("delete_project_data")
+    settings = SimpleNamespace(database_url="postgresql://localhost/test")
+    monkeypatch.setattr(script, "get_settings", lambda: settings)
+    monkeypatch.setattr(script, "get_sessionmaker", lambda: lambda: nullcontext(db))
+    monkeypatch.setattr("builtins.input", answer)
+    return script
+
+
+def test_nothing_is_deleted_without_confirmation(db_session, monkeypatch, capsys):
+    a, _ = _two_projects(db_session)
+    script = _script_on(db_session, monkeypatch, lambda _: "no")
+    assert script.main([str(a.id)]) == 0
+    assert "nothing deleted" in capsys.readouterr().out
+    assert _count(db_session, select(Project).where(Project.id == a.id)) == 1
+
+
+def test_nothing_is_deleted_if_the_students_change_after_the_preview(
+    db_session, monkeypatch, capsys
+):
+    a, b = _two_projects(db_session)
+
+    def user_id(n: int):
+        email = f"demo.gen00{n}@std.medipol.edu.tr"
+        return db_session.scalar(select(User.id).where(User.email == email))
+
+    first, third = user_id(1), user_id(3)
+
+    def answer(_):  # student 3 joins project B while the prompt is open
+        db_session.execute(
+            update(ClassListEntry)
+            .where(ClassListEntry.project_id == b.id, ClassListEntry.student_id == first)
+            .values(student_id=third)
+        )
+        return "DELETE"
+
+    script = _script_on(db_session, monkeypatch, answer)
+    assert script.main([str(a.id)]) == 1
+    assert "nothing deleted" in capsys.readouterr().out
+    assert _count(db_session, select(Project).where(Project.id == a.id)) == 1
+    assert _count(db_session, select(User).where(User.id == third)) == 1
