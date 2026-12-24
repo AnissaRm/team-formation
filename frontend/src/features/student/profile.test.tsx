@@ -408,7 +408,7 @@ describe('My Profile (Manage Profile, REQ-8 – 13, USE-3, USE-4)', () => {
       screen.getByRole('heading', { name: 'Çalışma tercihleri İsteğe bağlı' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: 'Boş olduğunuz saatler' })).toHaveAccessibleDescription(
-      'Müsait olduğunuz saatleri işaretlemek için saatlere dokunun veya üzerlerinde sürükleyin.',
+      'Boş olduğunuz saatleri seçmek için saatlere dokunun veya sürükleyin.',
     );
   });
   describe('save result at 360 px, next to the Save bar (frames 08 · 7 / 7a, G5)', () => {

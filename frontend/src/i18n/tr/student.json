@@ -80,7 +80,7 @@
     "slots": {
       "title": "Boş olduğunuz saatler",
       "total": "{{count}} sa.",
-      "hint": "Müsait olduğunuz saatleri işaretlemek için saatlere dokunun veya üzerlerinde sürükleyin."
+      "hint": "Boş olduğunuz saatleri seçmek için saatlere dokunun veya sürükleyin."
     },
     "optional": "İsteğe bağlı",
     "preferences": {
