@@ -5,9 +5,9 @@ from __future__ import annotations
 import importlib.util
 import sys
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
-from contextlib import nullcontext
 
 import pytest
 from sqlalchemy import delete, func, select, update
