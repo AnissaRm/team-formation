@@ -72,7 +72,7 @@ SEC-1,Non-functional: Security,Liwa,,,,not started,verifies: Liwa (401/403/404 t
 SEC-2,Non-functional: Security,Liwa,,,,not started,verifies: Liwa (401/403/404 tests on every endpoint)
 SEC-3,Non-functional: Security,Liwa,Safa,,,not started,"verifies: Liwa (security matrix test), Safa (E2E-7)"
 SEC-4,Non-functional: Security,Liwa,Safa,,,not started,"verifies: Liwa (security matrix test), Safa (E2E-7)"
-SEC-5,Non-functional: Security,Yosr,,backend/scripts/delete_project_data.py; docs/data-retention.md,test_delete_project_data.py,done,verifies: Sara (review); Yosr builds the retention rule and deletion script (D13)
+SEC-5,Non-functional: Security,Yosr,,backend/scripts/delete_project_data.py; docs/data-retention.md,test_delete_project_data.py,not started,verifies: Sara (review); Yosr builds the retention rule and deletion script (D13)
 SEC-6,Non-functional: Security,Liwa,,,,not started,"verifies: Liwa (stored hash is bcrypt, not the password)"
 SEC-7,Non-functional: Security,Yosr,Safa,,,not started,verifies: Safa (manual check); Yosr sets up the HTTPS redirect
 REL-1,Non-functional: Reliability,Liwa,,,,not started,verifies: Liwa (API tests with forced failures)
