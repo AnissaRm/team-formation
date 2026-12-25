@@ -1,6 +1,6 @@
 # Front end
 
-React 19 + TypeScript (strict) + Vite, Mantine (D15), React Router, TanStack Query, React Hook Form + Zod,
+React 19 + TypeScript (strict) + Vite, Mantine, React Router, TanStack Query, React Hook Form + Zod,
 react-i18next, Vitest + Testing Library, MSW. It talks only to the REST API under `/api/v1`.
 
 ## Run it
@@ -34,10 +34,10 @@ CI (`.github/workflows/frontend.yml`) runs: install, generate, lint, format chec
 ## Folders
 
 ```
-src/api/            client generated from the contract (Safa)
-src/app/            router, providers, layout, guards, shared states (Safa)
-src/components/     shared UI components and tokens (Lina)
-src/features/…      one folder per feature (Lina: student, auth · Safa: instructor, notifications)
+src/api/            client generated from the contract
+src/app/            router, providers, layout, guards, shared states
+src/components/     shared UI components and tokens
+src/features/…      one folder per feature: student, auth, instructor, notifications
 src/i18n/{en,tr}/   one JSON file per feature
 src/mocks/          MSW handlers and in-memory data
 ```

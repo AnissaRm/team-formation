@@ -1,3 +1,3 @@
-# `src/i18n/tr` — Owner: each feature owner
+# `src/i18n/tr`
 
 One JSON file per feature (Turkish).

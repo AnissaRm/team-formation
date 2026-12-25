@@ -1,6 +1,6 @@
 # Module `evaluation`
 
-**Owner: Liwa.** Requirements: REQ-46, REQ-55 – 57.
+Requirements: REQ-46, REQ-55 – 57.
 
 Evaluator (the REQ-46 rules) and explanations.
 
@@ -11,7 +11,7 @@ It is pure: callers load the project's snapshots and supply validated, unique
 members; the evaluator does not read the database or change assignments.
 
 Incomplete profiles count toward size, contribute no skills/roles/experience,
-and are excluded from shared availability (D5). With no complete profiles,
+and are excluded from shared availability. With no complete profiles,
 shared availability is empty. Shared hours are `met` when hours >= the minimum,
 including a zero minimum. Unconfigured experience and roles are `not_applicable`.
 Size violations and unmet criteria are returned as statuses, not exceptions.
@@ -61,8 +61,7 @@ team belongs to that project before building `TeamExplanation`. A student
 receives HTTP 403 on this route. The student team endpoint
 (`GET /projects/{projectId}/my-team`) must serialize only the `MyTeam` response
 and omit experience fields, criterion results and explanation items. This is a
-server-side requirement for the endpoint implementation. This PR supplies the
-pure evaluator and explanation builder.
+server-side requirement for the endpoint implementation.
 
 | Exact key | Example `params` |
 | --- | --- |
@@ -91,4 +90,4 @@ python -m pytest tests/unit/test_evaluation.py
 python -m ruff check app/modules/evaluation tests/unit/test_evaluation.py
 ```
 
-Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoint list is in the roadmap's *Shared contracts* tab, section 5, and later in `docs/api/openapi.yaml`.
+Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoints are described in `docs/api/openapi.yaml`.

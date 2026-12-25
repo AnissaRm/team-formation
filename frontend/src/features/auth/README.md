@@ -1,3 +1,3 @@
-# `src/features/auth` — Owner: Lina
+# `src/features/auth`
 
 Register, verify, log in, forgot/reset password.
