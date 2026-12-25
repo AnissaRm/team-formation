@@ -1,5 +1,3 @@
-# `src/components` — Owner: Lina
+# `src/components`
 
 Shared UI components and design tokens.
-
-Owner: Lina Chine (@lynachine)

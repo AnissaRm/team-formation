@@ -1,10 +1,10 @@
 # Module `notifications`
 
-**Owner: Liwa.** Requirements: REQ-7.
+Requirements: REQ-7.
 
 In-app notifications and the notify() helper.
 
-## Calling the helper (Sara and Yosr)
+## Calling the helper
 
 ```python
 from app.modules.notifications.service import notify
@@ -27,13 +27,13 @@ belong to the calling operation: call once per event/recipient, not again on a
 successful-command retry. Two independent calls intentionally create two messages.
 
 `notify` handles project, lock-date and teammate-request events. For the two team
-events use the D32 helper below.
+events use `commit_and_notify_teams` below.
 
 This helper is internal, not an HTTP endpoint for clients to send notifications.
 It accepts an existing user ID; deferred notifications for accounts not yet created
 are the caller's responsibility. `project_id` may be `None` as allowed by the API.
 
-## Team change and publication (D32 contract change)
+## Team change and publication
 
 For Modify Teams flow 9a and Approve & Publish flow 8a, finish the assignment
 writes, then call `commit_and_notify_teams` while the save is pending. The helper
@@ -59,10 +59,9 @@ or publication result. Include `outcome.model_dump(by_alias=True)` in that respo
 
 Both `POST /projects/{projectId}/teams/changes` and `POST /projects/{projectId}/publish`
 include this field. The save response retains the existing configuration fields.
-On a replay, return the original outcome and skip notification creation. The
-teams/changes caller will use Sara's shared D33 replay helper once available.
+On a replay, return the original outcome and skip notification creation.
 
-## Payload handoff (Lina and Safa)
+## Payloads
 
 These are the existing `NotificationPayload` fields from `docs/api/openapi.yaml`.
 All events require `projectTitle`. No translated sentence or private profile data
@@ -105,10 +104,7 @@ The test database fixture rebuilds that database's schema; do not use a real-dat
 database. Tests use the real application routes and PostgreSQL, including payloads,
 ownership, unread counts, read idempotency, auth, request guards and rollback.
 
-The notification API tests use the harness from PR #23.
 `app/db/repositories/notifications.py` provides
 `create`, `list_for_user`, `mark_read`, and `mark_all_read`, and contains all SQL.
-Sara should independently review the API tests for Liwa's endpoints. Handoff is
-complete after review/merge and Sara/Yosr confirming the helper works for callers.
 
-Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoint list is in the roadmap's *Shared contracts* tab, section 5, and later in `docs/api/openapi.yaml`.
+Files: `router.py` (HTTP only), `schemas.py` (Pydantic request/response models), `service.py` (business rules). No SQL here — use the repositories in `app/db/repositories/`. The endpoints are described in `docs/api/openapi.yaml`.

@@ -1,11 +1,10 @@
-# `tests/api` — Owner: Liwa
+# `tests/api`
 
-API tests of every endpoint and the security matrix (Sara reviews the tests of Liwa's own modules).
+API tests of every endpoint and the security matrix.
 
 ## Harness
 
-Depends on Yosr's `test/db-fixture` (PR #22), which provides `db_session`,
-`app`, and `client` from `tests/conftest.py`. Factories flush without committing;
+Uses the `db_session`, `app` and `client` fixtures from `tests/conftest.py`. Factories flush without committing;
 the request sees those rows and the outer transaction rolls back after each test.
 
 - `user_factory(role="student", status="active", **overrides)` creates a unique
@@ -31,7 +30,7 @@ variable, database tests skip; skips do not count as passing integration checks.
 `test_harness.py` uses test-only routes for session, account-status, role and expiry
 checks.
 
-## G2 auth and profile coverage
+## Auth and profile coverage
 
 Run the suites together from `backend` with the disposable PostgreSQL fixture:
 

@@ -1,3 +1,3 @@
-# `src/app` — Owner: Safa
+# `src/app`
 
 Router, providers, layout, RequireAuth / RequireRole.

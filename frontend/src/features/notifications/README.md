@@ -1,3 +1,3 @@
-# `src/features/notifications` — Owner: Safa
+# `src/features/notifications`
 
 Notifications panel.

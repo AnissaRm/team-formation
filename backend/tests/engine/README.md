@@ -1,3 +1,3 @@
-# `tests/engine` — Owner: Sara
+# `tests/engine`
 
 Engine property, quality and performance tests.
