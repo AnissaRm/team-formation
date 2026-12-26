@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 
@@ -14,11 +15,12 @@ from app.db.models import (
     ClassListEntry,
     ProfileSnapshot,
     Project,
+    ProjectSkillReq,
     TeamConfiguration,
     TeammateRequest,
     User,
 )
-from app.db.repositories import catalog
+from app.db.repositories import catalog, profiles
 
 BACKEND = Path(__file__).resolve().parents[2]
 S1 = "demo.gen001@std.medipol.edu.tr"
@@ -74,6 +76,21 @@ def test_the_three_projects(db, script):
     for p in (a, b, c):
         assert _count(db, ClassListEntry, p, ClassListEntry.student_id == s1) == 1
     assert len({p.instructor_id for p in (a, b, c)}) == 1
+
+
+def test_the_required_skills_are_ones_the_students_have(db, script):
+    b = script.create(db, {"B"}, PASSWORD)["B"]
+    counts = Counter()
+    for student_id in db.scalars(
+        select(ClassListEntry.student_id).where(ClassListEntry.project_id == b.id)
+    ):
+        version = profiles.get_current_version(db, student_id)
+        counts.update(s["skillId"] for s in version.skills)
+    required = db.scalars(
+        select(ProjectSkillReq.skill_id).where(ProjectSkillReq.project_id == b.id)
+    ).all()
+    assert len(required) == 3
+    assert sorted(counts[str(s)] for s in required) == sorted(counts.values())[-3:]
 
 
 def test_a_fresh_b_replaces_only_the_published_b(db, script):

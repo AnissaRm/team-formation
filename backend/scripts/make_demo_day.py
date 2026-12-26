@@ -29,6 +29,8 @@ import importlib.util
 import os
 import sys
 import uuid
+from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make `app` importable
@@ -42,9 +44,11 @@ from app.db.models import (  # noqa: E402
     ClassListEntry,
     ProfileSnapshot,
     Project,
+    ProjectSkillReq,
     TeamConfiguration,
     User,
 )
+from app.db.repositories import catalog, profiles  # noqa: E402
 from app.db.repositories import generation_runs as run_repo  # noqa: E402
 from app.db.session import get_sessionmaker  # noqa: E402
 from app.modules.generation import service as generation  # noqa: E402
@@ -54,6 +58,9 @@ from app.modules.generation.schemas import (  # noqa: E402
 )
 
 SEED = 1  # one seed for all three: the shared students have the same profile everywhere
+# Free times many students share (day * 24 + hour): Wednesday 17-19 and Friday 14-16. Without
+# them, 12 random weeks have almost no hour in common.
+POPULAR = [({2 * 24 + 17, 2 * 24 + 18}, 0.7), ({4 * 24 + 14, 4 * 24 + 15}, 0.5)]
 PUBLIC_PASSWORDS = {"demo-pass-2026", "DemoLock2026!"}  # defaults of the other scripts
 TITLES = {
     "A": "Mobile App Project",
@@ -70,6 +77,17 @@ def _demo_data():
     spec = importlib.util.spec_from_file_location("make_demo_data", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    random_profile = module.random_profile
+
+    def with_popular_hours(rng, skill_ids, role_ids):
+        profile = random_profile(rng, skill_ids, role_ids)
+        slots = set(profile.slots)
+        for hours, share in POPULAR:
+            if rng.random() < share:
+                slots |= hours
+        return replace(profile, slots=frozenset(slots))
+
+    module.random_profile = with_popular_hours
     return module
 
 
@@ -116,12 +134,36 @@ def create(db: Session, letters: set[str], password: str) -> dict[str, Project]:
         project.description = "Work in teams of 4 or 5 students."
         db.flush()
         db.refresh(project)  # load the server defaults (importance)
+        _require_common_skills(db, project)
         if locked:
             _check_snapshots(db, project)
         if letter == "C":
             _generate_draft(db, project)
         made[letter] = project
     return made
+
+
+def _require_common_skills(db: Session, project: Project) -> None:
+    """Require the three skills most of the students have. make() picks any three of the 58
+    (D8), so almost every team would show "Missing"."""
+    entries = select(ClassListEntry.student_id).where(ClassListEntry.project_id == project.id)
+    counts: Counter[str] = Counter()
+    for student_id in db.scalars(entries):
+        version = profiles.get_current_version(db, student_id)
+        counts.update(s["skillId"] for s in version.skills)
+    names = {str(s.id): s.name for s in catalog.list_skills(db)}
+    common = sorted(counts, key=lambda s: (-counts[s], names[s]))[:3]
+    db.execute(delete(ProjectSkillReq).where(ProjectSkillReq.project_id == project.id))
+    for skill_id in common:
+        db.add(
+            ProjectSkillReq(
+                project_id=project.id,
+                skill_id=uuid.UUID(skill_id),
+                min_level="beginner",
+                members_needed=1,
+            )
+        )
+    db.flush()
 
 
 def _check_snapshots(db: Session, project: Project) -> None:
